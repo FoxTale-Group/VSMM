@@ -42,7 +42,7 @@ App::App(int &argc, char *argv[]) : QGuiApplication{argc, argv} {
     setApplicationVersion(APP_VERSION);
     setOrganizationName(APP_ORG_NAME);
     setOrganizationDomain(APP_ORG_DOMAIN_NAME);
-    setWindowIcon(QIcon(":/qt/qml/vsmm/assets/logo/VSMM.png"));
+    setWindowIcon(QIcon(":/qt/qml/VSMM/Assets/logo/VSMM.png"));
 
     QCommandLineParser parser;
     parser.addHelpOption();
@@ -61,14 +61,14 @@ App::App(int &argc, char *argv[]) : QGuiApplication{argc, argv} {
 }
 
 void App::initQmlEngine() {
-    // before any QML control exists, controls VSMMStyle lacks (all but Button) fall back to Basic
-    QQuickStyle::setStyle("VSMMStyle");
+    // before any QML control exists, controls VSMM.Style lacks (all but Button) fall back to Basic
+    QQuickStyle::setStyle("VSMM.Style");
     QQuickStyle::setFallbackStyle("Basic");
 
     mModImageProvider = new ModImageProvider();
     mModImageProvider->setHttpClient(mHttpClient.get());
     mQmlEngine.addImageProvider("modicon", mModImageProvider);
-    mQmlEngine.loadFromModule("vsmm", "Main");
+    mQmlEngine.loadFromModule("VSMM.App", "Main");
 
 #if defined(Q_OS_LINUX)
     mQmlEngine.rootContext()->setContextProperty("IS_LINUX", true);

@@ -16,7 +16,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core Quick Qml Network QuickControls2 Sql)
 
 # Emit .qmlls.ini next to the QML sources, pointing the QML Language Server at this build
 # directory. Without it qmlls cannot find the generated qmldir/.qmltypes and silently
-# returns ZERO completions -- no autocompletion for Theme.colors.*, VSMMStyle types, or any
+# returns ZERO completions -- no autocompletion for Theme.colors.*, VSMM.Style types, or any
 # of the C++-backed singletons. The generated files hold absolute paths, so they are
 # gitignored.
 set(QT_QML_GENERATE_QMLLS_INI ON)

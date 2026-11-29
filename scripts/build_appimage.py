@@ -166,8 +166,7 @@ def deploy_environment() -> dict[str, str]:
         # qmlimportscanner to read. It scans these source paths instead. DeployHints.qml
         # names modules reached from C++ rather than from a QML import.
         #
-        # "Missing qml module: vsmm / VSMMStyle" in the output is expected and harmless:
-        # both live in qrc inside the binary.
+        # "Missing qml module: VSMM.*" lines are expected, those modules live in qrc.
         "QML_SOURCES_PATHS": os.pathsep.join(
             [
                 str(REPO_ROOT / "src" / "qml"),

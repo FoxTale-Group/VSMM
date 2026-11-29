@@ -1,6 +1,6 @@
 frontend:
   - changed-files:
-      - any-glob-to-any-file: ['**/*.qml', 'src/qml/**', 'assets/icons/**']
+      - any-glob-to-any-file: ['**/*.qml', 'src/qml/**']
 
 backend:
   - changed-files:

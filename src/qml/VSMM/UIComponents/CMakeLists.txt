@@ -1,0 +1,1 @@
+vsmm_add_qml_module(VSMM_UIComponents VSMM.UIComponents)
