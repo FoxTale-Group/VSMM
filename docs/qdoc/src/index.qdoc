@@ -39,17 +39,18 @@
     main QML file loads. Its URLs have this form:
 
     \badcode
-    image://modicon/<modId>?url=<percent-encoded logo url>
+    image://modicon/<modId>@<version>?file=<percent-encoded zip path>&url=<percent-encoded logo url>
     \endcode
 
     Bind to the \c modThumbnail role of \l [QML] {ModListModel}
-    instead of building the URL. The model encodes the nested URL and returns
-    an empty string while no icon is known:
+    instead of building the URL. The model encodes the nested values. The
+    provider uses the \c modicon.png inside the mod zip, and the logo from
+    the mod database when the zip has none:
 
     \qml
     Image {
         source: modThumbnail
-        visible: modThumbnail !== ""
+        visible: status === Image.Ready
     }
     \endqml
 

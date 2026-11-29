@@ -30,16 +30,17 @@
     \value AuthorRole (\c modAuthor) List of the mod authors.
     \value VersionRole (\c modVersion) Installed version as a string.
     \value LatestVersionRole (\c modLatestVersion) Version of the available
-           update as a string. Only meaningful when \c HasUpdateRole is
-           \c true, otherwise \c 0.1.0.
+           update as a string, or the installed version when
+           \c HasUpdateRole is \c false.
     \value TagsRole (\c modTags) Tags from the online info.
     \value UrlRole (\c modUrl) Page of the mod on the mod database.
     \value SideRole (\c modSide) The \c side field of the online info, for example \c both.
     \value HasUpdateRole (\c modHasUpdate) \c true when an update is
            available.
     \value IconRole (\c modThumbnail) \c image://modicon URL of the mod
-           icon, with the logo URL percent encoded in the \c url query item.
-           Empty while the mod has no logo URL.
+           icon. It holds the mod id and version, and the zip path and the
+           logo URL percent encoded in the \c file and \c url query items.
+           The logo URL is empty while the mod has no online info.
     \value IdRole (\c modId) Mod id.
     \value FavoriteRole (\c isFavoriteMod) \c true when the mod is a
            favorite.
@@ -353,18 +354,28 @@
     \c modicon. \c App also connects the \c modsReloading and \c modRemoved
     signals of the \l vsmm::ModStore to onModsReloading() and onModRemoved().
 
-    An image id has the form \c {<modId>?url=<percent encoded logo url>}.
+    An image id has the form
+    \c {<modId>@<version>?file=<percent encoded zip path>&url=<percent encoded logo url>}.
     The \l {vsmm::ModListModel::Roles}{IconRole} of \l vsmm::ModListModel returns
-    URLs in this form, already percent encoded.
+    URLs in this form, already percent encoded. Because the version and the
+    zip path are part of the id, a new version or a moved zip is requested
+    as a new image.
 
-    The provider downloads an icon through the \l vsmm::IHttpClient the
-    first time a mod id is requested. Requests for the same mod id that
-    arrive while the download runs wait for the same download. Images are
-    decoded on a separate thread pool and kept in an in-memory cache of up
-    to 32 MiB, keyed by mod id. When the downloaded data is not a valid
-    image, the provider remembers that the mod has no icon and answers later
-    requests with an error until the mods reload or the mod is removed. A
-    failed download is not remembered, so the next request downloads again.
+    The provider first reads \c modicon.png from the mod zip, on a separate
+    thread pool. When the zip cannot be opened, has no \c modicon.png, or
+    its icon cannot be read or decoded, the provider remembers that the zip
+    has no usable icon and downloads the logo through the
+    \l vsmm::IHttpClient instead. When there is no logo URL either, the
+    response ends with an error, and a later request with a logo URL
+    downloads it without reading the zip again.
+
+    Requests for the same id that arrive while an icon loads wait for the
+    same load. Images are decoded on the thread pool and kept in an
+    in-memory cache of up to 32 MiB, keyed by the whole id. When the
+    downloaded data is not a valid image, the provider remembers that the
+    id has no icon and answers later requests with an error until the mods
+    reload or the mod is removed. A failed download is not remembered, so
+    the next request downloads again.
 */
 
 /*!
@@ -385,8 +396,8 @@
     \fn QQuickImageResponse *vsmm::ModImageProvider::requestImageResponse(const QString &id, const QSize &requestedSize)
     \reimp
 
-    Returns a response that resolves from the cache, with an error for a mod
-    without an icon, or after the download finishes. With a valid requested
+    Returns a response that resolves from the cache, with an error for an id
+    without an icon, or after the icon is read from the zip or downloaded. With a valid requested
     size, the image is scaled to it, and the aspect ratio is ignored only
     when both dimensions are below 100 pixels.
 */
@@ -402,23 +413,98 @@
 /*!
     \fn void vsmm::ModImageProvider::imageDownloaded(QString id, QImage image, QString error)
 
-    Emitted when the download of the icon of mod \a id ends. On success
-    \a image holds the decoded icon and \a error is empty. On failure
-    \a image is null and \a error holds the reason. The pending responses
-    for that mod resolve from this signal. It can be emitted from a decode
-    thread.
+    Emitted when loading the icon of the image id \a id ends, from the zip
+    or from a download. On success \a image holds the decoded icon and
+    \a error is empty. On failure \a image is null and \a error holds the
+    reason. The pending responses for that id resolve from this signal. It
+    can be emitted from a decode thread.
 */
 
 /*!
     \fn void vsmm::ModImageProvider::onModsReloading()
 
-    Clears the image cache and the list of mods without an icon, so every
-    icon downloads again on its next request.
+    Clears the image cache and everything the provider remembers about
+    missing icons, so every icon is read or downloaded again on its next
+    request.
 */
 
 /*!
     \fn void vsmm::ModImageProvider::onModRemoved(QStringView modId)
 
-    Removes the cached image of mod \a modId and forgets that the mod had no
-    icon.
+    Removes the cached images of every version of mod \a modId and forgets
+    which of its ids had no icon. Other mods are not touched, even when
+    their id starts with \a modId.
+*/
+
+/*!
+    \fn void vsmm::ModListModel::onModAdded(QStringView modId)
+    \internal
+
+    Appends a row for \a modId, unless the model already has one.
+*/
+
+/*!
+    \fn void vsmm::ModListModel::onModUpdated(QStringView modId)
+    \internal
+
+    Emits \c dataChanged() for the row of \a modId.
+*/
+
+/*!
+    \fn void vsmm::ModListModel::onModsReloading()
+    \internal
+
+    Removes every row while the store entries are still readable.
+*/
+
+/*!
+    \fn void vsmm::ModListModel::onModRemoved(QStringView modId)
+    \internal
+
+    Removes the row of \a modId.
+*/
+
+/*!
+    \fn void vsmm::ModUpdateModel::onModUpdateRequested(QStringList modIds)
+    \internal
+
+    Starts a new batch with one row for each mod in \a modIds that is
+    installed and has an update. Unknown and repeated ids are skipped.
+*/
+
+/*!
+    \fn void vsmm::ModUpdateModel::onModUpdateProgress(QStringView modId, qint64 received, qint64 total)
+    \internal
+
+    Moves the row of \a modId to the downloading state and stores
+    \a received and \a total, unless the mod is already installing.
+*/
+
+/*!
+    \fn void vsmm::ModUpdateModel::onModUpdateInstalling(QStringView modId)
+    \internal
+
+    Moves the row of \a modId to the installing state.
+*/
+
+/*!
+    \fn void vsmm::ModUpdateModel::onModUpdateFinished(QStringView modId)
+    \internal
+
+    Marks the row of \a modId as done.
+*/
+
+/*!
+    \fn void vsmm::ModUpdateModel::onModUpdateFailed(QStringView modId, QString reason)
+    \internal
+
+    Marks the row of \a modId as failed with \a reason.
+*/
+
+/*!
+    \fn void vsmm::ModUpdateModel::onModsLoaded()
+    \internal
+
+    Marks every row that has no result yet as failed, because the loader
+    has nothing left in progress.
 */

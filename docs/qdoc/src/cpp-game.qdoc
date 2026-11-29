@@ -271,3 +271,36 @@
     \fn vsmm::App::~App()
     Destroys the application.
 */
+
+/*!
+    \fn void vsmm::GameMngr::refreshGameVersion()
+    \internal
+
+    Starts reading the game version when the game executable path changes,
+    with a timeout. Does nothing while a read runs. When the executable
+    cannot be started, the read ends without a new version.
+*/
+
+/*!
+    \fn void vsmm::GameMngr::onVersionProcessFinished(int errCode, QProcess::ExitStatus exitStatus)
+    \internal
+
+    Parses the version that the game printed and ends the read. A crash
+    (\a exitStatus) or output that is not a version ends the read without a
+    new version. \a errCode is not used.
+*/
+
+/*!
+    \fn void vsmm::GameMngr::onVersionProcessFailed(QProcess::ProcessError error)
+    \internal
+
+    Logs \a error and ends the read without a new version.
+*/
+
+/*!
+    \fn void vsmm::GameMngr::onVersionReadTimeout()
+    \internal
+
+    Kills a game process that did not exit in time and ends the read without
+    a new version.
+*/

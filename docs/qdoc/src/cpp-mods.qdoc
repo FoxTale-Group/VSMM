@@ -11,8 +11,20 @@
     and \l vsmm::ModLoader about changes to the installed mods and about the
     state of mod updates. The public slots receive progress and results from
     the loader. \l vsmm::ModLoader connects to modsReloading(),
-    modUpdateRequested() and onModsReloaded() in its \c setStore() function
-    and calls the other slots directly.
+    modUpdateRequested(), modFileFound() and onModsReloaded() in its
+    \c setStore() function and calls the other slots directly.
+*/
+
+/*!
+    \variable vsmm::IModStore::MOD_FILE_PATTERN
+    Name filter of the mod files in a mods folder, \c {*.zip}. The scan of
+    \l vsmm::ModLoader and the mods folder watcher of \l vsmm::ModStore
+    both use it.
+*/
+
+/*!
+    \variable vsmm::IModStore::MOD_FILE_TYPES
+    Entry filter used with \l MOD_FILE_PATTERN: readable files only.
 */
 
 /*!
@@ -21,8 +33,9 @@
     Tells add() where a mod zip comes from.
 
     \value Init
-        The zip is in a mods folder and was found by a scan of the mods
-        folders, at startup or on a reload.
+        The zip is in a mods folder. It was found by a scan of the mods
+        folders, at startup or on a reload, or by the mods folder watcher
+        after it was added or changed.
     \value GUI
         The zip was passed to the QML invokable \c load() of
         \l vsmm::ModLoader. \l vsmm::ModStore copies it into the mods
@@ -54,10 +67,9 @@
 */
 
 /*!
-    \fn void vsmm::IModStore::updateOnline(QStringView id, QJsonObject onlineInfo)
+    \fn void vsmm::IModStore::updateOnline(QStringView id, vsmm::ModOnlineInfo onlineInfo)
 
-    Sets the online info of the mod \a id. \a onlineInfo is the \c mod object
-    of the mod API response.
+    Sets the online info of the mod \a id to \a onlineInfo.
 */
 
 /*!
@@ -140,6 +152,14 @@
 */
 
 /*!
+    \fn void vsmm::IModStore::modFileFound(const QString &path)
+
+    This signal is emitted for each zip at \a path that the mods folder
+    watcher of \l vsmm::ModStore found added or changed since the last scan.
+    \l vsmm::ModLoader loads it as \l {vsmm::IModStore::ModLoadType}{ModLoadType::Init}.
+*/
+
+/*!
     \fn void vsmm::IModStore::onModsReloaded()
 
     Called when the loader has no loads or downloads left in progress.
@@ -166,8 +186,8 @@
 
     ModStore keeps one \l vsmm::ModEntry per installed mod, keyed by mod id.
     It is a QML singleton. It exposes the counts and the busy state as
-    properties, and invokable methods to reload, update, mark, favorite and
-    remove mods. Adding a mod goes through
+    properties, and invokable methods to update, mark, favorite and remove
+    mods. Adding a mod goes through
     \l vsmm::ModLoader instead, which calls add().
 
     Before the first add(), call setConfig() and setGameMngr(). The store
@@ -181,9 +201,16 @@
     \c deleteOldModVersion is set in the config, the old zip is moved to the
     trash.
 
-    The \l workPending property is \c true while a reload or an update runs.
-    It starts as \c true and turns \c false 500 ms after onModsReloaded() is
-    called, unless a new reload starts first.
+    The store reloads all mods when the mods folders of the game manager
+    change. Between reloads it watches the mods folders. About a second
+    after the last change to a zip, it drops the entries of the zips that
+    were removed or changed and emits \l {vsmm::IModStore::modFileFound()}{modFileFound()}
+    for each zip that was added or changed. When a removed zip was the one
+    kept for its mod id, another zip with that id is loaded again.
+
+    The \l workPending property is \c true while a reload, a load from the
+    watcher or an update runs. It starts as \c true and turns \c false when
+    onModsReloaded() is called.
 */
 
 /*!
@@ -213,8 +240,8 @@
     \property vsmm::ModStore::workPending
     \brief Whether a reload or an update runs.
 
-    It starts as \c true and turns \c false 500 ms after the first scan and
-    its online info requests finish. It stays \c true while the \c gameConfig
+    It starts as \c true and turns \c false once the first scan and its
+    online info requests finish. It stays \c true while the \c gameConfig
     path is empty or missing at startup, because no scan starts.
 */
 
@@ -256,20 +283,10 @@
 */
 
 /*!
-    \fn void vsmm::ModStore::updateOnline(QStringView id, QJsonObject onlineInfo)
+    \fn void vsmm::ModStore::updateOnline(QStringView id, vsmm::ModOnlineInfo onlineInfo)
     \reimp
 
     Ignores \a onlineInfo when no mod with the id \a id is installed.
-*/
-
-/*!
-    \fn void vsmm::ModStore::reload()
-
-    Drops all mods and starts a new scan of the mods folders. Sets
-    \l workPending to \c true.
-
-    The store emits modsReloading() before it drops the mods.
-    \l vsmm::ModLoader starts the scan on that signal.
 */
 
 /*!
@@ -404,7 +421,23 @@
     \fn void vsmm::ModStore::onModsReloaded()
     \reimp
 
-    Emits modsLoaded() and clears \l workPending after 500 ms.
+    Clears \l workPending and emits modsLoaded().
+*/
+
+/*!
+    \fn void vsmm::ModStore::onModsDirChanged()
+    \internal
+
+    Drops all mods, starts watching the new mods folders and emits
+    modsReloading(), on which \l vsmm::ModLoader scans them.
+*/
+
+/*!
+    \fn void vsmm::ModStore::onModFilesChanged(const QStringList &found, const QStringList &removed)
+    \internal
+
+    Drops the entries of the zips in \a removed and \a found, then emits
+    modFileFound() for each zip in \a found.
 */
 
 /*!
@@ -426,54 +459,13 @@
     the id, name, version, authors and file of the zip. The description, side,
     dependencies and error of the local info are not kept.
 
-    initOnlineInfo() adds the data from the mod API: the online name and
-    author, tags, side, mod page URL, logo URL and the latest compatible
-    release. Once online info is set, getName() and getAuthors() return the
+    initOnlineInfo() adds the \l vsmm::ModOnlineInfo from the mod API: the
+    online name and author, tags, side, mod page URL, logo URL and the
+    latest compatible release. Once online info is set, getName() and getAuthors() return the
     online values instead of the local ones.
 
     \l vsmm::ModStore owns the entries. Other classes get read access through
     \l vsmm::IModStore::find().
-*/
-
-/*!
-    \class vsmm::ModEntry::LatestVersion
-    \inmodule VSMM
-    \brief The newest release of a mod that can update the installed version.
-
-    initOnlineInfo() fills it. Until then, and when no release qualifies,
-    \l mHasUpdate is \c false, \l mUrl and \l mFileName are empty and
-    \l mVersion holds the default \c 0.1.0.
-*/
-
-/*!
-    \variable vsmm::ModEntry::LatestVersion::mUrl
-
-    Download URL of the release zip.
-*/
-
-/*!
-    \variable vsmm::ModEntry::LatestVersion::mVersion
-
-    Version of the release.
-*/
-
-/*!
-    \variable vsmm::ModEntry::LatestVersion::mFileName
-
-    File name of the release zip.
-*/
-
-/*!
-    \variable vsmm::ModEntry::LatestVersion::mSupportedVersions
-
-    Game versions the release supports. \l vsmm::ModEntry does not fill it,
-    so it is always empty.
-*/
-
-/*!
-    \variable vsmm::ModEntry::LatestVersion::mHasUpdate
-
-    \c true when a release newer than the installed version was found.
 */
 
 /*!
@@ -560,10 +552,10 @@
 */
 
 /*!
-    \fn void vsmm::ModEntry::initOnlineInfo(QJsonObject json, const semver::version<> &gameVersion, bool cfgIncludePrerelease)
+    \fn void vsmm::ModEntry::initOnlineInfo(vsmm::ModOnlineInfo onlineInfo, const semver::version<> &gameVersion, bool cfgIncludePrerelease)
 
-    Reads the online info from \a json, the \c mod object of the mod API
-    response. A field with an unexpected type is logged and skipped.
+    Stores \a onlineInfo, replacing any earlier online info, and builds the
+    mod page URL from it.
 
     The latest version is the newest release that is newer than the installed
     version and has a tag with the same major and minor version as
@@ -583,9 +575,11 @@
 */
 
 /*!
-    \fn const vsmm::ModEntry::LatestVersion &vsmm::ModEntry::getLatestVersion() const
+    \fn const vsmm::ModRelease *vsmm::ModEntry::getLatestVersion() const
 
-    Returns the latest release that can update the installed version.
+    Returns the latest release that can update the installed version, or
+    \c nullptr when there is none. The pointer stays valid until the next
+    initOnlineInfo() call.
 
     \sa hasUpdate(), initOnlineInfo()
 */
@@ -616,6 +610,275 @@
 
     Returns the URL of the mod logo from the online info, or an empty URL
     when the online info has none.
+*/
+
+/*!
+    \class vsmm::ModOnlineInfo
+    \inmodule VSMM
+    \brief Online info of a mod, parsed from the \c mod object of the mod API.
+
+    fromJson() fills it from the \c mod object of an \c {/api/mod/<id>}
+    response. Missing fields keep empty values. The \c created,
+    \c lastmodified and \c lastreleased times have no time zone in the
+    response and are read as UTC.
+
+    \l vsmm::ModLoader passes it to
+    \l {vsmm::IModStore::updateOnline()}{IModStore::updateOnline()}, and
+    \l vsmm::ModInfoCache stores it in its database.
+
+    \sa vsmm::ModEntry::initOnlineInfo()
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mModId
+    Numeric mod id on the mod database, from \c modid.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mAssetId
+    Asset id of the mod page, from \c assetid.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mDownloads
+    Total downloads, from \c downloads.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mFollows
+    Number of followers, from \c follows.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mComments
+    Number of comments, from \c comments.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mTrendingPoints
+    Trending score, from \c trendingpoints.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mName
+    Mod name, from \c name, trimmed.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mAuthor
+    Author name, from \c author, trimmed.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mUrlAlias
+    URL alias of the mod page, from \c urlalias, trimmed. Empty when the mod
+    has none.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mSide
+    Side the mod runs on, from \c side, for example \c both.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mType
+    Mod type, from \c type.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mText
+    Description of the mod page, from \c text, trimmed.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mCreated
+    Time the mod page was created, from \c created.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mLastModified
+    Time the mod page last changed, from \c lastmodified.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mLastReleased
+    Time of the newest release, from \c lastreleased.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mLogo
+    URL of the mod logo, from \c logofile.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mHomepage
+    Homepage URL, from \c homepageurl.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mSourceCode
+    Source code URL, from \c sourcecodeurl.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mIssueTracker
+    Issue tracker URL, from \c issuetrackerurl.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mWiki
+    Wiki URL, from \c wikiurl.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mTrailerVideo
+    Trailer video URL, from \c trailervideourl.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mTags
+    Tags of the mod, from \c tags. Entries that are not strings are skipped.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mReleases
+    Releases of the mod, from \c releases. A release whose version cannot be
+    parsed is left out.
+*/
+
+/*!
+    \variable vsmm::ModOnlineInfo::mScreenshots
+    Screenshots of the mod page, from \c screenshots.
+*/
+
+/*!
+    \fn bool vsmm::ModOnlineInfo::operator==(const vsmm::ModOnlineInfo &) const
+    Returns \c true when every member equals the matching member of the
+    other value.
+*/
+
+/*!
+    \fn vsmm::ModOnlineInfo vsmm::ModOnlineInfo::fromJson(const QJsonObject &mod)
+    Returns the online info read from \a mod, the \c mod object of the mod
+    API response. Each release is read with
+    \l {vsmm::ModRelease::fromJson()}{ModRelease::fromJson()} and each
+    screenshot with \l {vsmm::ModScreenshot::fromJson()}{ModScreenshot::fromJson()}.
+*/
+
+/*!
+    \class vsmm::ModRelease
+    \inmodule VSMM
+    \brief One release of a mod, from the \c releases array of the mod API.
+
+    \l {vsmm::ModEntry::getLatestVersion()}{ModEntry::getLatestVersion()}
+    returns the release an update downloads.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mReleaseId
+    Release id, from \c releaseid.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mFileId
+    Id of the release file, from \c fileid.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mDownloads
+    Downloads of this release, from \c downloads.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mModIdStr
+    String mod id, from \c modidstr.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mFileName
+    File name of the release zip, from \c filename.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mChangelog
+    Changelog of the release, from \c changelog.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mModVersion
+    Version of the release, from \c modversion.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mCreated
+    Time the release was uploaded, from \c created, read as UTC.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mMainFile
+    Download URL of the release zip, from \c mainfile.
+*/
+
+/*!
+    \variable vsmm::ModRelease::mGameVersions
+    Game versions the release supports, from \c tags. Tags that are not
+    valid versions are logged and skipped.
+*/
+
+/*!
+    \fn bool vsmm::ModRelease::operator==(const vsmm::ModRelease &) const
+    Returns \c true when every member equals the matching member of the
+    other value.
+*/
+
+/*!
+    \fn std::optional<vsmm::ModRelease> vsmm::ModRelease::fromJson(const QJsonObject &release)
+    Returns the release read from \a release, one object of the \c releases
+    array. Returns \c std::nullopt and logs a warning when \c modversion is
+    not a valid version.
+*/
+
+/*!
+    \class vsmm::ModScreenshot
+    \inmodule VSMM
+    \brief One screenshot of a mod page, from the \c screenshots array of the mod API.
+*/
+
+/*!
+    \variable vsmm::ModScreenshot::mFileId
+    Id of the image file, from \c fileid.
+*/
+
+/*!
+    \variable vsmm::ModScreenshot::mMainFile
+    URL of the full image, from \c mainfile.
+*/
+
+/*!
+    \variable vsmm::ModScreenshot::mThumbnail
+    URL of the thumbnail, from \c thumbnailfilename.
+*/
+
+/*!
+    \variable vsmm::ModScreenshot::mFileName
+    File name of the image, from \c filename.
+*/
+
+/*!
+    \variable vsmm::ModScreenshot::mCreated
+    Time the image was uploaded, from \c created, read as UTC.
+*/
+
+/*!
+    \fn bool vsmm::ModScreenshot::operator==(const vsmm::ModScreenshot &) const
+    Returns \c true when every member equals the matching member of the
+    other value.
+*/
+
+/*!
+    \fn vsmm::ModScreenshot vsmm::ModScreenshot::fromJson(const QJsonObject &screenshot)
+    Returns the screenshot read from \a screenshot, one object of the
+    \c screenshots array.
 */
 
 /*!
@@ -755,11 +1018,19 @@
 
     ModLoader scans the mods folders and reads \c modinfo.json from each zip
     on a worker thread. For each readable zip it calls
-    \l {vsmm::IModStore::add()}{IModStore::add()}, then requests the online
-    info of the mod from the mod API and passes it to
+    \l {vsmm::IModStore::add()}{IModStore::add()}, then gets the online info
+    of the mod and passes it to
     \l {vsmm::IModStore::updateOnline()}{IModStore::updateOnline()}. When the
     mod id is disabled in the game, the loader disables the loaded version as
     well.
+
+    The online info comes from the \l vsmm::IModInfoCache when it has a
+    current copy, and otherwise from \c {mod/<id>} of the mod API, which the
+    loader then stores in the cache. To tell whether a stored copy is
+    current, the cache compares it with the mod list from \c mods of the
+    mod API. The loader downloads that list when the stored one is older
+    than 30 minutes, and again every 30 minutes. While a list download runs,
+    online info lookups wait for it.
 
     The loader also downloads updates. It saves each download in the
     temporary folder and loads it as a
@@ -770,15 +1041,16 @@
     It is a QML singleton. readLocalInfo() reads a zip without installing
     it, load() installs it. Both are invokable from QML.
 
-    Call setGameMngr(), setHttpClient() and setStore() before the first scan.
+    Call setGameMngr(), setHttpClient(), setInfoCache() and setStore() before
+    the first scan.
     The loader does not take ownership of these objects. It counts loads and
     downloads in progress and emits allModsReloaded() when none are left.
 */
 
 /*!
-    \fn vsmm::ModLoader::ModLoader()
+    \fn vsmm::ModLoader::ModLoader(QObject *parent)
 
-    Constructs the loader. Zips are read and downloads are saved on two
+    Constructs the loader with the given \a parent. Zips are read and downloads are saved on two
     thread pools with at most four threads each.
 */
 
@@ -801,6 +1073,16 @@
 */
 
 /*!
+    \fn void vsmm::ModLoader::setInfoCache(vsmm::IModInfoCache *infoCache)
+
+    Sets the online info cache to \a infoCache. Call setHttpClient() first:
+    when the cache has no mod list, or its list is older than 30 minutes,
+    the loader downloads a new one right away. Otherwise it schedules the
+    download for when the stored list turns 30 minutes old. A second call
+    only logs a warning. A null \a infoCache is a fatal error.
+*/
+
+/*!
     \fn void vsmm::ModLoader::setGameMngr(vsmm::IGameMngr *gameMngr)
 
     Sets the game manager to \a gameMngr. The loader reads the mods folders
@@ -813,6 +1095,7 @@
 
     Sets the mod store to \a store and connects the loader to it. The loader
     starts a scan on \l {vsmm::IModStore::modsReloading()}{modsReloading()},
+    loads each zip from \l {vsmm::IModStore::modFileFound()}{modFileFound()},
     downloads updates on
     \l {vsmm::IModStore::modUpdateRequested()}{modUpdateRequested()}, and
     allModsReloaded() calls
@@ -823,9 +1106,9 @@
 /*!
     \fn void vsmm::ModLoader::setApiUrl(QUrl apiUrl)
 
-    Sets the base URL of the mod API to \a apiUrl. The mod id is appended to
-    it for each request. The default is
-    \c {https://mods.vintagestory.at/api/mod/}.
+    Sets the root URL of the mod API to \a apiUrl, ending in a slash. The
+    loader appends \c {mod/<id>} for the online info of a mod and \c mods
+    for the mod list. The default is \c {https://mods.vintagestory.at/api/}.
 */
 
 /*!
