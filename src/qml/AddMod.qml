@@ -5,8 +5,9 @@ import QtQuick.Controls
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import QtQuick.Dialogs
-import vsmm
 import VSMM.ModLoader
+import VSMM.Theme
+import VSMM.UIComponents
 
 VsmmWindow {
     id: addModWindow

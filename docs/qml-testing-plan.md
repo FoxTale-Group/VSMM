@@ -67,10 +67,10 @@ of mockability. Note this trade-off in a comment so it does not look accidental.
 
 | File | Change |
 |---|---|
-| `src/qml/content_components/settings/SettingsTab_General.qml` | add `property var config: null`; route the three `Config.general.*` reads through it |
-| `src/qml/content_components/settings/SettingsTab_Configuration.qml` | add `property var config: null`; route the `Config.paths.*` reads (incl. the two `TextEdit` "Current Path" bindings) through it |
-| `src/qml/content_components/main/MainButtonsSection.qml` | add `property var modStore: null`; route `modsSelected` / `workPending` / `updatesCount` / `reload()` / `updateSelected()` / `updateAll()` through it |
-| `src/qml/content_components/main/StatCards.qml` | add `property var modStore: null`; route `installedModsCount` / `updatesCount` through it |
+| `src/qml/VSMM/Settings/SettingsTab_General.qml` | add `property var config: null`; route the three `Config.general.*` reads through it |
+| `src/qml/VSMM/Settings/SettingsTab_Configuration.qml` | add `property var config: null`; route the `Config.paths.*` reads (incl. the two `TextEdit` "Current Path" bindings) through it |
+| `src/qml/VSMM/MainView/MainButtonsSection.qml` | add `property var modStore: null`; route `modsSelected` / `workPending` / `updatesCount` / `reload()` / `updateSelected()` / `updateAll()` through it |
+| `src/qml/VSMM/MainView/StatCards.qml` | add `property var modStore: null`; route `installedModsCount` / `updatesCount` through it |
 | `src/qml/Settings.qml` | pass `config: Config` to all three tabs |
 | `src/qml/Main.qml` | pass `modStore: ModStore` to `MainButtonsSection` and `StatCards` |
 
@@ -87,22 +87,22 @@ New `src/qml/tests/` following the existing `src/*/tests/` convention:
   `find_package(Qt6 REQUIRED COMPONENTS QuickTest Qml Quick)`, `qt_add_executable`,
   `add_test(NAME QmlTests COMMAND QmlTests -input ${CMAKE_CURRENT_SOURCE_DIR})`, and link the
   singleton libraries (`Config`, `ModStore`, `ModSortFilterModel`, `GameMngr`, `ModLoader`,
-  `ModListModel`) so `import vsmm` resolves — the generated `vsmm` qmldir declares them as
-  dependencies.
+  `ModListModel`), plus the QML module targets and their plugins
+  (the `VSMM_QML_MODULES` global property), so the `VSMM.*` imports resolve.
 - **`main.cpp`** — `QUICK_TEST_MAIN_WITH_SETUP(QmlTests, Setup)` from `<QtQuickTest>`, with a
   `Setup` QObject providing:
   - `applicationAvailable()` → `QStandardPaths::setTestModeEnabled(true)` (same guard as
     `ConfigTest.cpp:56`, so no test can touch the real config) and a quiet message handler,
     mirroring `ConfigTest::quietHandler`.
   - `qmlEngineAvailable(QQmlEngine*)` → `addImportPath()` for `${CMAKE_BINARY_DIR}/qml_imports`
-    and `src/qml/styles`, matching the paths already in `src/.qmlls.ini`.
+    (every VSMM QML module, `VSMM.Style` included, is generated there).
 - Register the subdirectory from `src/CMakeLists.txt` alongside the other test dirs.
 
 ### 3. Tests
 
 Files are `tst_*.qml`; each defines fakes inline as plain `QtObject`s.
 
-- **`tst_stringhelpers.qml`** — pure functions from `src/qml/js/StringHelpers.js`:
+- **`tst_stringhelpers.qml`** — pure functions from `src/qml/VSMM/UIComponents/StringHelpers.js`:
   `getCleanPath` (strips `file://`, handles the Windows `/C:` drive-letter case),
   `getFileName` (both separators), `isNullOrEmpty`, `isNullOrWhitespace`. Data-driven via
   `_data()` functions, matching the C++ tests' style.
@@ -147,7 +147,7 @@ saves paths.
 Finally, re-check tooling health, since this adds new QML files:
 
 ```sh
-qmllint -I build-debug/qml_imports -I src/qml/styles -I /usr/lib/qt6/qml src/qml/tests/*.qml
+qmllint -I build-debug/qml_imports -I /usr/lib/qt6/qml src/qml/tests/*.qml
 ```
 
 ## Watch out for

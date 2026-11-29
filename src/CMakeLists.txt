@@ -11,7 +11,7 @@ set(QT_QML_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml_imports)
 # Rebuilt each configure, never list(APPEND): that reads back the FORCE-cached value and
 # grows the list by a duplicate every time. STRING not PATH, it is a ";"-separated list.
 set(QML_IMPORT_PATH
-        "${QT_QML_OUTPUT_DIRECTORY};${CMAKE_CURRENT_SOURCE_DIR}/qml/styles"
+        "${QT_QML_OUTPUT_DIRECTORY}"
         CACHE STRING "Qt Creator QML Import Paths" FORCE)
 
 # Prefix lets the RPM filter our libs out of Provides/Requires by pattern, so a new one is
@@ -32,6 +32,7 @@ add_subdirectory(modsortfiltermodel ModSortFilterModel)
 add_subdirectory(modupdatemodel ModUpdateModel)
 add_subdirectory(gamemngr GameMngr)
 add_subdirectory(modinfocache ModInfoCache)
+add_subdirectory(qml)
 
 if (BUILD_TESTING)
     add_subdirectory(tests)
@@ -61,32 +62,19 @@ set(PROJECT_DEPENDENCIES_AND_LIBRARIES
         GameMngr
         ModInfoCache)
 add_dependencies(${PROJECT_NAME} ${PROJECT_DEPENDENCIES_AND_LIBRARIES})
-target_link_libraries(${PROJECT_NAME} PRIVATE ${PROJECT_DEPENDENCIES_AND_LIBRARIES} Qt6::QuickControls2)
+get_property(VSMM_QML_MODULES GLOBAL PROPERTY VSMM_QML_MODULES)
+target_link_libraries(${PROJECT_NAME} PRIVATE ${PROJECT_DEPENDENCIES_AND_LIBRARIES} ${VSMM_QML_MODULES} Qt6::QuickControls2)
 
 # Include target dir
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
-# Get all SVG icons
-file(GLOB ICON_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS "../assets/icons/*.svg")
-
-# Get all QML and JS files
-file(GLOB_RECURSE QML_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS "qml/*.qml" "qml/js/*.js")
-
-# The custom Qt Quick Controls style ("VSMMStyle") is its own module (see below); keep
-# it out of the "vsmm" app module so its Button.qml isn't registered as a vsmm type.
-list(FILTER QML_FILES EXCLUDE REGEX "qml/styles/")
-
-# Setup qml/Theme.qml as QML Singleton type
-set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# Top-level files only, qml/VSMM/ holds the other modules
+file(GLOB QML_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS "qml/*.qml")
 
 qt_add_qml_module(${PROJECT_NAME}
-        URI vsmm
+        URI VSMM.App
         VERSION 1.0
         QML_FILES ${QML_FILES}
-        RESOURCES ${ICON_FILES} ../assets/logo/VSMM.png
-        # Feeds the generated .qmlls.ini (and the qmllint target) so tooling can resolve
-        # `import VSMMStyle` -- the style lives here as a plain directory, not a QML module.
-        IMPORT_PATH ${CMAKE_CURRENT_SOURCE_DIR}/qml/styles
         IMPORTS
             VSMM.Config
             VSMM.ModStore
@@ -99,29 +87,6 @@ qt_add_qml_module(${PROJECT_NAME}
 # Bytecode only, no AOT: AOT output links Qt_6_PRIVATE_API, which distros do not advertise,
 # so rpm generates a dependency nothing can satisfy.
 set_target_properties(${PROJECT_NAME} PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")
-
-# A plain style directory on the qrc import path, NOT a qt_add_qml_module module.
-# BASE strips the source prefix so files land directly under qt/qml/VSMMStyle/.
-qt_add_resources(${PROJECT_NAME} "VSMMStyle"
-        PREFIX "/qt/qml/VSMMStyle"
-        BASE "qml/styles/VSMMStyle"
-        FILES
-            qml/styles/VSMMStyle/qmldir
-            qml/styles/VSMMStyle/BusyIndicator.qml
-            qml/styles/VSMMStyle/Button.qml
-            qml/styles/VSMMStyle/CheckBox.qml
-            qml/styles/VSMMStyle/ComboBox.qml
-            qml/styles/VSMMStyle/Label.qml
-            qml/styles/VSMMStyle/Pane.qml
-            qml/styles/VSMMStyle/ProgressBar.qml
-            qml/styles/VSMMStyle/RadioButton.qml
-            qml/styles/VSMMStyle/ScrollBar.qml
-            qml/styles/VSMMStyle/Switch.qml
-            qml/styles/VSMMStyle/TabBar.qml
-            qml/styles/VSMMStyle/TabButton.qml
-            qml/styles/VSMMStyle/TextField.qml
-            qml/styles/VSMMStyle/ToolTip.qml
-)
 
 # -- CPACK --
 

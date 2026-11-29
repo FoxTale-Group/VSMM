@@ -253,7 +253,7 @@
     Constructs the application with the command line given by \a argc and
     \a argv.
 
-    The constructor sets the Quick Controls style to \c VSMMStyle with
+    The constructor sets the Quick Controls style to \c VSMM.Style with
     \c Basic as the fallback, registers the \c modicon image provider and
     loads the \c Main QML component. It sets the \c IS_LINUX, \c IS_WINDOWS
     and \c IS_MACOS context properties for the current platform.

@@ -2,11 +2,14 @@ import QtQml
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import vsmm
 import VSMM.Config
 import VSMM.GameMngr
+import VSMM.MainView
+import VSMM.ModList
 import VSMM.ModStore
-import VSMMStyle
+import VSMM.Style
+import VSMM.Theme
+import VSMM.UIComponents
 
 VsmmWindow {
     id: windowMain

@@ -2,9 +2,11 @@ import QtQml
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import vsmm
 import VSMM.Config
-import VSMMStyle
+import VSMM.Settings
+import VSMM.Style
+import VSMM.Theme
+import VSMM.UIComponents
 
 VsmmWindow {
     id: settingsWindow
