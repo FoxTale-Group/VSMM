@@ -20,7 +20,7 @@
 
 template <> struct std::formatter<QString, char> : std::formatter<std::string_view, char> {
     auto format(const QString &s, std::format_context &ctx) const {
-        // Transcode UTF-16 -> UTF-8 once, then defer to string_view formatter.
+        // transcode UTF-16 to UTF-8 once, then defer to the string_view formatter
         const QByteArray utf8 = s.toUtf8();
         return std::formatter<std::string_view, char>::format(
             std::string_view{utf8.constData(), static_cast<std::size_t>(utf8.size())}, ctx);

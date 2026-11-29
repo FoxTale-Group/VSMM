@@ -228,8 +228,8 @@ def cache_value(build_dir: Path, name: str) -> str | None:
 def with_runtime_path(env: dict[str, str], build_dir: Path) -> dict[str, str]:
     """Put the project's and Qt's DLL directories on PATH.
 
-    Windows has no rpath, and each project library is built into its own directory, so the
-    app and the tests can only find their DLLs through PATH.
+    Windows has no rpath. The project DLLs are built next to the app and the tests, where
+    Windows looks first, but Qt's DLLs are only found through PATH.
     """
     # vcpkg_installed holds Release and Debug builds of the same DLL names; the ones each
     # target needs are already copied next to it at build time.

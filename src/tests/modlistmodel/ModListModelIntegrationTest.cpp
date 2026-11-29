@@ -276,7 +276,7 @@ class ModListModelIntegrationTest : public QObject {
         QTest::newRow("update-download") << static_cast<int>(LoadType::Update);
     }
 
-    // every path that swaps the entry for a newer zip has to carry the star over
+    // every path that swaps the entry for a newer zip has to keep the star
     void favoriteSurvivesAReplacement() {
         QFETCH(const int, loadType);
         addThree();

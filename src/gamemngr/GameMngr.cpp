@@ -185,8 +185,7 @@ void GameMngr::parseClientCfg(bool forceNotify) {
     const QString clientSettingsPath =
         QDir::cleanPath(QDir{mConfig->paths().gameConfig}.filePath(CLIENT_SETTINGS_FILENAME));
 
-    // path change or atomic replace drops the watch
-    // https://doc.qt.io/qt-6/qfilesystemwatcher.html#fileChanged
+    // path change or atomic replace drops the watch, see https://doc.qt.io/qt-6/qfilesystemwatcher.html#fileChanged
     if (!mClientSettingsWatcher.files().contains(clientSettingsPath)) {
         if (!mClientSettingsWatcher.files().isEmpty()) {
             mClientSettingsWatcher.removePaths(mClientSettingsWatcher.files());

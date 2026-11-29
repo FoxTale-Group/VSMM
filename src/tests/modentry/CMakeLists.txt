@@ -11,11 +11,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
 
-# Helps windows to find ModEntry.dll
-if (WIN32)
-set_tests_properties(${PROJECT_NAME} PROPERTIES
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:ModEntry>")
-else ()
-# a zone with daylight saving, so parsing api dates as local time would shift the gap row
-set_tests_properties(${PROJECT_NAME} PROPERTIES ENVIRONMENT "TZ=Europe/Warsaw")
+if (NOT WIN32)
+    # a zone with daylight saving, so parsing api dates as local time would shift the gap row
+    set_tests_properties(${PROJECT_NAME} PROPERTIES ENVIRONMENT "TZ=Europe/Warsaw")
 endif ()

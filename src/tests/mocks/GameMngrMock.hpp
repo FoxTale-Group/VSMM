@@ -32,9 +32,9 @@ class GameMngrMock final : public IGameMngr {
 
     [[nodiscard]] const QList<QDir> &getModsDirs() const override { return mModsDirs; }
     [[nodiscard]] const std::optional<semver::version<>> &getGameVersion() const override { return mGameVersion; }
-    // records instead of spawning a process
+    // stores the call instead of spawning a process
     void launchGame() const override { ++mLaunchCount; }
-    // records instead of writing the game config
+    // stores the call instead of writing the game config
     void addDisabledMod(const QString &modId, const QString &version) override {
         mAddedDisabledMods.append(modId + u'@' + version);
         mDisabledMods.insert(modId);

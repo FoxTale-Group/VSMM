@@ -16,12 +16,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
 
-# Helps windows to find the component DLLs at test run time.
-if (WIN32)
-set_tests_properties(${PROJECT_NAME} PROPERTIES
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:HttpClient>")
-endif ()
-
 if (NOT MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE -Wno-missing-field-initializers)
 endif ()

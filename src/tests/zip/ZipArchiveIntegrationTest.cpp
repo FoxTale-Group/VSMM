@@ -65,8 +65,7 @@ constexpr int EXTRA_LENGTH_OFFSET = 28;
     return archive.write(junk) == junk.size();
 }
 
-// every failure message ends in libzip's own text and code, which is its business to word.
-// the helpers below build only our half of it, so the assertions pin what this class controls
+// failure messages end in libzip's own text, so the helpers build only our half of it
 [[nodiscard]] QString openFailure(const QString &file) { return u"Failed to open archive %1: "_s.arg(file); }
 
 [[nodiscard]] QString lookupFailure(QUtf8StringView name, const QString &file) {

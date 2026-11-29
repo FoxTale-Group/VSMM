@@ -61,8 +61,7 @@ App::App(int &argc, char *argv[]) : QGuiApplication{argc, argv} {
 }
 
 void App::initQmlEngine() {
-    // Must run before any QML control is created. Controls the VSMMStyle style doesn't
-    // provide (everything except Button, for now) fall back to Basic.
+    // before any QML control exists, controls VSMMStyle lacks (all but Button) fall back to Basic
     QQuickStyle::setStyle("VSMMStyle");
     QQuickStyle::setFallbackStyle("Basic");
 
@@ -121,7 +120,7 @@ void App::initQmlEngine() {
     connect(modStore, &ModStore::modsReloading, mModImageProvider, &ModImageProvider::onModsReloading);
     connect(modStore, &ModStore::modRemoved, mModImageProvider, &ModImageProvider::onModRemoved);
 
-    qCDebug(cApp, "Backend wired, validating config");
+    qCDebug(cApp, "Backend connected, validating config");
     config->validate();
 }
 } // namespace vsmm

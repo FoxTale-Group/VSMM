@@ -112,7 +112,7 @@ class ModLoaderIntegrationTest : public QObject {
     [[nodiscard]] const vsmm::ModEntry *mod(const QString &id) const { return store().find(id); }
 
     // the store clears it when the loader reports back
-    [[nodiscard]] bool settled() const { return !store().isWorkPending(); }
+    [[nodiscard]] bool workDone() const { return !store().isWorkPending(); }
 
     [[nodiscard]] bool hasOnlineInfo(const QString &id) const { return mod(id) && !mod(id)->getTags().isEmpty(); }
 
@@ -191,7 +191,7 @@ class ModLoaderIntegrationTest : public QObject {
 
         QVERIFY(mApp->start());
 
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(hasOnlineInfo(u"carryon"_s));
         QCOMPARE(mod(u"carryon"_s)->getVersion(), ver(u"1.0.0"_s));
         QCOMPARE(requestedPaths(), (QStringList{u"/api/mod/carryon"_s, u"/api/mods"_s}));
@@ -206,7 +206,7 @@ class ModLoaderIntegrationTest : public QObject {
 
         QVERIFY(mApp->start(options));
 
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(hasOnlineInfo(u"carryon"_s));
         QVERIFY(hasOnlineInfo(u"betterruins"_s));
         QCOMPARE(requestedPaths(), (QStringList{u"/api/mod/betterruins"_s, u"/api/mod/carryon"_s, u"/api/mods"_s}));
@@ -218,7 +218,7 @@ class ModLoaderIntegrationTest : public QObject {
 
         QVERIFY(mApp->start());
 
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(mod(u"carryon"_s));
         QVERIFY(!hasOnlineInfo(u"carryon"_s));
     }
@@ -233,7 +233,7 @@ class ModLoaderIntegrationTest : public QObject {
                 u"^Error retrieving info for carryon: Error receiving response\\. .+ HTTP Status: 404$"_s});
         QVERIFY(mApp->start());
 
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(mod(u"carryon"_s));
         QVERIFY(!hasOnlineInfo(u"carryon"_s));
         // a 404 is not retried
@@ -244,13 +244,13 @@ class ModLoaderIntegrationTest : public QObject {
         QVERIFY(!writeMod(mApp->modsDir(), u"carryon"_s, u"1.0.0"_s).isEmpty());
         mServer->setFallback(info(modJson()));
         QVERIFY(mApp->start());
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
 
         QVERIFY(!writeMod(mApp->modsDir(), u"betterruins"_s, u"1.0.0"_s).isEmpty());
         emit mApp->gameMngr().modsDirsChanged();
         QVERIFY(store().isWorkPending());
 
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(hasOnlineInfo(u"carryon"_s));
         QVERIFY(hasOnlineInfo(u"betterruins"_s));
         // carryon is stored by then, and the loader downloads the list once per session
@@ -260,7 +260,7 @@ class ModLoaderIntegrationTest : public QObject {
     void modPickedInTheGuiIsCopiedIntoTheModsDir() {
         mServer->setFallback(info(modJson()));
         QVERIFY(mApp->start());
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         const QString picked = writeMod(mApp->stagingDir(), u"carryon"_s, u"1.0.0"_s);
         QVERIFY(!picked.isEmpty());
 
@@ -282,14 +282,14 @@ class ModLoaderIntegrationTest : public QObject {
         mServer->enqueue(download(zip));
         mServer->setFallback(info(online));
         QVERIFY(mApp->start());
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(mod(u"carryon"_s)->hasUpdate());
 
         store().update(u"carryon"_s);
         QVERIFY(store().isWorkPending());
 
         QTRY_COMPARE(mod(u"carryon"_s)->getVersion(), ver(u"1.1.0"_s));
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(!mod(u"carryon"_s)->hasUpdate());
         const QString updated = mApp->modsDir().absoluteFilePath(mUpdateFileName);
         QCOMPARE(mod(u"carryon"_s)->getFileInfo().absoluteFilePath(), updated);
@@ -309,7 +309,7 @@ class ModLoaderIntegrationTest : public QObject {
 
         QVERIFY(mApp->start(options));
 
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(mApp->gameMngr().getDisabledMods().contains(u"carryon"_s));
         QCOMPARE(disabledModsOnDisk(mApp->gameDir()), QJsonArray{u"carryon@1.0.0"_s});
         QCOMPARE(requestedPaths(), (QStringList{u"/api/mod/carryon"_s, u"/api/mods"_s}));
@@ -326,12 +326,12 @@ class ModLoaderIntegrationTest : public QObject {
         mServer->enqueue(download(zip));
         mServer->setFallback(info(online));
         QVERIFY(mApp->start(options));
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
 
         store().update(u"carryon"_s);
 
         QTRY_COMPARE(mod(u"carryon"_s)->getVersion(), ver(u"1.1.0"_s));
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QCOMPARE(disabledModsOnDisk(mApp->gameDir()), (QJsonArray{u"carryon@1.0.0"_s, u"carryon@1.1.0"_s}));
         QVERIFY(mApp->gameMngr().getDisabledMods().contains(u"carryon"_s));
     }
@@ -354,7 +354,7 @@ class ModLoaderIntegrationTest : public QObject {
         QVERIFY(!writeMod(mApp->modsDir(), u"carryon"_s, u"1.0.0"_s).isEmpty());
         mServer->setFallback(info(modJson()));
         QVERIFY(mApp->start());
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
 
         if (oldList) {
             // an hour back, older than the loader's limit
@@ -377,7 +377,7 @@ class ModLoaderIntegrationTest : public QObject {
         mServer->route("/api/mods", modList(released));
         QVERIFY(mApp->restart());
 
-        QTRY_VERIFY(settled());
+        QTRY_VERIFY(workDone());
         QVERIFY(hasOnlineInfo(u"carryon"_s));
         QCOMPARE(requestedPaths(firstSession), requested);
     }

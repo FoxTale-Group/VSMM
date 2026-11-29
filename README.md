@@ -287,7 +287,7 @@ cmake --build build-dir --config Release
 > Replace `CMAKE_PREFIX_PATH` with wherever the Qt installer put your `6.10.0\msvc2022_64` folder, and `CMAKE_TOOLCHAIN_FILE` with wherever you cloned vcpkg in the step above.
 
 > [!IMPORTANT]
-> The build directory can't be launched directly on Windows: `VSMM.exe` needs Qt's DLLs and VSMM's own libraries, which are built into separate subfolders, and Windows only finds them through `PATH`. To build and run the app, use `py scripts\build.py -r` instead (see [Using the build script](#using-the-build-script)), which sets `PATH` up for you.
+> The build directory can't be launched directly on Windows: `VSMM.exe` needs Qt's DLLs, and Windows only finds them through `PATH`. To build and run the app, use `py scripts\build.py -r` instead (see [Using the build script](#using-the-build-script)), which sets `PATH` up for you.
 
 ## Using the build script
 

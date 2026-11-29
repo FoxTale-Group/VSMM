@@ -70,7 +70,7 @@ class HttpClientUnitTest : public QObject {
 
         client.sendGet(server.url("success"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QCOMPARE(outcome.mCalls, 1);
         QVERIFY(outcome.mData);
         QCOMPARE(*outcome.mData, QByteArray{R"({"statuscode":"200"})"});
@@ -88,7 +88,7 @@ class HttpClientUnitTest : public QObject {
 
         client.sendGet(server.url("user-agent"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QCOMPARE(server.requestCount(), 1);
         const Request &request = server.requests().constFirst();
         QCOMPARE(request.mMethod, QByteArray{"GET"});
@@ -106,7 +106,7 @@ class HttpClientUnitTest : public QObject {
 
         client.sendGet(server.url("empty"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QVERIFY(outcome.mData);
         QVERIFY(outcome.mData->isEmpty());
         QVERIFY(!outcome.mError);
@@ -146,7 +146,7 @@ class HttpClientUnitTest : public QObject {
 
         client.sendGet(server.url("content-type"_L1), &context, expected, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QCOMPARE(outcome.mCalls, 1);
         if (accepted) {
             QVERIFY(outcome.mData);
@@ -181,11 +181,11 @@ class HttpClientUnitTest : public QObject {
 
         client.sendGet(server.url("permanent"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QCOMPARE(outcome.mCalls, 1);
         QVERIFY(!outcome.mData);
         QVERIFY(outcome.mError);
-        // the reply's own text sits between these two, and it carries the port
+        // the reply's own text sits between these two, and it includes the port
         QVERIFY2(outcome.mError->startsWith(u"Error receiving response. Error: "_s), qPrintable(*outcome.mError));
         QVERIFY2(outcome.mError->endsWith(u"| HTTP Status: %1"_s.arg(status)), qPrintable(*outcome.mError));
         QCOMPARE(server.requestCount(), 1);
@@ -216,7 +216,7 @@ class HttpClientUnitTest : public QObject {
         ignoreStatusRetry(status);
         client.sendGet(server.url("retryable"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QCOMPARE(outcome.mCalls, 1);
         QVERIFY(outcome.mData);
         QCOMPARE(*outcome.mData, QByteArray{"payload"});
@@ -237,7 +237,7 @@ class HttpClientUnitTest : public QObject {
         client.sendGet(server.url("progress-retry"_L1), &context, ZIP, outcome.onSuccess(), outcome.onFailed(),
                        [&progress](qint64 received, qint64 total) { progress.append({received, total}); });
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QVERIFY(outcome.mData);
         QCOMPARE(server.requestCount(), 2);
         QVERIFY(!progress.isEmpty());
@@ -260,7 +260,7 @@ class HttpClientUnitTest : public QObject {
         client.sendGet(server.url("progress-404"_L1), &context, ZIP, outcome.onSuccess(), outcome.onFailed(),
                        [&progress](qint64 received, qint64 total) { progress.append({received, total}); });
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QVERIFY(outcome.mError);
         QVERIFY(progress.isEmpty());
     }
@@ -278,7 +278,7 @@ class HttpClientUnitTest : public QObject {
         }
         client.sendGet(server.url("exhausted"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QCOMPARE(outcome.mCalls, 1);
         QVERIFY(outcome.mError);
         QVERIFY2(outcome.mError->endsWith(u"| HTTP Status: 503"_s), qPrintable(*outcome.mError));
@@ -302,7 +302,7 @@ class HttpClientUnitTest : public QObject {
         elapsed.start();
         client.sendGet(server.url("retry-after"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QVERIFY(outcome.mData);
         QCOMPARE(server.requestCount(), MAX_RETRIES + 1);
         // three doublings of BASE_BACKOFF would be 3500 ms, the header asked for none of it
@@ -338,7 +338,7 @@ class HttpClientUnitTest : public QObject {
 
         QElapsedTimer elapsed;
         elapsed.start();
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QVERIFY(outcome.mData);
         QCOMPARE(server.requestCount(), 2);
         // one retry, so the wait is BASE_BACKOFF; a coarse QTimer may fire up to 5% early
@@ -357,7 +357,7 @@ class HttpClientUnitTest : public QObject {
         ignoreTransportRetry();
         client.sendGet(server.url("dropped"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QCOMPARE(outcome.mCalls, 1);
         QVERIFY(outcome.mData);
         QCOMPARE(*outcome.mData, QByteArray{"payload"});
@@ -375,7 +375,7 @@ class HttpClientUnitTest : public QObject {
 
         client.sendGet(server.url("redirect"_L1), &context, JSON, outcome.onSuccess(), outcome.onFailed(), {});
 
-        QTRY_VERIFY(outcome.settled());
+        QTRY_VERIFY(outcome.answered());
         QVERIFY(outcome.mData);
         QCOMPARE(*outcome.mData, QByteArray{"payload"});
         QCOMPARE(server.requestCount(), 2);
@@ -393,11 +393,10 @@ class HttpClientUnitTest : public QObject {
 
         client.sendGet(server.url("no-failed-callback"_L1), &context, JSON, outcome.onSuccess(), nullptr, {});
 
-        // the omitted callback leaves nothing to wait on, so a second request that does settle is the barrier,
-        // and it is only sent once the first one has been answered
+        // nothing to wait on without the callback, so a second request sent after the first answer is the barrier
         QTRY_COMPARE(server.requestCount(), 1);
         client.sendGet(server.url("barrier"_L1), &context, JSON, barrier.onSuccess(), barrier.onFailed(), {});
-        QTRY_VERIFY(barrier.settled());
+        QTRY_VERIFY(barrier.answered());
 
         QVERIFY(barrier.mError);
         QCOMPARE(outcome.mCalls, 0);
@@ -420,7 +419,7 @@ class HttpClientUnitTest : public QObject {
 
         QTRY_COMPARE(server.requestCount(), 1);
         client.sendGet(server.url("barrier"_L1), &barrierContext, JSON, barrier.onSuccess(), barrier.onFailed(), {});
-        QTRY_VERIFY(barrier.settled());
+        QTRY_VERIFY(barrier.answered());
 
         QVERIFY(barrier.mData);
         QCOMPARE(outcome.mCalls, 0);

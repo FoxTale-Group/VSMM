@@ -1,4 +1,4 @@
-# cliff.toml — git-cliff configuration for VSModChecker
+# cliff.toml - git-cliff configuration for VSMM
 # Docs: https://git-cliff.org/docs/configuration
 
 [changelog]

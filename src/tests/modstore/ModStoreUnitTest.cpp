@@ -135,7 +135,7 @@ class ModStoreUnitTest : public QObject {
         mGameMngr = std::make_unique<vsmm::GameMngrMock>();
         mStore = std::make_unique<vsmm::ModStore>();
 
-        // primed before wiring, modsDirsChanged would otherwise reload the store mid-setup
+        // primed before connecting, modsDirsChanged would otherwise reload the store mid-setup
         mGameMngr->setModsDirs({modsDir()});
         mGameMngr->setGameVersion(ver(GAME_VERSION));
     }
@@ -802,7 +802,7 @@ class ModStoreUnitTest : public QObject {
         QVERIFY(!mStore->property("modsSelected").toBool());
     }
 
-    // a mod whose zip name carries no version downloads onto its own file name
+    // a mod whose zip name has no version downloads onto its own file name
     void updateWithACollidingFileNameLandsUnderAUniqueName() {
         vsmm::GeneralSettings general;
         general.deleteOldModVersion = false;
