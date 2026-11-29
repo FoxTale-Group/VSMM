@@ -11,7 +11,8 @@
     \brief Installed mods, their selection, updates and removal.
 
     Adding a mod goes through \l {ModLoader::load()}{ModLoader.load()}
-    instead. The \c id argument of every method is the \c modId role of
+    instead. Zips added to, changed in or removed from the mods folders are
+    picked up on their own, there is no reload method. The \c id argument of every method is the \c modId role of
     \l [QML] {ModListModel}.
 
     \qml
@@ -52,9 +53,9 @@
 /*!
     \qmlproperty bool ModStore::workPending
     \readonly
-    \c true while an update or a reload runs. Starts as \c true and turns
-    \c false 500 ms after the first scan and its online info requests
-    finish. It stays \c true while
+    \c true while an update, a reload or a load of a new zip runs. Starts as
+    \c true and turns \c false once the first scan and its online info
+    requests finish. It stays \c true while
     \l {pathSettings::gameConfig}{Config.paths.gameConfig} is empty or
     missing at startup.
 */
@@ -65,11 +66,6 @@
     \c true when at least one mod is marked for update.
 
     \sa markForUpdate()
-*/
-
-/*!
-    \qmlmethod void ModStore::reload()
-    Drops all mods and scans the mods folders again. Sets \l workPending.
 */
 
 /*!
@@ -99,7 +95,7 @@
 /*!
     \qmlmethod void ModStore::setFavorite(string id, bool favorite)
     Sets whether the mod \a id is a favorite, depending on \a favorite. The
-    favorites are saved to \c config.json right away.
+    favorites are saved to the settings right away.
 */
 
 /*!

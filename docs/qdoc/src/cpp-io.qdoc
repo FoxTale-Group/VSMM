@@ -157,9 +157,9 @@
 */
 
 /*!
-    \typedef vsmm::ZipArchive::FileContentSize
+    \fn QStringView vsmm::ZipArchive::getFile() const
 
-    Size of the content of an entry. It is the libzip type \c zip_int64_t.
+    Returns the path of the zip file, as passed to the constructor.
 */
 
 /*!
@@ -221,4 +221,138 @@
     \fn vsmm::ZipArchive::~ZipArchive()
 
     Destroys the object and closes the archive when it is open.
+*/
+
+/*!
+    \class vsmm::IModInfoCache
+    \inmodule VSMM
+    \brief Interface of the online info cache, declares what \l vsmm::ModLoader needs from it.
+
+    IModInfoCache stores the \l vsmm::ModOnlineInfo of each mod and the mod
+    list of the mod API, so a start of the app does not ask the API for every
+    installed mod again. \l vsmm::ModLoader uses this interface instead of
+    \l vsmm::ModInfoCache, so its unit tests can pass a mock.
+
+    \sa vsmm::ModInfoCache
+*/
+
+/*!
+    \fn vsmm::IModInfoCache::IModInfoCache(QObject *parent)
+
+    Constructs the cache with the given \a parent.
+*/
+
+/*!
+    \fn vsmm::IModInfoCache::~IModInfoCache()
+
+    Destroys the cache.
+*/
+
+/*!
+    \fn std::optional<vsmm::ModOnlineInfo> vsmm::IModInfoCache::getModInfo(const QString &modId) const
+
+    Returns the stored online info of the mod \a modId when it is current,
+    and \c std::nullopt otherwise.
+
+    \sa setModInfo()
+*/
+
+/*!
+    \fn void vsmm::IModInfoCache::setModInfo(const QString &modId, const vsmm::ModOnlineInfo &modInfo)
+
+    Stores \a modInfo as the online info of the mod \a modId, replacing any
+    earlier copy.
+
+    \sa getModInfo()
+*/
+
+/*!
+    \fn void vsmm::IModInfoCache::storeModList(QByteArray modList)
+
+    Stores \a modList, the body of a \c mods reply of the mod API, as the new
+    mod list. modListStored() reports the result.
+*/
+
+/*!
+    \fn QDateTime vsmm::IModInfoCache::modListStoredAt() const
+
+    Returns the time the stored mod list was stored, in UTC, or an invalid
+    QDateTime when no list is stored.
+*/
+
+/*!
+    \fn void vsmm::IModInfoCache::modListStored(bool stored)
+
+    This signal is emitted once for every storeModList() call, after the
+    list is handled. \a stored is \c false when nothing was written and the
+    earlier list, if any, is kept.
+*/
+
+/*!
+    \class vsmm::ModInfoCache
+    \inmodule VSMM
+    \brief Online info cache in an SQLite database.
+
+    ModInfoCache is the \l vsmm::IModInfoCache implementation the app uses.
+    It keeps the database in \c modinfocache.db inside the writable
+    \c QStandardPaths::CacheLocation and needs the Qt SQLite driver.
+
+    The database only holds data that the mod API can send again, so the
+    cache rebuilds it instead of repairing it. When the file is damaged or is
+    not a database, it is deleted and created again. When its schema version
+    differs from the one this build expects, its tables are dropped and
+    created again. Online info fetched more than 30 days ago is deleted when
+    the database opens. When the database cannot be opened at all, every
+    lookup finds nothing and every write does nothing.
+
+    getModInfo() treats a stored copy as current while its \c lastreleased
+    time matches the entry of the same mod in the stored mod list, or while
+    the mod is not in that list. A mod with a newer release in the list is
+    asked from the API again. Mod ids are compared without regard to case.
+
+    setModInfo() writes on the calling thread, in one transaction.
+    storeModList() parses and writes the list on a worker thread, and only
+    one write to the database runs at a time.
+*/
+
+/*!
+    \fn vsmm::ModInfoCache::ModInfoCache(QObject *parent)
+
+    Constructs the cache with the given \a parent and opens the database,
+    creating it when needed.
+*/
+
+/*!
+    \fn vsmm::ModInfoCache::~ModInfoCache()
+
+    Waits for a running mod list write to finish, then closes the database.
+*/
+
+/*!
+    \fn std::optional<vsmm::ModOnlineInfo> vsmm::ModInfoCache::getModInfo(const QString &modId) const
+    \reimp
+
+    A failed read is logged as a warning and returns \c std::nullopt.
+*/
+
+/*!
+    \fn void vsmm::ModInfoCache::setModInfo(const QString &modId, const vsmm::ModOnlineInfo &modInfo)
+    \reimp
+
+    A failed write is logged as a warning and rolled back, so the earlier
+    copy stays.
+*/
+
+/*!
+    \fn void vsmm::ModInfoCache::storeModList(QByteArray modList)
+    \reimp
+
+    The list is not stored when \a modList is not valid JSON, its
+    \c statuscode is not \c 200, or its \c mods array is missing or empty.
+    Entries without a numeric \c modid are skipped.
+*/
+
+/*!
+    \fn QDateTime vsmm::ModInfoCache::modListStoredAt() const
+    \reimp
 */

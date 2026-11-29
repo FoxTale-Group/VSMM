@@ -20,12 +20,12 @@
     \row \li \c modName \li string \li Display name.
     \row \li \c modAuthor \li list<string> \li Authors.
     \row \li \c modVersion \li string \li Installed version.
-    \row \li \c modLatestVersion \li string \li Version of the available update. Only meaningful when \c modHasUpdate is \c true, otherwise \c 0.1.0.
+    \row \li \c modLatestVersion \li string \li Version of the available update, or the installed version when \c modHasUpdate is \c false.
     \row \li \c modHasUpdate \li bool \li An update is available.
     \row \li \c modTags \li list<string> \li Tags from the online info.
     \row \li \c modUrl \li url \li Page of the mod on mods.vintagestory.at.
     \row \li \c modSide \li string \li The \c side field of the online info, for example \c both. Empty until the online info arrives.
-    \row \li \c modThumbnail \li string \li \c modicon image URL, empty while the online info has no logo URL.
+    \row \li \c modThumbnail \li string \li \c modicon image URL. The icon comes from the mod zip, or from the logo URL of the online info when the zip has none.
     \row \li \c isFavoriteMod \li bool \li The mod is a favorite.
     \row \li \c isMarkedForUpdate \li bool \li The mod is marked with \l {ModStore::markForUpdate()}{ModStore.markForUpdate()}.
     \endtable

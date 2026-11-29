@@ -19,13 +19,8 @@
 */
 
 /*!
-    \variable vsmm::IConfig::CONFIG_FILE_NAME
-    File name of the settings file, \c config.json.
-*/
-
-/*!
     \variable vsmm::IConfig::FAVORITES_KEY_NAME
-    JSON key of the favorite mod ID list in the settings file, \c favorites.
+    Settings key of the favorite mod ID list, \c favorites.
 */
 
 /*!
@@ -175,42 +170,42 @@
 /*!
     \class vsmm::Config
     \inmodule VSMM
-    \brief User settings stored in \c config.json.
+    \brief User settings stored with QSettings.
 
     Config is the \l vsmm::IConfig implementation the app uses. It is
-    registered as the QML singleton \c Config. The settings file is
-    \c config.json inside the writable \c QStandardPaths::AppConfigLocation.
+    registered as the QML singleton \c Config. It keeps the settings in a
+    \c QSettings object built from the organization and application names
+    that \c App sets, in the native format of the platform: an INI file in
+    the user config folder on Linux, the registry on Windows and a property
+    list on macOS.
 
-    The constructor creates the config directory if needed and reads the file
-    when it exists and can be opened for reading and writing. A missing file, or a file whose top level is not a JSON
-    object, leaves every section at its default values. A file that is not
-    valid JSON stops the app with a fatal log message. Each section and the
-    favorites list are read only when their key is present, and missing keys
-    inside a section get the section defaults.
+    The constructor reads every section and the favorites list. A missing
+    key gets its default value, so a first start without any settings works
+    without extra steps.
 
-    The section setters do not save to disk. Call \l saveToFile() after a
-    change, or rely on the destructor, which also saves:
+    The section setters do not save. Call \l save() after a change, or rely
+    on the destructor, which also saves:
 
     \code
     vsmm::PathSettings paths = config->paths();
     paths.gameConfig = QStringLiteral("/new/path");
     config->setPaths(paths);
-    config->saveToFile();
+    config->save();
     \endcode
 
-    \l setFavorites() is the exception and saves the file right away.
+    \l setFavorites() is the exception and saves right away.
 */
 
 /*!
     \fn vsmm::Config::Config()
-    Creates the settings object and loads \c config.json if it exists.
+    Creates the settings object and reads the stored settings.
 */
 
 /*!
     \fn vsmm::Config::~Config()
-    Saves the settings to \c config.json and destroys the object.
+    Saves the settings and destroys the object.
 
-    \sa saveToFile()
+    \sa save()
 */
 
 /*!
@@ -227,7 +222,7 @@
 /*!
     \fn void vsmm::Config::setFavorites(QStringList favorites)
     \reimp
-    Also saves the settings file right away.
+    Also saves the settings right away.
 */
 
 /*!
@@ -255,11 +250,10 @@
 */
 
 /*!
-    \fn void vsmm::Config::saveToFile() const
-    Writes the three settings sections and the favorite mod IDs to
-    \c config.json as one JSON object. The write goes through \c QSaveFile, so
-    the old file stays intact when writing fails. Failures are logged as
-    warnings. QML can call this function.
+    \fn void vsmm::Config::save()
+    Writes the three settings sections and the favorite mod IDs, then flushes
+    them to permanent storage. An empty favorites list removes its key. A
+    failed write is logged as a warning. QML can call this function.
 */
 
 /*!
@@ -267,19 +261,14 @@
     \inmodule VSMM
     \brief General section of the user settings.
 
-    GeneralSettings is a value type for the \c general section of
-    \c config.json. Its members always have a value, and the defaults come
-    from the \c DEFAULT_VALUE_ constants. \l fromHash() and \l toHash()
-    convert the section to and from the JSON object that \l vsmm::Config reads
-    and writes.
+    GeneralSettings is a value type for the general section of the
+    settings. Its keys have no group, so \c QSettings keeps them in its
+    \c General section. Its members always have a value, and the defaults
+    come from the \c DEFAULT_VALUE_ constants. \l load() and \l save() read
+    and write the section through the \c QSettings of \l vsmm::Config.
 
     QML sees this type as \c generalSettings, the type of
     \l {vsmm::IConfig::general}{Config.general}.
-*/
-
-/*!
-    \variable vsmm::GeneralSettings::KEY_NAME
-    JSON key of this section in the settings file, \c general.
 */
 
 /*!
@@ -289,7 +278,7 @@
 
 /*!
     \variable vsmm::GeneralSettings::DELETE_OLD_MOD_VERSION_KEY
-    JSON key of \l deleteOldModVersion, \c deleteOldModVersion.
+    Settings key of \l deleteOldModVersion, \c deleteOldModVersion.
 */
 
 /*!
@@ -299,7 +288,7 @@
 
 /*!
     \variable vsmm::GeneralSettings::INCLUDE_MOD_PRERELEASE_KEY
-    JSON key of \l includeModPrerelease, \c includeModPrerelease.
+    Settings key of \l includeModPrerelease, \c includeModPrerelease.
 */
 
 /*!
@@ -322,19 +311,18 @@
 */
 
 /*!
-    \fn vsmm::GeneralSettings vsmm::GeneralSettings::fromHash(const QVariantHash &hash)
-    Returns the settings read from \a hash. A missing key gets its default
-    value.
+    \fn vsmm::GeneralSettings vsmm::GeneralSettings::load(const QSettings &settings)
+    Returns the settings read from \a settings. A missing key gets its
+    default value.
 
-    \sa toHash()
+    \sa save()
 */
 
 /*!
-    \fn QVariantHash vsmm::GeneralSettings::toHash() const
-    Returns the settings as a hash with one entry per member, keyed by the
-    \c _KEY constants.
+    \fn void vsmm::GeneralSettings::save(QSettings &settings) const
+    Writes every member to \a settings, keyed by the \c _KEY constants.
 
-    \sa fromHash()
+    \sa load()
 */
 
 /*!
@@ -342,9 +330,9 @@
     \inmodule VSMM
     \brief Path section of the user settings.
 
-    PathSettings is a value type for the \c paths section of \c config.json.
-    Both paths are empty by default. \l fromHash() and \l toHash() convert the
-    section to and from the JSON object that \l vsmm::Config reads and writes.
+    PathSettings is a value type for the \c Paths group of the settings.
+    Both paths are empty by default. \l load() and \l save() read and write
+    the group through the \c QSettings of \l vsmm::Config.
 
     QML sees this type as \c pathSettings, the type of
     \l {vsmm::IConfig::paths}{Config.paths}.
@@ -352,17 +340,17 @@
 
 /*!
     \variable vsmm::PathSettings::KEY_NAME
-    JSON key of this section in the settings file, \c paths.
+    Settings group of this section, \c Paths.
 */
 
 /*!
     \variable vsmm::PathSettings::GAME_CONFIG_KEY
-    JSON key of \l gameConfig, \c gameConfig.
+    Settings key of \l gameConfig, \c gameConfig.
 */
 
 /*!
     \variable vsmm::PathSettings::GAME_EXE_KEY
-    JSON key of \l gameExe, \c gameExe.
+    Settings key of \l gameExe, \c gameExe.
 */
 
 /*!
@@ -382,18 +370,19 @@
 */
 
 /*!
-    \fn vsmm::PathSettings vsmm::PathSettings::fromHash(const QVariantHash &hash)
-    Returns the settings read from \a hash. A missing key gives an empty path.
+    \fn vsmm::PathSettings vsmm::PathSettings::load(QSettings &settings)
+    Returns the settings read from the \l KEY_NAME group of \a settings. A
+    missing key gives an empty path.
 
-    \sa toHash()
+    \sa save()
 */
 
 /*!
-    \fn QVariantHash vsmm::PathSettings::toHash() const
-    Returns the settings as a hash with one entry per member, keyed by the
-    \c _KEY constants.
+    \fn void vsmm::PathSettings::save(QSettings &settings) const
+    Writes every member to the \l KEY_NAME group of \a settings, keyed by
+    the \c _KEY constants.
 
-    \sa fromHash()
+    \sa load()
 */
 
 /*!
@@ -401,12 +390,11 @@
     \inmodule VSMM
     \brief Appearance section of the user settings.
 
-    AppearanceSettings is a value type for the \c appearance section of
-    \c config.json. It stores the color theme and the index of the accent
-    color. \l fromHash() and \l toHash() convert the section to and from the
-    JSON object that \l vsmm::Config reads and writes. The file stores the
-    theme as its lowercase name, see \l vsmm::themeToString() and
-    \l vsmm::themeFromString().
+    AppearanceSettings is a value type for the \c Appearance group of the
+    settings. It stores the color theme and the index of the accent color.
+    \l load() and \l save() read and write the group through the
+    \c QSettings of \l vsmm::Config. The theme is stored as its lowercase
+    name, see \l vsmm::themeToString() and \l vsmm::themeFromString().
 
     QML sees this type as \c appearanceSettings, the type of
     \l {vsmm::IConfig::appearance}{Config.appearance}.
@@ -414,7 +402,7 @@
 
 /*!
     \variable vsmm::AppearanceSettings::KEY_NAME
-    JSON key of this section in the settings file, \c appearance.
+    Settings group of this section, \c Appearance.
 */
 
 /*!
@@ -424,7 +412,7 @@
 
 /*!
     \variable vsmm::AppearanceSettings::THEME_KEY
-    JSON key of \l theme, \c theme.
+    Settings key of \l theme, \c theme.
 */
 
 /*!
@@ -434,7 +422,7 @@
 
 /*!
     \variable vsmm::AppearanceSettings::ACCENT_IDX_KEY
-    JSON key of \l accentIndex, \c accentIndex.
+    Settings key of \l accentIndex, \c accentIndex.
 */
 
 /*!
@@ -456,21 +444,21 @@
 */
 
 /*!
-    \fn vsmm::AppearanceSettings vsmm::AppearanceSettings::fromHash(const QVariantHash &hash)
-    Returns the settings read from \a hash. The theme is parsed with
-    \l vsmm::themeFromString(), so a missing or unknown theme name gives
-    \c Dark. A missing accent index gives \c 0.
+    \fn vsmm::AppearanceSettings vsmm::AppearanceSettings::load(QSettings &settings)
+    Returns the settings read from the \l KEY_NAME group of \a settings. The
+    theme is parsed with \l vsmm::themeFromString(), so a missing or unknown
+    theme name gives \c Dark. A missing accent index gives \c 0.
 
-    \sa toHash()
+    \sa save()
 */
 
 /*!
-    \fn QVariantHash vsmm::AppearanceSettings::toHash() const
-    Returns the settings as a hash with one entry per member, keyed by the
-    \c _KEY constants. The theme is stored as the string from
+    \fn void vsmm::AppearanceSettings::save(QSettings &settings) const
+    Writes every member to the \l KEY_NAME group of \a settings, keyed by
+    the \c _KEY constants. The theme is stored as the string from
     \l vsmm::themeToString().
 
-    \sa fromHash()
+    \sa load()
 */
 
 /*!

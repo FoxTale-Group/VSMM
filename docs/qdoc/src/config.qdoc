@@ -1,7 +1,7 @@
 /*!
     \qmlmodule VSMM.Config
     \title VSMM.Config QML Module
-    \brief User settings, saved to \c config.json.
+    \brief User settings, saved with QSettings.
 */
 
 /*!
@@ -10,8 +10,8 @@
     \inqmlmodule VSMM.Config
     \brief User settings, grouped into three value type sections.
 
-    The settings are stored in \c config.json inside the application config
-    location. Each section is a value type with real properties, and every
+    The settings are stored with \c QSettings in the native format of the
+    platform, see \l vsmm::Config. Each section is a value type with real properties, and every
     member always has a value, so reads need no \c ?? guard.
 
     \qml
@@ -25,7 +25,7 @@
     Button {
         onClicked: {
             Config.paths.gameConfig = "/new/path"
-            Config.saveToFile()
+            Config.save()
         }
     }
     \endqml
@@ -38,7 +38,7 @@
     \endlist
 
     The destructor also saves, so values survive a clean shutdown without a
-    \l saveToFile() call.
+    \l save() call.
 */
 
 /*!
@@ -57,11 +57,10 @@
 */
 
 /*!
-    \qmlmethod void Config::saveToFile()
-    Writes all three sections and the favorite mods to \c config.json.
-    Changes to the sections are saved only by this call or at a clean
-    shutdown. Favorite
-    mods are the exception, they are saved as soon as they change.
+    \qmlmethod void Config::save()
+    Writes all three sections and the favorite mods. Changes to the sections
+    are saved only by this call or at a clean shutdown. Favorite mods are
+    the exception, they are saved as soon as they change.
 */
 
 /*!
