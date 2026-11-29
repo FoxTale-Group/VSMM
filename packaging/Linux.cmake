@@ -1,0 +1,87 @@
+include_guard(GLOBAL)
+
+# Install rules and CPack settings for the Linux tarballs, DEB and RPM.
+# Called by vsmm_setup_packaging(), whose scope receives the CPACK_* variables.
+macro(vsmm_package_linux target)
+    install(TARGETS ${target} RUNTIME DESTINATION bin)
+
+    set(CPACK_GENERATOR "TXZ;TGZ;DEB;RPM")
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+
+    # Dynamically generate .desktop file
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/VSMM.desktop"
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=${APP_DISPLAY_NAME}\n"
+            "Comment=A custom mod manager for Vintage Story\n"
+            "Exec=${CMAKE_PROJECT_NAME}\n"
+            "Icon=VSMM\n"
+            "Categories=Game;Utility;\n"
+            "Terminal=false\n"
+    )
+
+    # Install .desktop file and icon
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/VSMM.desktop" DESTINATION share/applications)
+    install(FILES "${CMAKE_SOURCE_DIR}/assets/logo/VSMM.png" DESTINATION share/icons/hicolor/256x256/apps)
+
+    # AppStream metadata for software centres.
+    # Read from a repo or after install, never from a downloaded .rpm/.deb.
+    string(TIMESTAMP VSMM_RELEASE_DATE "%Y-%m-%d" UTC)
+    configure_file("${CMAKE_SOURCE_DIR}/packaging/io.github.foxtale_group.VSMM.metainfo.xml.in"
+                   "${CMAKE_CURRENT_BINARY_DIR}/io.github.foxtale_group.VSMM.metainfo.xml" @ONLY)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/io.github.foxtale_group.VSMM.metainfo.xml" DESTINATION share/metainfo)
+
+    # --- DEB-SPECIFIC ---
+    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "games")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE ${PACKAGE_HOMEPAGE})
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS
+            "qml6-module-qtquick-dialogs,
+            qml6-module-qtquick-effects,
+            qml6-module-qtquick-window,
+            libqt6network6,
+            libqt6sql6-sqlite,
+            qt6-qpa-plugins,
+            libzip5"
+    )
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)  # Detect library dependencies automatically
+
+    # Install DEB package license file
+    install(FILES "${CMAKE_SOURCE_DIR}/packaging/license.txt" DESTINATION "share/doc/${CPACK_PACKAGE_NAME}" RENAME copyright)
+
+    # --- RPM-SPECIFIC ---
+    set(CPACK_RPM_PACKAGE_ARCHITECTURE "x86_64")
+    set(CPACK_RPM_PACKAGE_URL ${PACKAGE_HOMEPAGE})
+    set(CPACK_RPM_PACKAGE_VENDOR "${CPACK_PACKAGE_VENDOR}")
+
+    # Ship the licence text, as distro policy expects. `rpm -qL` reads it.
+    install(FILES "${CMAKE_SOURCE_DIR}/packaging/license.txt" DESTINATION "share/licenses/${CPACK_PACKAGE_NAME}")
+    set(CPACK_RPM_USER_FILELIST "%license /usr/share/licenses/${CPACK_PACKAGE_NAME}/license.txt")
+
+    # Require libQt6Svg by soname, so SVGs display on any RPM distribution
+    set(CPACK_RPM_PACKAGE_REQUIRES "libQt6Svg.so.6()(64bit)")
+    set(CPACK_RPM_PACKAGE_AUTOREQPROV "yes") # Detect library dependencies automatically
+    set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
+
+    # Keep the bundled libvsmm-* libraries out of the automatic Provides/Requires
+    set(CPACK_RPM_SPEC_MORE_DEFINE [=[
+        %global __provides_exclude_from ^/usr/lib/vsmm/.*$
+        %global __requires_exclude ^libvsmm-.*\.so.*$
+        ]=])
+
+    set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+            "/usr/share/applications"
+            "/usr/share/icons"
+            "/usr/share/icons/hicolor"
+            "/usr/share/icons/hicolor/256x256"
+            "/usr/share/icons/hicolor/256x256/apps"
+            "/usr/share/doc"
+            "/usr/share/licenses"
+            "/usr/share/metainfo")
+
+    # Version formatting for both DEB and RPM
+    string(REPLACE "-" "~" DISTRO_VER "${VSMM_RELEASE_VERSION}")
+    set(CPACK_DEBIAN_PACKAGE_VERSION "${DISTRO_VER}")
+    set(CPACK_RPM_PACKAGE_VERSION "${DISTRO_VER}")
+endmacro()
