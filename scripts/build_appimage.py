@@ -49,6 +49,10 @@ QMAKE_CANDIDATES = (
 # in the bundle. Prefix globs, so Kerberos' libk5crypto is untouched.
 EXCLUDED_LIBRARIES = ("libssl.so*", "libcrypto.so*")
 
+# Same prefix as CPACK_PACKAGE_NAME in src/CMakeLists.txt, so the AppImage sits alongside
+# the .deb, .rpm and Windows assets under one naming scheme.
+PACKAGE_NAME = "vintagestory-mod-manager"
+
 DOWNLOAD_TIMEOUT_SECONDS = 120
 
 
@@ -320,8 +324,11 @@ def main() -> int:
     images = sorted(build_dir.glob("*.AppImage"))
     if not images:
         fail("linuxdeploy reported success but produced no .AppImage")
-    for image in images:
-        print(f"==> {image}")
+
+    # linuxdeploy names its output after the .desktop Name=, which does not match the
+    # other release assets.
+    image = images[0].replace(build_dir / f"{PACKAGE_NAME}-{version}-x86_64.AppImage")
+    print(f"==> {image}")
 
     return 0
 
