@@ -18,18 +18,10 @@ set_target_properties(ModLoaderUnitTest ModLoaderIntegrationTest PROPERTIES
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
 
-# a request that never settles would otherwise hang the run
+# a request that never finishes would otherwise hang the run
 set_tests_properties(ModLoaderIntegrationTest PROPERTIES
         ENVIRONMENT "QTEST_FUNCTION_TIMEOUT=60000"
         TIMEOUT 120)
-
-# Helps windows to find the component DLLs at test run time.
-if (WIN32)
-    set_tests_properties(ModLoaderUnitTest PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:ModLoader>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ZipArchive>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModEntry>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Interfaces>")
-    set_tests_properties(ModLoaderIntegrationTest PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:ModLoader>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ZipArchive>;PATH=path_list_prepend:$<TARGET_FILE_DIR:HttpClient>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModInfoCache>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModStore>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Config>;PATH=path_list_prepend:$<TARGET_FILE_DIR:GameMngr>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModEntry>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Interfaces>")
-endif ()
 
 # Response is filled with designated initializers that leave the rest at their defaults
 if (NOT MSVC)

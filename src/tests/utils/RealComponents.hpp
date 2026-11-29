@@ -136,7 +136,7 @@ class RealComponents {
             mBeforeValidate();
         }
 
-        // the first scan is announced only once the version read settled
+        // the first scan is announced only once the version read finished
         const QSignalSpy scan{mGameMngr.get(), &IGameMngr::modsDirsChanged};
         mConfig->validate();
         return check(QTest::qWaitFor([&scan] { return scan.count() == 1; }), "first scan announced");

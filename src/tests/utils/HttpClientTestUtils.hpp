@@ -55,7 +55,7 @@ struct Request {
     [[nodiscard]] QByteArray header(const QByteArray &name) const { return mHeaders.value(name.toLower()); }
 };
 
-// QNetworkReply reports the phrase back through errorString, so the statuses used here carry a real one
+// QNetworkReply reports the phrase back through errorString, so the statuses used here have a real one
 [[nodiscard]] inline QByteArray reasonPhrase(const int status) {
     switch (status) {
     case 200:
@@ -125,7 +125,7 @@ class FakeHttpServer : public QTcpServer {
             connect(socket, &QTcpSocket::readyRead, socket, [this, socket, conversation] {
                 conversation->mBuffer.append(socket->readAll());
                 const qsizetype headerEnd = conversation->mBuffer.indexOf("\r\n\r\n");
-                // a GET carries no body, so the blank line is the whole request
+                // a GET has no body, so the blank line is the whole request
                 if (conversation->mAnswered || headerEnd < 0) {
                     return;
                 }
@@ -195,7 +195,7 @@ struct Outcome {
     std::optional<QString> mError;
     int mCalls{0};
 
-    [[nodiscard]] bool settled() const { return mCalls > 0; }
+    [[nodiscard]] bool answered() const { return mCalls > 0; }
 
     [[nodiscard]] HttpClient::SuccessFn onSuccess() {
         return [this](QByteArray data) {

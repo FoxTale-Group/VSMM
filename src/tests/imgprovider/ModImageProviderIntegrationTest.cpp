@@ -25,7 +25,6 @@
 #include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QRegularExpression>
-#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
 
@@ -67,27 +66,9 @@ class ModImageProviderIntegrationTest : public QObject {
         return ResponsePtr{mProvider->requestImageResponse(iconOf(modId), {})};
     }
 
-    // a cache miss finishes later, the fetch is only queued when the response is handed back
-    [[nodiscard]] static Settled settledLater(QQuickImageResponse *response) {
-        QSignalSpy finished{response, &QQuickImageResponse::finished};
-        // it may have finished while the test waited for another response
-        if (Settled done = settled(response); !done.mImage.isNull() || !done.mError.isEmpty()) {
-            return done;
-        }
-        QTest::qVerify(finished.wait(), "response finished", "", __FILE__, __LINE__);
-        return settled(response);
-    }
-
     // the queued fetch would already be out, so a short spin is enough to prove nothing else went out
     [[nodiscard]] bool noRequestBeyond(qsizetype count) const {
         return !QTest::qWaitFor([this, count] { return mServer->requestCount() > count; }, 100);
-    }
-
-    // an id without a zip fails to open it once, then falls back to the logo
-    static void ignoreMissingZip(const int times = 1) {
-        for (int i = 0; i < times; ++i) {
-            QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Failed to open zip archive : "_s});
-        }
     }
 
     static void addMod(vsmm::ModStore &store, const QDir &dir, const QString &id) {
@@ -137,7 +118,7 @@ class ModImageProviderIntegrationTest : public QObject {
         mServer->setFallback(png());
 
         const ResponsePtr response = request(u"carryon"_s);
-        const Settled result = settledLater(response.get());
+        const ResponseResult result = resultOnceFinished(response.get());
 
         QVERIFY(result.mError.isEmpty());
         QCOMPARE(result.mImage.size(), QSize(8, 8));
@@ -150,12 +131,12 @@ class ModImageProviderIntegrationTest : public QObject {
         ignoreMissingZip();
         mServer->setFallback(png());
         const ResponsePtr first = request(u"carryon"_s);
-        QVERIFY(settledLater(first.get()).mError.isEmpty());
+        QVERIFY(resultOnceFinished(first.get()).mError.isEmpty());
 
         const ResponsePtr second = request(u"carryon"_s);
 
         // resolved before it was even handed back
-        QCOMPARE(settled(second.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(second.get()).mImage.size(), QSize(8, 8));
         QVERIFY(noRequestBeyond(1));
     }
 
@@ -164,12 +145,12 @@ class ModImageProviderIntegrationTest : public QObject {
         ignoreMissingZip(2);
         mServer->setFallback(png());
         const ResponsePtr first = request(u"carryon"_s);
-        QVERIFY(settledLater(first.get()).mError.isEmpty());
+        QVERIFY(resultOnceFinished(first.get()).mError.isEmpty());
 
         emit mApp->gameMngr().modsDirsChanged();
 
         const ResponsePtr second = request(u"carryon"_s);
-        QCOMPARE(settledLater(second.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOnceFinished(second.get()).mImage.size(), QSize(8, 8));
         QCOMPARE(mServer->requestCount(), 2);
     }
 
@@ -180,17 +161,17 @@ class ModImageProviderIntegrationTest : public QObject {
         addMod(mApp->store(), mApp->modsDir(), u"petai"_s);
         const ResponsePtr carryOn = request(u"carryon"_s);
         const ResponsePtr petAi = request(u"petai"_s);
-        QVERIFY(settledLater(carryOn.get()).mError.isEmpty());
-        QVERIFY(settledLater(petAi.get()).mError.isEmpty());
+        QVERIFY(resultOnceFinished(carryOn.get()).mError.isEmpty());
+        QVERIFY(resultOnceFinished(petAi.get()).mError.isEmpty());
         QCOMPARE(mServer->requestCount(), 2);
 
         mApp->store().remove(u"carryon"_s);
 
         const ResponsePtr petAiAgain = request(u"petai"_s);
-        QCOMPARE(settled(petAiAgain.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(petAiAgain.get()).mImage.size(), QSize(8, 8));
         QVERIFY(noRequestBeyond(2));
         const ResponsePtr carryOnAgain = request(u"carryon"_s);
-        QVERIFY(settledLater(carryOnAgain.get()).mError.isEmpty());
+        QVERIFY(resultOnceFinished(carryOnAgain.get()).mError.isEmpty());
         QCOMPARE(mServer->requestCount(), 3);
     }
 
@@ -203,12 +184,12 @@ class ModImageProviderIntegrationTest : public QObject {
                              QRegularExpression{u"^Failed to download icon for carryon: .*HTTP Status: 404$"_s});
 
         const ResponsePtr first = request(u"carryon"_s);
-        const Settled failed = settledLater(first.get());
+        const ResponseResult failed = resultOnceFinished(first.get());
         QVERIFY(failed.mImage.isNull());
         QVERIFY(!failed.mError.isEmpty());
 
         const ResponsePtr second = request(u"carryon"_s);
-        QCOMPARE(settledLater(second.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOnceFinished(second.get()).mImage.size(), QSize(8, 8));
         QCOMPARE(mServer->requestCount(), 2);
     }
 
@@ -220,7 +201,7 @@ class ModImageProviderIntegrationTest : public QObject {
                              "Failed to download icon for carryon: Received data with incorrect content type.");
 
         const ResponsePtr response = request(u"carryon"_s);
-        const Settled result = settledLater(response.get());
+        const ResponseResult result = resultOnceFinished(response.get());
 
         QVERIFY(result.mImage.isNull());
         QVERIFY(!result.mError.isEmpty());
@@ -231,12 +212,12 @@ class ModImageProviderIntegrationTest : public QObject {
         ignoreMissingZip(2);
         mServer->setFallback(png(true));
         const ResponsePtr first = request(u"carryon"_s);
-        QVERIFY(settledLater(first.get()).mError.isEmpty());
+        QVERIFY(resultOnceFinished(first.get()).mError.isEmpty());
 
         emit mApp->gameMngr().modsDirsChanged();
 
         const ResponsePtr second = request(u"carryon"_s);
-        const Settled result = settledLater(second.get());
+        const ResponseResult result = resultOnceFinished(second.get());
         QCOMPARE(result.mImage.size(), QSize(8, 8));
         QCOMPARE(result.mImage.pixelColor(0, 0), QColor{Qt::red});
         QCOMPARE(mServer->requestCount(), 1);
@@ -251,13 +232,13 @@ class ModImageProviderIntegrationTest : public QObject {
         mServer->setFallback(png(true));
 
         const ResponsePtr first = request(u"carryon"_s);
-        QCOMPARE(settledLater(first.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOnceFinished(first.get()).mImage.size(), QSize(8, 8));
         QCOMPARE(mServer->requestCount(), 2);
 
         emit mApp->gameMngr().modsDirsChanged();
 
         const ResponsePtr second = request(u"carryon"_s);
-        const Settled result = settledLater(second.get());
+        const ResponseResult result = resultOnceFinished(second.get());
         QVERIFY(result.mError.isEmpty());
         QCOMPARE(result.mImage.pixelColor(7, 7), QColor{Qt::red});
         QCOMPARE(mServer->requestCount(), 2);

@@ -15,11 +15,3 @@ target_link_libraries(ModStoreIntegrationTest PUBLIC Qt6::Test ModStore Config G
 set_target_properties(ModStoreUnitTest ModStoreIntegrationTest PROPERTIES
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
-
-# Helps windows to find the component DLLs at test run time.
-if (WIN32)
-    set_tests_properties(ModStoreUnitTest PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:ModStore>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModEntry>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Interfaces>")
-    set_tests_properties(ModStoreIntegrationTest PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:ModStore>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Config>;PATH=path_list_prepend:$<TARGET_FILE_DIR:GameMngr>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModEntry>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Interfaces>")
-endif ()

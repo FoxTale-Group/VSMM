@@ -47,8 +47,7 @@
 namespace vsmm::test {
 using namespace Qt::StringLiterals;
 
-// the host may have no trash for this filesystem, probe it with a scratch file rather than reading it
-// back out of the outcome under test
+// the host may have no trash for this filesystem, probe it with a scratch file
 [[nodiscard]] inline bool trashWorksIn(const QDir &dir) {
     const QString path = dir.absoluteFilePath(u"trash-probe.tmp"_s);
     if (!writeFile(path, "probe")) {

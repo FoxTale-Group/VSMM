@@ -75,20 +75,6 @@ class ModImageProviderUnitTest : public QObject {
         return !QTest::qWaitFor([&http, count] { return http.callCount() > count; }, 100);
     }
 
-    // a zip read finishes on the decode pool, the answer reaches the response through the event loop
-    [[nodiscard]] static Settled settledLater(QQuickImageResponse *response) {
-        QSignalSpy finished{response, &QQuickImageResponse::finished};
-        QTest::qVerify(finished.wait(), "response finished", "", __FILE__, __LINE__);
-        return settled(response);
-    }
-
-    // an id without a zip fails to open it once, then falls back to the logo
-    static void ignoreMissingZip(const int times = 1) {
-        for (int i = 0; i < times; ++i) {
-            QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Failed to open zip archive : "_s});
-        }
-    }
-
     static void ignoreDecodeFailure(const QLatin1StringView modId) {
         QTest::ignoreMessage(QtWarningMsg,
                              qPrintable(u"Failed to decode icon for %1: invalid image data"_s.arg(modId)));
@@ -137,14 +123,14 @@ class ModImageProviderUnitTest : public QObject {
         const ResponsePtr response = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
         QVERIFY(waitForRequests(http, 1));
         // nothing is resolved while the download is in flight
-        QVERIFY(settled(response.get()).mImage.isNull());
-        QVERIFY(settled(response.get()).mError.isEmpty());
+        QVERIFY(resultOf(response.get()).mImage.isNull());
+        QVERIFY(resultOf(response.get()).mError.isEmpty());
         QSignalSpy finished{response.get(), &QQuickImageResponse::finished};
 
         QVERIFY(http.succeed(0, pngBytes({8, 8}, Qt::red)));
 
         QTRY_COMPARE(finished.count(), 1);
-        const Settled result = settled(response.get());
+        const ResponseResult result = resultOf(response.get());
         QVERIFY(result.mError.isEmpty());
         QCOMPARE(result.mImage.size(), QSize(8, 8));
         QCOMPARE(result.mImage.pixelColor(0, 0), QColor{Qt::red});
@@ -170,7 +156,7 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.progress(0, 10, 20));
 
         // progress alone resolves nothing
-        const Settled result = settled(response.get());
+        const ResponseResult result = resultOf(response.get());
         QVERIFY(result.mImage.isNull());
         QVERIFY(result.mError.isEmpty());
     }
@@ -188,7 +174,7 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.succeed(0, pngBytes({16, 8})));
 
         QTRY_COMPARE(finished.count(), 1);
-        QCOMPARE(settled(response.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(response.get()).mImage.size(), QSize(8, 8));
     }
 
     void aValidRequestedSizeScalesTheDeliveredImageWithKeepAspectRatio() {
@@ -205,7 +191,7 @@ class ModImageProviderUnitTest : public QObject {
 
         QTRY_COMPARE(finished.count(), 1);
         // 100 px and up keeps the aspect ratio
-        QCOMPARE(settled(response.get()).mImage.size(), QSize(100, 50));
+        QCOMPARE(resultOf(response.get()).mImage.size(), QSize(100, 50));
     }
 
     void aWideRequestedSizeKeepsTheAspectRatio() {
@@ -222,7 +208,7 @@ class ModImageProviderUnitTest : public QObject {
 
         QTRY_COMPARE(finished.count(), 1);
         // only the height is under 100, the ratio is kept
-        QCOMPARE(settled(response.get()).mImage.size(), QSize(16, 8));
+        QCOMPARE(resultOf(response.get()).mImage.size(), QSize(16, 8));
     }
 
     void aCachedIconIsServedWithoutASecondRequest() {
@@ -240,7 +226,7 @@ class ModImageProviderUnitTest : public QObject {
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
 
         // resolved before it was even handed back, and no new download
-        const Settled result = settled(second.get());
+        const ResponseResult result = resultOf(second.get());
         QVERIFY(result.mError.isEmpty());
         // the cache holds the source image, not the copy the first response scaled
         QCOMPARE(result.mImage.size(), QSize(16, 8));
@@ -266,8 +252,8 @@ class ModImageProviderUnitTest : public QObject {
         // the response that never issued a fetch has to be woken by the one that did
         QTRY_COMPARE(firstFinished.count(), 1);
         QTRY_COMPARE(secondFinished.count(), 1);
-        QCOMPARE(settled(first.get()).mImage.size(), QSize(8, 8));
-        QCOMPARE(settled(second.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(first.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(second.get()).mImage.size(), QSize(8, 8));
     }
 
     void eachModIsResolvedOnlyByItsOwnDownload() {
@@ -287,10 +273,10 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.succeed(petaiCall, pngBytes({4, 4})));
 
         QTRY_COMPARE(petaiFinished.count(), 1);
-        QCOMPARE(settled(petai.get()).mImage.size(), QSize(4, 4));
+        QCOMPARE(resultOf(petai.get()).mImage.size(), QSize(4, 4));
         // the other mod's icon must not leak into a row it was not asked for
         QCOMPARE(carryonFinished.count(), 0);
-        QVERIFY(settled(carryon.get()).mImage.isNull());
+        QVERIFY(resultOf(carryon.get()).mImage.isNull());
     }
 
     void undecodableBytesMarkTheModAsHavingNoIcon() {
@@ -307,11 +293,11 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.succeed(0, QByteArray{"<html>404</html>"}));
 
         QTRY_COMPARE(finished.count(), 1);
-        QCOMPARE(settled(first.get()).mError, u"Invalid image data"_s);
+        QCOMPARE(resultOf(first.get()).mError, u"Invalid image data"_s);
 
         // bytes that will not decode are a permanent answer: no retry on the next scroll into view
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
-        QCOMPARE(settled(second.get()).mError, u"No icon for mod %1"_s.arg(MOD_ID));
+        QCOMPARE(resultOf(second.get()).mError, u"No icon for mod %1"_s.arg(MOD_ID));
         QVERIFY(noRequestBeyond(http, 1));
     }
 
@@ -329,7 +315,7 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.fail(0, u"Timed out"_s));
 
         QTRY_COMPARE(finished.count(), 1);
-        QCOMPARE(settled(first.get()).mError, u"Timed out"_s);
+        QCOMPARE(resultOf(first.get()).mError, u"Timed out"_s);
 
         // an outage is not permanent, the row asks again and this time it works
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
@@ -338,7 +324,7 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.succeed(1, pngBytes()));
 
         QTRY_COMPARE(secondFinished.count(), 1);
-        QCOMPARE(settled(second.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(second.get()).mImage.size(), QSize(8, 8));
     }
 
     void reloadingTheModsDropsEveryRememberedAnswer_data() {
@@ -370,8 +356,8 @@ class ModImageProviderUnitTest : public QObject {
         // a rescan starts from nothing, both the cache and the negative cache are gone
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
         QVERIFY(waitForRequests(http, 2));
-        QVERIFY(settled(second.get()).mImage.isNull());
-        QVERIFY(settled(second.get()).mError.isEmpty());
+        QVERIFY(resultOf(second.get()).mImage.isNull());
+        QVERIFY(resultOf(second.get()).mError.isEmpty());
     }
 
     void removingAModForgetsOnlyThatMod() {
@@ -396,10 +382,10 @@ class ModImageProviderUnitTest : public QObject {
 
         const ResponsePtr afterRemoval = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
         QVERIFY(waitForRequests(http, 3));
-        QVERIFY(settled(afterRemoval.get()).mImage.isNull());
+        QVERIFY(resultOf(afterRemoval.get()).mImage.isNull());
         // the mod that stayed installed keeps its icon
         const ResponsePtr untouched = request(provider, iconId(QString{OTHER_MOD_ID}, QString{OTHER_LOGO}));
-        QCOMPARE(settled(untouched.get()).mImage.size(), QSize(4, 4));
+        QCOMPARE(resultOf(untouched.get()).mImage.size(), QSize(4, 4));
         QVERIFY(noRequestBeyond(http, 3));
     }
 
@@ -421,7 +407,7 @@ class ModImageProviderUnitTest : public QObject {
         // reinstalling the mod must not inherit the removed one's verdict
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
         QVERIFY(waitForRequests(http, 2));
-        QVERIFY(settled(second.get()).mError.isEmpty());
+        QVERIFY(resultOf(second.get()).mError.isEmpty());
     }
 
     void aCancelledResponseIsNotResolvedTwice() {
@@ -442,10 +428,10 @@ class ModImageProviderUnitTest : public QObject {
 
         // the late arrival must not reopen a response the view already gave up on
         QCOMPARE(finished.count(), 1);
-        QCOMPARE(settled(response.get()).mError, u"Cancelled"_s);
+        QCOMPARE(resultOf(response.get()).mError, u"Cancelled"_s);
         // it is still worth caching, the next row asking for it pays nothing
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
-        QCOMPARE(settled(second.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(second.get()).mImage.size(), QSize(8, 8));
         QVERIFY(noRequestBeyond(http, 1));
     }
 
@@ -465,7 +451,7 @@ class ModImageProviderUnitTest : public QObject {
         QTRY_COMPARE(downloaded.count(), 1);
 
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
-        QCOMPARE(settled(second.get()).mImage.size(), QSize(8, 8));
+        QCOMPARE(resultOf(second.get()).mImage.size(), QSize(8, 8));
         QVERIFY(noRequestBeyond(http, 1));
     }
 
@@ -485,7 +471,7 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.succeed(0, oversized));
 
         QTRY_COMPARE(finished.count(), 1);
-        QCOMPARE(settled(first.get()).mImage.size(), QSize(4096, 2049));
+        QCOMPARE(resultOf(first.get()).mImage.size(), QSize(4096, 2049));
 
         // nothing was cached and nothing was marked missing, so the next row downloads it again
         const ResponsePtr second = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
@@ -503,7 +489,7 @@ class ModImageProviderUnitTest : public QObject {
 
         const ResponsePtr response = request(provider, iconId(QString{MOD_ID}, QString{LOGO}, zip));
 
-        const Settled result = settledLater(response.get());
+        const ResponseResult result = resultOnceFinished(response.get());
         QVERIFY(result.mError.isEmpty());
         QCOMPARE(result.mImage.size(), QSize(16, 8));
         QCOMPARE(result.mImage.pixelColor(0, 0), QColor{Qt::red});
@@ -520,14 +506,14 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(writeArchive(zip, {{"modicon.png", pngBytes({16, 8}, Qt::red)}}));
         const QString id = iconId(QString{MOD_ID}, QString{LOGO}, zip);
         const ResponsePtr first = request(provider, id);
-        QVERIFY(settledLater(first.get()).mError.isEmpty());
+        QVERIFY(resultOnceFinished(first.get()).mError.isEmpty());
 
         QVERIFY(QFile::remove(zip));
         QTest::failOnWarning(QRegularExpression{u"zip archive"_s});
         const ResponsePtr second = request(provider, id);
 
         // resolved before it was even handed back
-        QCOMPARE(settled(second.get()).mImage.size(), QSize(16, 8));
+        QCOMPARE(resultOf(second.get()).mImage.size(), QSize(16, 8));
     }
 
     void aZipWithoutAnIconFallsBackToTheLogo() {
@@ -547,7 +533,7 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(http.succeed(0, pngBytes({8, 8}, Qt::blue)));
 
         QTRY_COMPARE(finished.count(), 1);
-        QCOMPARE(settled(response.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
+        QCOMPARE(resultOf(response.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
     }
 
     void anUnusableZipIconFallsBackToTheLogo_data() {
@@ -597,13 +583,13 @@ class ModImageProviderUnitTest : public QObject {
         const QString id = iconId(QString{MOD_ID}, QString{}, zip);
 
         const ResponsePtr first = request(provider, id);
-        QCOMPARE(settledLater(first.get()).mError, u"No icon url for mod %1"_s.arg(MOD_ID));
+        QCOMPARE(resultOnceFinished(first.get()).mError, u"No icon url for mod %1"_s.arg(MOD_ID));
 
         // not a permanent answer, but the zip is remembered as having no icon
         QVERIFY(QFile::remove(zip));
         QTest::failOnWarning(QRegularExpression{u"zip archive"_s});
         const ResponsePtr second = request(provider, id);
-        QCOMPARE(settledLater(second.get()).mError, u"No icon url for mod %1"_s.arg(MOD_ID));
+        QCOMPARE(resultOnceFinished(second.get()).mError, u"No icon url for mod %1"_s.arg(MOD_ID));
         QVERIFY(noRequestBeyond(http, 0));
     }
 
@@ -625,7 +611,7 @@ class ModImageProviderUnitTest : public QObject {
         QTest::ignoreMessage(QtWarningMsg, qPrintable(u"Modicon not found in zip archive %1"_s.arg(zip)));
         const QString id = iconId(QString{MOD_ID}, QString{}, zip);
         const ResponsePtr first = request(provider, id);
-        QCOMPARE(settledLater(first.get()).mError, u"No icon url for mod %1"_s.arg(MOD_ID));
+        QCOMPARE(resultOnceFinished(first.get()).mError, u"No icon url for mod %1"_s.arg(MOD_ID));
 
         if (reload) {
             provider.onModsReloading();
@@ -635,7 +621,7 @@ class ModImageProviderUnitTest : public QObject {
         QVERIFY(writeArchive(zip, {{"modicon.png", pngBytes({8, 8}, Qt::blue)}}));
 
         const ResponsePtr second = request(provider, id);
-        QCOMPARE(settledLater(second.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
+        QCOMPARE(resultOnceFinished(second.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
     }
 
     void removingAModDropsTheIconsOfAllItsVersions() {
@@ -657,11 +643,11 @@ class ModImageProviderUnitTest : public QObject {
 
         // each version is an entry of its own
         const ResponsePtr olderFirst = request(provider, olderId);
-        QCOMPARE(settledLater(olderFirst.get()).mImage.pixelColor(0, 0), QColor{Qt::red});
+        QCOMPARE(resultOnceFinished(olderFirst.get()).mImage.pixelColor(0, 0), QColor{Qt::red});
         const ResponsePtr newerFirst = request(provider, newerId);
-        QCOMPARE(settledLater(newerFirst.get()).mImage.pixelColor(0, 0), QColor{Qt::green});
+        QCOMPARE(resultOnceFinished(newerFirst.get()).mImage.pixelColor(0, 0), QColor{Qt::green});
         const ResponsePtr libFirst = request(provider, libId);
-        QCOMPARE(settledLater(libFirst.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
+        QCOMPARE(resultOnceFinished(libFirst.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
 
         provider.onModRemoved(u"carryon");
         QVERIFY(writeArchive(older, {{"modicon.png", pngBytes({8, 8}, Qt::yellow)}}));
@@ -669,11 +655,11 @@ class ModImageProviderUnitTest : public QObject {
 
         // both versions come from the rewritten zips, carryonlib still from the cache
         const ResponsePtr olderAgain = request(provider, olderId);
-        QCOMPARE(settledLater(olderAgain.get()).mImage.pixelColor(0, 0), QColor{Qt::yellow});
+        QCOMPARE(resultOnceFinished(olderAgain.get()).mImage.pixelColor(0, 0), QColor{Qt::yellow});
         const ResponsePtr newerAgain = request(provider, newerId);
-        QCOMPARE(settledLater(newerAgain.get()).mImage.pixelColor(0, 0), QColor{Qt::yellow});
+        QCOMPARE(resultOnceFinished(newerAgain.get()).mImage.pixelColor(0, 0), QColor{Qt::yellow});
         const ResponsePtr libAgain = request(provider, libId);
-        QCOMPARE(settled(libAgain.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
+        QCOMPARE(resultOf(libAgain.get()).mImage.pixelColor(0, 0), QColor{Qt::blue});
         QVERIFY(noRequestBeyond(http, 0));
     }
 
@@ -690,12 +676,12 @@ class ModImageProviderUnitTest : public QObject {
 
         QTest::ignoreMessage(QtWarningMsg, qPrintable(u"Failed to cache icon for %1"_s.arg(MOD_ID)));
         const ResponsePtr first = request(provider, id);
-        QCOMPARE(settledLater(first.get()).mImage.size(), QSize(4096, 2049));
+        QCOMPARE(resultOnceFinished(first.get()).mImage.size(), QSize(4096, 2049));
 
-        // nothing was cached, so the next row reads the zip again
+        // nothing was cached, so the next request reads the zip again
         QTest::ignoreMessage(QtWarningMsg, qPrintable(u"Failed to cache icon for %1"_s.arg(MOD_ID)));
         const ResponsePtr second = request(provider, id);
-        QCOMPARE(settledLater(second.get()).mImage.size(), QSize(4096, 2049));
+        QCOMPARE(resultOnceFinished(second.get()).mImage.size(), QSize(4096, 2049));
         QVERIFY(noRequestBeyond(http, 0));
     }
 
@@ -712,7 +698,7 @@ class ModImageProviderUnitTest : public QObject {
         const ResponsePtr response = request(provider, iconId(QString{MOD_ID}, QString{LOGO}));
 
         QVERIFY(waitForRequests(http, 1));
-        // the second client is not wired up, it can never be asked for anything
+        // the second client is never set, it can never be asked for anything
         QCOMPARE(other.callCount(), 0);
     }
 
@@ -741,10 +727,7 @@ class ModImageProviderUnitTest : public QObject {
     }
 };
 
-// not QTEST_GUILESS_MAIN: QQuickImageResponse::textureFactory, the only way to read back the image a
-// response resolved with, goes through the scene graph, and that dereferences a render loop a bare
-// QCoreApplication never creates. The offscreen platform is set here rather than in ctest's
-// environment so the suite needs no display on any host.
+// not QTEST_GUILESS_MAIN, textureFactory needs a scene graph, offscreen so no display is needed
 int main(int argc, char *argv[]) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app{argc, argv};

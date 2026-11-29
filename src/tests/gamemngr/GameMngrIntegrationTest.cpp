@@ -110,7 +110,7 @@ class GameMngrIntegrationTest : public QObject {
     }
 
     // why this suite exists: setPaths emits gameExePathChanged before gameConfigPathChanged, no mock catches a swap
-    void noScanStartsBeforeTheVersionReadSettles() {
+    void noScanStartsBeforeTheVersionReadFinishes() {
         SKIP_WITHOUT_POSIX_SHELL();
         QTemporaryDir firstGameDir;
         QTemporaryDir secondGameDir;

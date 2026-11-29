@@ -68,7 +68,7 @@ struct LoadedGameMngr {
 QStringList gChangedPaths;
 QtMessageHandler gPreviousHandler = nullptr;
 
-void recordChangedPaths(QtMsgType type, const QMessageLogContext &context, const QString &message) {
+void collectChangedPaths(QtMsgType type, const QMessageLogContext &context, const QString &message) {
     if (const QLatin1StringView prefix{"Client settings file changed "}; message.startsWith(prefix)) {
         gChangedPaths.append(message.sliced(prefix.size()));
     }
@@ -76,9 +76,9 @@ void recordChangedPaths(QtMsgType type, const QMessageLogContext &context, const
 }
 
 // scoped, forwards every message so ignoreMessage keeps working
-[[nodiscard]] auto recordWatcherEvents() {
+[[nodiscard]] auto collectWatcherEvents() {
     gChangedPaths.clear();
-    gPreviousHandler = qInstallMessageHandler(recordChangedPaths);
+    gPreviousHandler = qInstallMessageHandler(collectChangedPaths);
     return qScopeGuard([] { qInstallMessageHandler(gPreviousHandler); });
 }
 
@@ -117,7 +117,7 @@ class GameMngrUnitTest : public QObject {
             dir, clientSettings({u"Mods"_s, dir.absoluteFilePath(u"mods1"_s), dir.absoluteFilePath(u"mods2"_s)})));
 
         vsmm::ConfigMock config;
-        // seeding before setConfig only populates state, nothing is connected yet
+        // prefilling before setConfig only populates state, nothing is connected yet
         config.setGameConfigDir(gameDir.path());
 
         vsmm::GameMngr gameMngr;
@@ -157,7 +157,7 @@ class GameMngrUnitTest : public QObject {
         gameMngr.setConfig(&config2);
 
         QCOMPARE(spy.count(), 1);
-        // second config is not wired up, so it cannot drive a scan
+        // second config is not connected, so it cannot drive a scan
         config2.validate();
         QCOMPARE(spy.count(), 1);
         QCOMPARE(toPaths(gameMngr.getModsDirs()),
@@ -635,7 +635,7 @@ class GameMngrUnitTest : public QObject {
         LoadedGameMngr game;
         QVERIFY(game.load(QJsonArray{}));
         QSignalSpy scanSpy{&game.gameMngr, &vsmm::GameMngr::modsDirsChanged};
-        const auto watching = recordWatcherEvents();
+        const auto watching = collectWatcherEvents();
 
         QTest::ignoreMessage(QtInfoMsg, "Mod carryon disabled");
         game.gameMngr.addDisabledMod(u"carryon"_s, u"1.0.0"_s);
@@ -664,7 +664,7 @@ class GameMngrUnitTest : public QObject {
         QVERIFY(game.load({u"carryon@1.0.0"_s}));
         QSignalSpy disabledSpy{&game.gameMngr, &vsmm::GameMngr::disabledModsChanged};
         QSignalSpy scanSpy{&game.gameMngr, &vsmm::GameMngr::modsDirsChanged};
-        const auto watching = recordWatcherEvents();
+        const auto watching = collectWatcherEvents();
 
         QTest::ignoreMessage(QtCriticalMsg, "Client settings file is not a valid JSON object");
         QVERIFY(writeClientSettings(game.dir(), QByteArray{"{\"stringSettings\": {"}));
@@ -695,7 +695,7 @@ class GameMngrUnitTest : public QObject {
         QVERIFY(!game.gameMngr.getDisabledMods().contains(u"carryon"_s));
         QCOMPARE(disabledSpy.count(), 1);
 
-        const auto watching = recordWatcherEvents();
+        const auto watching = collectWatcherEvents();
         // old file first, its event cannot come after the new one
         QVERIFY(writeClientSettings(game.dir(), clientSettings(game.modPaths())));
         QVERIFY(writeClientSettings(other, clientSettings(otherModPaths)));
@@ -883,7 +883,7 @@ class GameMngrUnitTest : public QObject {
     }
 
     // update detection is never recomputed, so no scan while a version read is still resolving
-    void noScanStartsBeforeTheVersionReadSettles() {
+    void noScanStartsBeforeTheVersionReadFinishes() {
         SKIP_WITHOUT_POSIX_SHELL();
         QTemporaryDir firstGameDir;
         QTemporaryDir secondGameDir;

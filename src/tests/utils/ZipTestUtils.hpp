@@ -59,8 +59,7 @@ struct Entry {
     return zip_close(archive) == 0;
 }
 
-// an encrypted entry stats fine but cannot be opened without the password, which no other fixture reaches.
-// libzip can be built without crypto, so the caller has to treat a false here as "not testable on this build"
+// encrypted entry that stats fine but cannot be opened, false when libzip was built without crypto
 [[nodiscard]] inline bool writeEncryptedArchive(const QString &file, const Entry &entry) {
     int errorCode{-1};
     zip_t *archive = zip_open(file.toUtf8().constData(), ZIP_CREATE | ZIP_TRUNCATE, &errorCode);

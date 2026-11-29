@@ -23,6 +23,8 @@
 #include <QImage>
 #include <QQuickImageResponse>
 #include <QQuickTextureFactory>
+#include <QRegularExpression>
+#include <QSignalSpy>
 #include <QTest>
 #include <QUrl>
 
@@ -43,22 +45,38 @@ using namespace Qt::StringLiterals;
     return bytes;
 }
 
-// the id ModListModel::IconRole builds, minus the image://modicon/ prefix the engine strips
-// modKey is the mod id, ModListModel adds @version to it
+// the id ModListModel::IconRole builds minus the image://modicon/ prefix, modKey is the mod id plus @version
 [[nodiscard]] inline QString iconId(const QString &modKey, const QString &logoUrl, const QString &zipPath = {}) {
     return u"%1?file=%2&url=%3"_s.arg(modKey, QString::fromLatin1(QUrl::toPercentEncoding(zipPath)),
                                       QString::fromLatin1(QUrl::toPercentEncoding(logoUrl)));
 }
 
-// what a response holds once it settled, textureFactory() hands its factory to the caller
-struct Settled {
+// what a response holds once it finished, textureFactory() hands its factory to the caller
+struct ResponseResult {
     QImage mImage;
     QString mError;
 };
 
-[[nodiscard]] inline Settled settled(const QQuickImageResponse *response) {
+[[nodiscard]] inline ResponseResult resultOf(const QQuickImageResponse *response) {
     const std::unique_ptr<QQuickTextureFactory> factory{response->textureFactory()};
     return {.mImage = factory ? factory->image() : QImage{}, .mError = response->errorString()};
+}
+
+// waits for finished unless the response already has its answer
+[[nodiscard]] inline ResponseResult resultOnceFinished(QQuickImageResponse *response) {
+    QSignalSpy finished{response, &QQuickImageResponse::finished};
+    if (ResponseResult done = resultOf(response); !done.mImage.isNull() || !done.mError.isEmpty()) {
+        return done;
+    }
+    QTest::qVerify(finished.wait(), "response finished", "", __FILE__, __LINE__);
+    return resultOf(response);
+}
+
+// an id without a zip fails to open it once, then falls back to the logo
+inline void ignoreMissingZip(const int times = 1) {
+    for (int i = 0; i < times; ++i) {
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Failed to open zip archive : "_s});
+    }
 }
 
 // the provider hands ownership of the response to the engine, here the test owns it

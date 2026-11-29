@@ -16,11 +16,3 @@ target_link_libraries(ModSortFilterModelIntegrationTest PUBLIC
 set_target_properties(ModSortFilterModelUnitTest ModSortFilterModelIntegrationTest PROPERTIES
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
-
-# Helps windows to find the component DLLs at test run time.
-if (WIN32)
-    set_tests_properties(ModSortFilterModelUnitTest PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:ModSortFilterModel>")
-    set_tests_properties(ModSortFilterModelIntegrationTest PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:ModSortFilterModel>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModListModel>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModStore>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Config>;PATH=path_list_prepend:$<TARGET_FILE_DIR:GameMngr>;PATH=path_list_prepend:$<TARGET_FILE_DIR:ModEntry>;PATH=path_list_prepend:$<TARGET_FILE_DIR:Interfaces>")
-endif ()
