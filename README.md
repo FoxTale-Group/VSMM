@@ -189,11 +189,11 @@ chmod +x vintagestory-mod-manager-{version}-Linux/usr/bin/VSMM
 
 ```bash
 # Download AppImage from releases page or using curl in terminal. 
-curl -O https://github.com/FoxTale-Group/VSMM/releases/download/{version}/Vintage_Story_Mod_Manager-{version}-x86_64.AppImage
+curl -O https://github.com/FoxTale-Group/VSMM/releases/download/{version}/vintagestory-mod-manager-{version}-x86_64.AppImage
 
 # Allow permission to executing and launch
-chmod +x Vintage_Story_Mod_Manager-{version}-x86_64.AppImage
-./Vintage_Story_Mod_Manager-{version}-x86_64.AppImage
+chmod +x vintagestory-mod-manager-{version}-x86_64.AppImage
+./vintagestory-mod-manager-{version}-x86_64.AppImage
 ```
 
 </details>
