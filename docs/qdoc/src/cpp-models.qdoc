@@ -4,15 +4,16 @@
     \brief List model with one row per installed mod.
 
     ModListModel is a flat list model over the mods of an \l vsmm::IModStore.
-    Each row holds only a mod id. data() looks the mod up in the store on
-    every call, so the model never keeps its own copy of mod data.
+    Each row holds only a mod id. On every call, data() gets the mod from the
+    store. As a result, the model never keeps its own copy of mod data.
 
     The model is a QML singleton. \l vsmm::App passes the
-    \l vsmm::ModStore to setStore() and sets the model as the source model of
-    \l vsmm::ModSortFilterModel. After that the model follows the store
-    signals. A \c modAdded signal appends a row at the end, \c modUpdated
-    emits \c dataChanged() for the row of that mod, \c modRemoved removes the
-    row, and \c modsReloading removes every row.
+    \l vsmm::ModStore to setStore(). \l vsmm::App also sets the model as the
+    source model of \l vsmm::ModSortFilterModel. After that, the model reacts
+    to the store signals. On \c modAdded, the model appends a row at the end.
+    On \c modUpdated, the model emits \c dataChanged() for the row of that
+    mod. On \c modRemoved, the model removes the row of that mod. On
+    \c modsReloading, the model removes every row.
 
     QML reads the rows through the role names listed in \l Roles. See the
     \l [QML] {ModListModel} QML type for the role table seen from QML.
@@ -23,24 +24,25 @@
 /*!
     \enum vsmm::ModListModel::Roles
 
-    The data roles of the model. The QML role name of each value is given in
-    parentheses.
+    The data roles of the model. The parentheses give the QML role name of
+    each value.
 
     \value NameRole (\c modName) Display name of the mod.
     \value AuthorRole (\c modAuthor) List of the mod authors.
     \value VersionRole (\c modVersion) Installed version as a string.
     \value LatestVersionRole (\c modLatestVersion) Version of the available
-           update as a string, or the installed version when
-           \c HasUpdateRole is \c false.
+           update as a string. When \c HasUpdateRole is \c false, the value
+           is the installed version.
     \value TagsRole (\c modTags) Tags from the online info.
     \value UrlRole (\c modUrl) Page of the mod on the mod database.
     \value SideRole (\c modSide) The \c side field of the online info, for example \c both.
     \value HasUpdateRole (\c modHasUpdate) \c true when an update is
            available.
     \value IconRole (\c modThumbnail) \c image://modicon URL of the mod
-           icon. It holds the mod id and version, and the zip path and the
-           logo URL percent encoded in the \c file and \c url query items.
-           The logo URL is empty while the mod has no online info.
+           icon. The URL holds the mod id and the version. It also holds the
+           zip path and the logo URL, percent encoded in the \c file and
+           \c url query items. The logo URL is empty while the mod has no
+           online info.
     \value IdRole (\c modId) Mod id.
     \value FavoriteRole (\c isFavoriteMod) \c true when the mod is a
            favorite.
@@ -66,9 +68,9 @@
     \fn QVariant vsmm::ModListModel::data(const QModelIndex &index, int role) const
     \reimp
 
-    Looks up the mod of the row in the store and returns the value for one of
-    the \l Roles. Returns an invalid QVariant when the row or the mod is not
-    found.
+    Finds the mod of the row in the store. Returns the value of that mod for
+    one of the \l Roles. Returns an invalid QVariant when the model does not
+    find the row or the mod.
 */
 
 /*!
@@ -81,12 +83,12 @@
 /*!
     \fn void vsmm::ModListModel::setStore(vsmm::IModStore *store)
 
-    Sets \a store as the source of the mods and connects to its
-    \c modAdded, \c modUpdated, \c modsReloading and \c modRemoved signals.
+    Sets \a store as the source of the mods. Connects to the \c modAdded,
+    \c modUpdated, \c modsReloading and \c modRemoved signals of the store.
 
     The store can be set only once. A second call logs a warning and does
-    nothing. A null \a store is a fatal error. Call this before the model is
-    used, because data() reads from the store.
+    nothing. A null \a store is a fatal error. data() reads from the store,
+    so call this function before any use of the model.
 */
 
 /*!
@@ -96,13 +98,15 @@
 
     ModSortFilterModel sorts and filters \l vsmm::ModListModel. It is a QML
     singleton. \l vsmm::App sets the \l vsmm::ModListModel
-    singleton as its source model.
+    singleton as the source model of this proxy.
 
-    Rows are sorted by mod name, ascending and case insensitive. Sorting and
-    filtering are dynamic, so rows are re-sorted, added and removed when the
-    source data changes. setFilterText() limits the rows to mods whose name
-    contains the text. Both use the sort and filter roles of
-    QSortFilterProxyModel, set to \l {vsmm::ModListModel::Roles}{NameRole}.
+    The proxy sorts the rows by mod name, in ascending order and case
+    insensitive. Sorting and filtering are dynamic. When the source data
+    changes, the proxy sorts the rows again and adds or removes rows.
+    setFilterText() limits the rows to mods whose name contains the text.
+    Sorting and filtering use the sort and filter roles of
+    QSortFilterProxyModel. The constructor sets both roles to
+    \l {vsmm::ModListModel::Roles}{NameRole}.
 
     See the \l [QML] {ModSortFilterModel} QML type for the QML side.
 
@@ -113,20 +117,21 @@
     \fn vsmm::ModSortFilterModel::ModSortFilterModel(QObject *parent)
 
     Creates the proxy with the given \a parent. Enables dynamic sorting and
-    filtering, sorts column \c 0 in ascending order, and sets the sort and
-    filter role to \l {vsmm::ModListModel::Roles}{NameRole}, both case
-    insensitive.
+    filtering. Sorts column \c 0 in ascending order. Sets the sort role and
+    the filter role to \l {vsmm::ModListModel::Roles}{NameRole}. Makes
+    sorting and filtering case insensitive.
 */
 
 /*!
     \fn void vsmm::ModSortFilterModel::setFilterText(const QString &filterText)
 
     Keeps only the rows whose mod name contains \a filterText, case
-    insensitive. Author, tags and id are not searched. The text is matched
-    literally, so regular expression characters such as \c . and \c ( have no
-    special meaning. An empty string accepts every row.
+    insensitive. The filter does not search the author, the tags or the id.
+    The filter matches the text literally. Regular expression characters such
+    as \c . and \c ( have no special meaning. An empty string accepts every
+    row.
 
-    The filter also applies to a source model set afterwards.
+    The filter also applies to a source model that is set after this call.
 */
 
 /*!
@@ -136,23 +141,27 @@
 
     ModUpdateModel holds the progress of a mod update batch. It is a QML
     singleton. \l vsmm::App passes the \l vsmm::ModStore to
-    setStore(), and the model then follows the update signals of the store.
+    setStore(). Then the model reacts to the update signals of the store.
 
-    A \c modUpdateRequested signal starts a new batch. The model resets and
-    adds one row for each requested mod that the store knows. Ids listed
-    twice get one row. Each row keeps the mod name, the installed version and
-    the version being installed, read from the store when the batch starts.
-    The rows stay in the model after their mods finish, until clear() is
-    called or the next batch starts.
+    A \c modUpdateRequested signal starts a new batch. The model resets. Then
+    it adds one row for each requested mod that the store knows. An id that
+    is listed twice gets one row. Each row keeps the mod name, the installed
+    version and the version that the update installs. The model reads these
+    values from the store when the batch starts.
+
+    The rows stay in the model after their mods finish. A call to clear() or
+    the start of the next batch removes them.
 
     Each row moves through the \l State values. The progress signals of the
-    store move a row from \c Queued to \c Downloading and update its
-    download progress. \c modUpdateInstalling, \c modUpdateFinished and
-    \c modUpdateFailed move it to \c Installing, \c Done and \c Failed.
-    Signals for mods outside the batch, or for rows already \c Done or
-    \c Failed, are ignored. When the store emits \c modsLoaded, every row
-    that is not \c Done or \c Failed yet becomes \c Failed with the error
-    text "Update ended without a result".
+    store move a row from \c Queued to \c Downloading. These signals also
+    update the download progress of the row. \c modUpdateInstalling moves the
+    row to \c Installing. \c modUpdateFinished moves the row to \c Done.
+    \c modUpdateFailed moves the row to \c Failed.
+
+    The model ignores signals for mods outside the batch. It also ignores
+    signals for rows that are already \c Done or \c Failed. When the store
+    emits \c modsLoaded, every row that is not \c Done or \c Failed yet
+    becomes \c Failed with the error text "Update ended without a result".
 
     The properties \l count, \l finishedCount, \l failedCount,
     \l totalProgress and \l active summarize the batch for QML. See the
@@ -164,20 +173,20 @@
 /*!
     \enum vsmm::ModUpdateModel::Roles
 
-    The data roles of the model. The QML role name of each value is given in
-    parentheses.
+    The data roles of the model. The parentheses give the QML role name of
+    each value.
 
     \value IdRole (\c modId) Mod id.
     \value NameRole (\c modName) Display name of the mod.
     \value FromVersionRole (\c fromVersion) Installed version when the batch
            started.
-    \value ToVersionRole (\c toVersion) Version being installed.
+    \value ToVersionRole (\c toVersion) Version that the update installs.
     \value StateRole (\c updateState) Current \l State of the row.
     \value ProgressRole (\c progress) Progress of the row between \c 0 and
-           \c 1. It is \c -1 while the row is \c Downloading and the download
-           size is unknown.
-    \value ErrorRole (\c errorText) Failure reason. Empty unless the state is
-           \c Failed.
+           \c 1. The value is \c -1 while the row is \c Downloading and the
+           download size is unknown.
+    \value ErrorRole (\c errorText) Failure reason. The value is empty when
+           the state is not \c Failed.
 */
 
 /*!
@@ -185,9 +194,10 @@
 
     The state of one mod in the update batch.
 
-    \value Queued No download progress has arrived yet. Progress is \c 0.
+    \value Queued No download progress arrived yet. Progress is \c 0.
     \value Downloading The new zip is downloading.
-    \value Installing The new zip is being installed. Progress is \c 1.
+    \value Installing The installation of the new zip is in progress.
+           Progress is \c 1.
     \value Done The update finished. Progress is \c 1.
     \value Failed The update stopped. The \l {vsmm::ModUpdateModel::Roles}{ErrorRole}
            value holds the reason.
@@ -243,7 +253,7 @@
     \fn QVariant vsmm::ModUpdateModel::data(const QModelIndex &index, int role) const
     \reimp
 
-    Returns the value of the row for one of the \l Roles, or an invalid
+    Returns the value of the row for one of the \l Roles. Returns an invalid
     QVariant for an unknown row or role.
 */
 
@@ -257,9 +267,10 @@
 /*!
     \fn void vsmm::ModUpdateModel::setStore(vsmm::IModStore *store)
 
-    Sets \a store as the source of the update batches and connects to its
+    Sets \a store as the source of the update batches. Connects to the
     \c modUpdateRequested, \c modUpdateProgress, \c modUpdateInstalling,
-    \c modUpdateFinished, \c modUpdateFailed and \c modsLoaded signals.
+    \c modUpdateFinished, \c modUpdateFailed and \c modsLoaded signals of the
+    store.
 
     The store can be set only once. A second call logs a warning and does
     nothing. A null \a store is a fatal error.
@@ -301,47 +312,51 @@
 /*!
     \fn void vsmm::ModUpdateModel::clear()
 
-    Removes all rows of a finished batch and emits countChanged(),
-    finishedCountChanged(), failedCountChanged() and totalProgressChanged(). Logs a warning and does nothing while \l active is
-    \c true. Does nothing when the model is empty.
+    Removes all rows of a finished batch. Then emits countChanged(),
+    finishedCountChanged(), failedCountChanged() and totalProgressChanged().
+    While \l active is \c true, logs a warning and does nothing. When the
+    model is empty, does nothing.
 */
 
 /*!
     \fn void vsmm::ModUpdateModel::countChanged()
 
-    Emitted when \l count changes, that is when a batch starts or clear()
-    removes the rows. Only QML bindings use this signal.
+    The model emits this signal when \l count changes. This happens when a
+    batch starts or when clear() removes the rows. Only QML bindings use this
+    signal.
 */
 
 /*!
     \fn void vsmm::ModUpdateModel::finishedCountChanged()
 
-    Emitted when \l finishedCount can have changed, that is when a batch
-    starts, when a mod ends as \c Done or \c Failed and in clear(). Only QML
-    bindings use this signal.
+    The model emits this signal when \l finishedCount can change, even if the
+    value stays the same. This happens when a batch starts, when a mod ends as
+    \c Done or \c Failed, and in clear(). Only QML bindings use this signal.
 */
 
 /*!
     \fn void vsmm::ModUpdateModel::failedCountChanged()
 
-    Emitted when \l failedCount can have changed, that is when a batch starts,
-    when a mod ends as \c Failed and in clear(). Only QML bindings use this
-    signal.
+    The model emits this signal when \l failedCount can change, even if the
+    value stays the same. This happens when a batch starts, when a mod ends as
+    \c Failed, and in clear(). Only QML bindings use this signal.
 */
 
 /*!
     \fn void vsmm::ModUpdateModel::totalProgressChanged()
 
-    Emitted when \l totalProgress can have changed, that is when a batch
-    starts, on every download progress step, on every state change and in
-    clear(). Only QML bindings use this signal.
+    The model emits this signal when \l totalProgress can change, even if the
+    value stays the same. This happens when a batch starts, on every download
+    progress step, on every state change, and in clear(). Only QML bindings use
+    this signal.
 */
 
 /*!
     \fn void vsmm::ModUpdateModel::activeChanged()
 
-    Emitted when \l active changes, that is when a batch starts and when its
-    last running mod ends. Only QML bindings use this signal.
+    The model emits this signal when \l active changes. This happens when a
+    batch starts and when its last running mod ends. Only QML bindings use
+    this signal.
 */
 
 /*!
@@ -349,33 +364,40 @@
     \inmodule VSMM
     \brief Asynchronous QML image provider for mod icons.
 
-    ModImageProvider serves the mod icons that QML requests. \c App creates it,
-    calls setHttpClient(), and adds it to the QML engine under the name
-    \c modicon. \c App also connects the \c modsReloading and \c modRemoved
-    signals of the \l vsmm::ModStore to onModsReloading() and onModRemoved().
+    ModImageProvider serves the mod icons that QML requests. \c App creates
+    the provider and calls setHttpClient(). Then \c App adds the provider to
+    the QML engine under the name \c modicon. \c App also connects the
+    \c modsReloading and \c modRemoved signals of the \l vsmm::ModStore to
+    onModsReloading() and onModRemoved().
 
     An image id has the form
     \c {<modId>@<version>?file=<percent encoded zip path>&url=<percent encoded logo url>}.
     The \l {vsmm::ModListModel::Roles}{IconRole} of \l vsmm::ModListModel returns
-    URLs in this form, already percent encoded. Because the version and the
-    zip path are part of the id, a new version or a moved zip is requested
-    as a new image.
+    URLs in this form, already percent encoded. The version and the zip path
+    are part of the id. As a result, QML requests a new image for a new
+    version or a moved zip.
 
     The provider first reads \c modicon.png from the mod zip, on a separate
-    thread pool. When the zip cannot be opened, has no \c modicon.png, or
-    its icon cannot be read or decoded, the provider remembers that the zip
-    has no usable icon and downloads the logo through the
-    \l vsmm::IHttpClient instead. When there is no logo URL either, the
-    response ends with an error, and a later request with a logo URL
-    downloads it without reading the zip again.
+    thread pool. The icon in the zip is not usable when the zip does not open
+    or has no \c modicon.png. The icon is also not usable when the provider
+    cannot read or decode it. In these cases, the provider remembers that the
+    zip has no usable icon. Then it downloads the logo through the
+    \l vsmm::IHttpClient.
 
-    Requests for the same id that arrive while an icon loads wait for the
-    same load. Images are decoded on the thread pool and kept in an
-    in-memory cache of up to 32 MiB, keyed by the whole id. When the
-    downloaded data is not a valid image, the provider remembers that the
-    id has no icon and answers later requests with an error until the mods
-    reload or the mod is removed. A failed download is not remembered, so
-    the next request downloads again.
+    When there is no logo URL either, the response ends with an error. A later
+    request with a logo URL downloads the logo without a second read of the
+    zip.
+
+    Requests for the same id that arrive while the provider loads its icon
+    wait for the same load. The provider decodes the images on the thread
+    pool. The provider keeps the images in an in-memory cache of up to
+    32 MiB, keyed by the whole id.
+
+    When the downloaded data is not a valid image, the provider remembers that
+    the id has no icon. Until the mods reload or the mod is removed, the
+    provider answers later requests for that id with an error. The provider
+    does not remember a failed download. The next request downloads the icon
+    again.
 */
 
 /*!
@@ -388,24 +410,26 @@
 /*!
     \fn vsmm::ModImageProvider::~ModImageProvider()
 
-    Destroys the provider after waiting for all running image decodes to
-    finish.
+    Waits for all running image decodes to finish. Then destroys the
+    provider.
 */
 
 /*!
     \fn QQuickImageResponse *vsmm::ModImageProvider::requestImageResponse(const QString &id, const QSize &requestedSize)
     \reimp
 
-    Returns a response that resolves from the cache, with an error for an id
-    without an icon, or after the icon is read from the zip or downloaded. With a valid requested
-    size, the image is scaled to it, and the aspect ratio is ignored only
-    when both dimensions are below 100 pixels.
+    Returns a response that resolves from the cache, or after the provider
+    reads the icon from the zip or downloads it. For an id without an icon,
+    the response resolves with an error.
+    If the requested size is valid, the provider scales the image to that
+    size. The provider ignores the aspect ratio only when both dimensions are
+    less than 100 pixels.
 */
 
 /*!
     \fn void vsmm::ModImageProvider::setHttpClient(vsmm::IHttpClient *httpClient)
 
-    Sets \a httpClient as the client used to download icons. The client can
+    Sets \a httpClient as the client that downloads the icons. The client can
     be set only once. A second call logs a warning and does nothing. A null
     \a httpClient is a fatal error.
 */
@@ -413,26 +437,27 @@
 /*!
     \fn void vsmm::ModImageProvider::imageDownloaded(QString id, QImage image, QString error)
 
-    Emitted when loading the icon of the image id \a id ends, from the zip
-    or from a download. On success \a image holds the decoded icon and
-    \a error is empty. On failure \a image is null and \a error holds the
-    reason. The pending responses for that id resolve from this signal. It
-    can be emitted from a decode thread.
+    The provider emits this signal when the icon load for the image id \a id
+    ends. The icon comes from the zip or from a download. If the load
+    succeeds, \a image holds the decoded icon and \a error is empty. If the
+    load fails, \a image is null and \a error holds the reason. The pending
+    responses for that id resolve from this signal. The provider can emit
+    this signal from a decode thread.
 */
 
 /*!
     \fn void vsmm::ModImageProvider::onModsReloading()
 
-    Clears the image cache and everything the provider remembers about
-    missing icons, so every icon is read or downloaded again on its next
-    request.
+    Clears the image cache and everything that the provider remembers about
+    missing icons. As a result, the provider reads or downloads every icon
+    again on its next request.
 */
 
 /*!
     \fn void vsmm::ModImageProvider::onModRemoved(QStringView modId)
 
-    Removes the cached images of every version of mod \a modId and forgets
-    which of its ids had no icon. Other mods are not touched, even when
+    Removes the cached images of every version of mod \a modId. Also forgets
+    which ids of the mod had no icon. Other mods stay unchanged, even when
     their id starts with \a modId.
 */
 
@@ -440,7 +465,8 @@
     \fn void vsmm::ModListModel::onModAdded(QStringView modId)
     \internal
 
-    Appends a row for \a modId, unless the model already has one.
+    Appends a row for \a modId. When the model already has a row for this
+    mod, does nothing.
 */
 
 /*!
@@ -468,16 +494,17 @@
     \fn void vsmm::ModUpdateModel::onModUpdateRequested(QStringList modIds)
     \internal
 
-    Starts a new batch with one row for each mod in \a modIds that is
-    installed and has an update. Unknown and repeated ids are skipped.
+    Starts a new batch. The batch gets one row for each mod in \a modIds that
+    is installed and has an update. The model skips unknown and repeated ids.
 */
 
 /*!
     \fn void vsmm::ModUpdateModel::onModUpdateProgress(QStringView modId, qint64 received, qint64 total)
     \internal
 
-    Moves the row of \a modId to the downloading state and stores
-    \a received and \a total, unless the mod is already installing.
+    Moves the row of \a modId to the downloading state. Also stores
+    \a received and \a total in the row. When the mod is already in the
+    installing state, does nothing.
 */
 
 /*!

@@ -1,16 +1,17 @@
 /*!
     \class vsmm::IGameMngr
     \inmodule VSMM
-    \brief Interface of the game manager, declares the properties \l vsmm::GameMngr exposes to QML.
+    \brief Interface of the game manager. It declares the properties that \l vsmm::GameMngr exposes to QML.
 
     IGameMngr is the abstract base of \l vsmm::GameMngr. It declares the
     installed game version, the extra mods folders, the disabled mods and a
     function that starts the game.
 
     \l vsmm::ModStore and \l vsmm::ModLoader take a pointer to this interface
-    through their \c setGameMngr() functions, not to \l vsmm::GameMngr, so
-    unit tests can pass a mock instead. \l vsmm::ModStore reloads the mods
-    when \l modsDirsChanged() is emitted.
+    through their \c setGameMngr() functions. They do not take a pointer to
+    \l vsmm::GameMngr. As a result, unit tests can pass a mock instead. When
+    the game manager emits \l modsDirsChanged(), \l vsmm::ModStore reloads the
+    mods.
 
     The two properties and the invokable functions are what QML sees on the
     \c GameMngr singleton.
@@ -22,8 +23,8 @@
     \property vsmm::IGameMngr::gameVersion
     \brief The installed game version as a string, for example \c 1.21.0.
 
-    The value is empty when the version is unknown. It is read with
-    \l getGameVersionString() and changes are announced with
+    The value is empty when the version is unknown. The READ accessor is
+    \l getGameVersionString(). The NOTIFY signal is
     \l gameVersionChanged().
 
     \sa getGameVersion()
@@ -33,8 +34,8 @@
     \property vsmm::IGameMngr::disabledMods
     \brief Ids of the mods disabled in the game's \c clientsettings.json.
 
-    The value is read with \l getDisabledModsQML() and changes are announced
-    with \l disabledModsChanged().
+    The READ accessor is \l getDisabledModsQML(). The NOTIFY signal is
+    \l disabledModsChanged().
 
     \sa getDisabledMods()
 */
@@ -64,8 +65,9 @@
     Returns the result of \l getGameVersion() formatted as a string, or an
     empty string when the version is unknown.
 
-    This function is not virtual, so every implementation formats the version
-    the same way. It is the READ accessor of the \l gameVersion property.
+    This function is not virtual. As a result, every implementation formats
+    the version the same way. It is the READ accessor of the \l gameVersion
+    property.
 */
 
 /*!
@@ -83,8 +85,9 @@
 
 /*!
     \fn void vsmm::IGameMngr::removeDisabledMod(const QString &modId)
-    Enables the mod \a modId again by removing it from the disabled mods in
-    the game's client settings. This function is invokable from QML.
+    Removes the mod \a modId from the disabled mods in the game's client
+    settings. As a result, the mod is enabled again. This function is
+    invokable from QML.
 
     \sa addDisabledMod(), disabledModsChanged()
 */
@@ -106,25 +109,26 @@
 
 /*!
     \fn void vsmm::IGameMngr::modsDirsChanged()
-    This signal is emitted when the mods should be reloaded, for example
-    after the mods folders change. \l vsmm::ModStore reloads the mods when it
-    receives it.
+    The game manager emits this signal when the mods must reload, for example
+    after the mods folders change. When \l vsmm::ModStore receives this
+    signal, it reloads the mods.
 
     \sa getModsDirs()
 */
 
 /*!
     \fn void vsmm::IGameMngr::disabledModsChanged()
-    This signal is emitted when the set of disabled mod ids changes. It is
-    the NOTIFY signal of the \l disabledMods property. \l vsmm::ModStore
-    emits its \c enabledModsCountChanged() signal on it, so its
-    \c enabledModsCount property updates.
+    The game manager emits this signal when the set of disabled mod ids
+    changes. It is the NOTIFY signal of the \l disabledMods property. When
+    \l vsmm::ModStore receives this signal, it emits its
+    \c enabledModsCountChanged() signal. As a result, its \c enabledModsCount
+    property updates.
 */
 
 /*!
     \fn void vsmm::IGameMngr::gameVersionChanged()
-    This signal is emitted when the game version changes. It is the NOTIFY
-    signal of the \l gameVersion property.
+    The game manager emits this signal when the game version changes. It is
+    the NOTIFY signal of the \l gameVersion property.
 */
 
 /*!
@@ -134,42 +138,47 @@
 
     GameMngr is the implementation of \l vsmm::IGameMngr. It is a QML
     singleton named \c GameMngr. \l vsmm::App takes the instance from the
-    QML engine and passes the settings to it with \l setConfig().
+    QML engine. Then \l vsmm::App passes the settings to it with
+    \l setConfig().
 
-    The game version is read by running the executable from the
-    \c gameExe path of \l vsmm::PathSettings with the \c --version argument
-    and parsing its output as a semantic version. \l setConfig() does this
-    once and waits up to three seconds for the result. When the \c gameExe
-    path changes later, the version is read again without blocking, with the
-    same three second limit. A \c gameExe change while a read is running is
-    ignored with a warning. A process that does not exit in time is killed.
-    When the read fails, the version becomes unknown.
+    To read the game version, GameMngr runs the executable from the
+    \c gameExe path of \l vsmm::PathSettings with the \c --version argument.
+    GameMngr parses the output as a semantic version. \l setConfig() does
+    this once and waits up to three seconds for the result.
+
+    When the \c gameExe path changes later, GameMngr reads the version again
+    without blocking. The same three second limit applies. If the \c gameExe
+    path changes while a read runs, GameMngr ignores the change and logs a
+    warning. GameMngr kills a process that does not exit in time. When the
+    read fails, the version becomes unknown.
 
     The mods folders and the disabled mods come from \c clientsettings.json in
-    the \c gameConfig folder of \l vsmm::PathSettings. Only files with
-    \c settingsVersion \c 1.16 are accepted. The file is read every time
-    \l {vsmm::IConfig::gameConfigPathChanged()}{gameConfigPathChanged()} is
-    emitted and every time the file changes on disk.
-    A file that cannot be read on a change on disk leaves the current values
-    as they are.
+    the \c gameConfig folder of \l vsmm::PathSettings. GameMngr accepts only
+    files with \c settingsVersion \c 1.16. GameMngr reads the file on every
+    \l {vsmm::IConfig::gameConfigPathChanged()}{gameConfigPathChanged()}
+    signal. GameMngr also reads the file every time the file changes on disk.
+    If GameMngr cannot read the file after a change on disk, the current
+    values stay the same.
 
-    \l {vsmm::IGameMngr::modsDirsChanged()}{modsDirsChanged()} is emitted when
-    the mods folders change, every time
-    \l {vsmm::IConfig::gameConfigPathChanged()}{gameConfigPathChanged()} is
-    emitted, and
-    when the game version changes after the mods folders were read once.
-    While a version read is running, the signal waits until the read ends.
+    GameMngr emits
+    \l {vsmm::IGameMngr::modsDirsChanged()}{modsDirsChanged()} when the mods
+    folders change. GameMngr also emits this signal on every
+    \l {vsmm::IConfig::gameConfigPathChanged()}{gameConfigPathChanged()}
+    signal. GameMngr also emits this signal when the game version changes
+    after the first read of the mods folders. While a version read runs,
+    GameMngr emits the signal only after the read ends.
 */
 
 /*!
     \fn vsmm::GameMngr::GameMngr()
-    Constructs the game manager. Nothing is read until \l setConfig() is
-    called.
+    Constructs the game manager. The game manager reads nothing until a call
+    to \l setConfig().
 */
 
 /*!
     \fn vsmm::GameMngr::~GameMngr()
-    Destroys the game manager. A running version read process is killed.
+    Destroys the game manager. If a version read runs, the destructor kills
+    its process.
 */
 
 /*!
@@ -177,9 +186,9 @@
     Sets the settings to \a config and reads the game version.
 
     This function blocks for up to three seconds while the game executable
-    prints its version. After this call, a change of the \c gameConfig path
-    reads \c clientsettings.json again and a change of the \c gameExe path
-    reads the version again.
+    prints its version. After this call, GameMngr reads
+    \c clientsettings.json again when the \c gameConfig path changes.
+    GameMngr also reads the version again when the \c gameExe path changes.
 
     The settings can be set only once. A second call logs a warning and does
     nothing. A null \a config is a fatal error.
@@ -190,7 +199,7 @@
 /*!
     \fn const QList<QDir> &vsmm::GameMngr::getModsDirs() const
     \reimp
-    Entries named \c Mods and empty entries of \c modPaths are skipped.
+    Skips entries named \c Mods and empty entries of \c modPaths.
 */
 
 /*!
@@ -232,18 +241,18 @@
 /*!
     \class vsmm::App
     \inmodule VSMM
-    \brief The application, creates the QML engine and connects the backend singletons.
+    \brief The application. It creates the QML engine and connects the backend singletons.
 
     App is the \c QGuiApplication subclass that \c main() creates. Its
-    constructor does all of the startup work: it sets the application name,
-    version and icon, handles the \c --help and \c --version command line
-    options, and loads the QML user interface.
+    constructor does all of the startup work. It sets the application name,
+    version and icon. It handles the \c --help and \c --version command line
+    options. It also loads the QML user interface.
 
-    The backend objects are QML singletons. App takes them from the QML
-    engine and connects them to each other: \l vsmm::Config,
+    The backend objects are QML singletons: \l vsmm::Config,
     \l vsmm::GameMngr, \l vsmm::ModStore, \l vsmm::ModLoader,
     \l vsmm::ModListModel, \l vsmm::ModSortFilterModel and
-    \l vsmm::ModUpdateModel. It also owns the \l vsmm::HttpClient used by
+    \l vsmm::ModUpdateModel. App takes them from the QML engine and connects
+    them to each other. App also owns the \l vsmm::HttpClient used by
     \l vsmm::ModLoader and by the \l vsmm::ModImageProvider registered as
     \c {image://modicon}.
 */
@@ -254,15 +263,17 @@
     \a argv.
 
     The constructor sets the Quick Controls style to \c VSMM.Style with
-    \c Basic as the fallback, registers the \c modicon image provider and
+    \c Basic as the fallback. It registers the \c modicon image provider. It
     loads the \c Main QML component. It sets the \c IS_LINUX, \c IS_WINDOWS
     and \c IS_MACOS context properties for the current platform.
 
-    It then passes the store, settings, game manager and HTTP client to the
-    singletons that need them, and calls \c validate() on \l vsmm::Config,
-    which makes \l vsmm::GameMngr read \c clientsettings.json when the
-    \c gameConfig path points to an existing folder. A critical message is logged when the game
-    version is unknown, because update detection is disabled then.
+    Then the constructor passes the store, the settings, the game manager and
+    the HTTP client to the singletons that need them. Then it calls
+    \c validate() on \l vsmm::Config. When the \c gameConfig path points to
+    an existing folder, this call makes \l vsmm::GameMngr read
+    \c clientsettings.json. When the game version is unknown, the constructor
+    logs a critical message. The message is critical because update
+    detection is disabled without a game version.
 
     A failure to create the QML root object is a fatal error.
 */
@@ -276,18 +287,19 @@
     \fn void vsmm::GameMngr::refreshGameVersion()
     \internal
 
-    Starts reading the game version when the game executable path changes,
-    with a timeout. Does nothing while a read runs. When the executable
-    cannot be started, the read ends without a new version.
+    When the game executable path changes, starts a read of the game version
+    with a timeout. While a read runs, does nothing. When the executable does
+    not start, the read ends without a new version.
 */
 
 /*!
     \fn void vsmm::GameMngr::onVersionProcessFinished(int errCode, QProcess::ExitStatus exitStatus)
     \internal
 
-    Parses the version that the game printed and ends the read. A crash
-    (\a exitStatus) or output that is not a version ends the read without a
-    new version. \a errCode is not used.
+    Parses the version that the game printed. Then ends the read. A crash
+    (\a exitStatus) ends the read without a new version. Output that is not a
+    version also ends the read without a new version. This function does not
+    use \a errCode.
 */
 
 /*!
@@ -301,6 +313,6 @@
     \fn void vsmm::GameMngr::onVersionReadTimeout()
     \internal
 
-    Kills a game process that did not exit in time and ends the read without
+    Kills a game process that did not exit in time. Then ends the read without
     a new version.
 */

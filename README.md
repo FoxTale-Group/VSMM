@@ -19,60 +19,60 @@
   
 **A fast, lightweight desktop manager for [*Vintage Story*](https://www.vintagestory.at/) mods.**
 
-VSMM scans your local mods folder, cross-references each installed mod against the
-official [Vintage Story mod API](https://mods.vintagestory.at/), and shows you at a
-glance which mods have updates available, all inside a custom, frameless, dark-themed UI.
-
----
-
-<img src="docs/images/0.2.0/main.png" alt="Vintagestory Mod Manager main window" width=720>
-
----
+VSMM scans your local mods folder and compares each installed mod with the official
+[Vintage Story mod API](https://mods.vintagestory.at/). It shows which mods have updates,
+in a custom, frameless, dark-themed UI.
 
 </div>
 
+> [!IMPORTANT]
+> VSMM is in alpha until version 1.0. Until then, each minor version (for example, 0.3 to 0.4) can include breaking
+> changes. If you find a bug, open a bug report (see [Reporting bugs and ideas](#reporting-bugs-and-ideas)).
+
 ## Features:
 
-- **Automatic scanning** of your local `Mods` folder
-- **Update detection** - compares installed versions against the latest release in [ModDB](https://mods.vintagestory.at/)
-  via semantic versioning
-- **Rich mod list** with icons, authors, tags, and update badges
-- **Updating mods** - with option to update all/selected/single mod.
-- **Instant search, sort, and filter**
+- **Automatic scans** of your local `Mods` folder
+- **Update detection:** compares the installed versions with the latest release on
+  [ModDB](https://mods.vintagestory.at/) with semantic versioning
+- **Mod list** with icons, authors, tags and update badges
+- **Mod updates:** update all mods, the selected mods or a single mod
+- **Instant search, sort and filter**
 - **Add mods from the GUI**
 - **Custom frameless dark UI** built with Qt6
-
-> [!IMPORTANT]
-> Vintage Story Mod Manager is currently Under Development. Some things may not work, some may not be implemented yet. If you encounter any bugs, please file a bug report as an issue.
 
 ---
 
 # Installation
 
 > [!NOTE]
-> All release artifacts (installers, packages, archives) are built and published automatically by [GitHub Actions](https://github.com/FoxTale-Group/VSMM/actions) directly from the tagged source code in this repository, never assembled by hand on a developer's own machine. You can inspect the exact [release workflow](.github/workflows/release.yml) and every build log yourself. Releases are also published as immutable, so once a version goes out, its artifacts can't be altered or replaced afterwards by anyone, including us.
+> [GitHub Actions](https://github.com/FoxTale-Group/VSMM/actions) builds every installer, package and archive from
+> the tagged source in this repository, and you can read the [release workflow](.github/workflows/release.yml) and
+> every build log. Releases are
+> [immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).
 
 > [!CAUTION]
-> After starting go to app settings and setup path to `VintagestoryData` folder. See [After Installation](#after-installation)
+> After the first start, open the app settings and set the path to the `VintagestoryData` folder. See
+> [After Installation](#after-installation).
 
 ## Minimal Runtime Requirements
 
 > [!NOTE]
-> Only 64bit x86 CPU Architecture is supported
+> VSMM supports only 64-bit x86 CPUs.
 
 ### Windows:
-- Windows 10 22H2 or Windows 11 24H2 or newer
-- Microsoft Visual C++ Redistributable 2015–2022 (x64)
+- Windows 10 22H2, Windows 11 24H2 or newer
+- Microsoft Visual C++ Redistributable 2015-2022 (x64)
 
 ### Linux:
-- Ubuntu 26.04 LTS / Fedora 42 / Arch Linux
+- Ubuntu 26.04 LTS, Fedora 42 or Arch Linux
 - [Qt 6.10](https://wiki.qt.io/Qt_6.10_Release) or newer, with its SQLite driver (`libqt6sql6-sqlite` on Ubuntu)
 - [libzip](https://libzip.org/)
 
 > [!IMPORTANT]
-> Other Linux distributions that aren't mentioned here but meet minimal runtime requirements are partially supported and may require additional configuration steps to be done by user. 
+> VSMM has partial support for other Linux distributions that meet the minimal runtime requirements. On these
+> distributions, more configuration steps can be necessary.
 > 
-> If native packages do not work, use AppImage.
+> If the native packages do not work, use the AppImage.
 
 #### AppImage:
 Any Linux distribution with: 
@@ -84,37 +84,41 @@ Any Linux distribution with:
 
 ## Windows
 
-Go to [releases page](https://github.com/FoxTale-Group/VSMM/releases/latest) and download the latest Windows release:
-- `vintagestory-mod-manager-{version}-win64-installer.exe` - Installer created with [Inno Setup](https://jrsoftware.org/isinfo.php) or
-- `vintagestory-mod-manager-{version}-win64-portable.zip` - prebuilt portable version that doesn't require installation
+Go to the [releases page](https://github.com/FoxTale-Group/VSMM/releases/latest) and download one of the Windows
+files of the latest release:
+- `vintagestory-mod-manager-{version}-win64-installer.exe`: an installer made with
+  [Inno Setup](https://jrsoftware.org/isinfo.php)
+- `vintagestory-mod-manager-{version}-win64-portable.zip`: a portable version that needs no installation
 
 > [!WARNING]
-> You'll likely see a "Windows protected your PC" (SmartScreen) warning when running the installer. 
-> This is expected and not a sign that VSMM is unsafe: 
-> Microsoft only skips this warning for developers who pay for and register an official code-signing certificate, which isn't something a small open-source project can justify. 
-> Any unsigned installer from a small or new publisher triggers the same warning, regardless of how safe it actually is.
+> When you run the installer, Windows usually shows a "Windows protected your PC" (SmartScreen) warning. This
+> warning does not mean that VSMM is unsafe.
+> Microsoft removes this warning only for developers who buy and register a code-signing certificate. A small
+> open-source project cannot justify this cost.
+> Windows shows the same warning for every unsigned installer from a small or new publisher.
 >
-> To continue: click **More info**, then **Run anyway**.
+> To continue, click **More info**, then **Run anyway**.
 >
-> VSMM is fully open source, so if you'd like to verify what you're installing yourself, you're welcome to read the source code or build it from source (see [Building from source](#building-from-source)).
+> VSMM is fully open source. To examine what you install, read the source code or build it from source (see
+> [Building from source](#building-from-source)).
 
 <details open>
 <summary><h3>Installer steps:</h3></summary>
 
-1. Download `vintagestory-mod-manager-{version}-win64-installer.exe` from latest release
+1. Download `vintagestory-mod-manager-{version}-win64-installer.exe` from the latest release.
 2. Run the installer.
-3. Proceed with installer
-4. After installation is complete, launch VSMM via desktop shortcut or by searching it in Start Menu
+3. Complete the installer steps.
+4. Start VSMM from the desktop shortcut, or search for it in the Start Menu.
 
 </details>
 
 <details open>
 <summary><h3>Portable:</h3></summary>
 
-1. Download `vintagestory-mod-manager-{version}-win64-portable.zip`
-2. Unzip the archive using your favorite archive manager (we recommend [7-zip](https://www.7-zip.org/) as it's free and open source)
-3. Navigate to `/bin` directory and run `VSMM.exe`
-4. (optional) Right click on `VSMM.exe` and `Create desktop shortcut` for easy access.
+1. Download `vintagestory-mod-manager-{version}-win64-portable.zip`.
+2. Extract the archive with an archive manager, for example [7-Zip](https://www.7-zip.org/) (free and open source).
+3. Go to the `/bin` directory and run `VSMM.exe`.
+4. (Optional) Right-click `VSMM.exe` and select `Create desktop shortcut`.
 
 </details>
 
@@ -122,19 +126,21 @@ Go to [releases page](https://github.com/FoxTale-Group/VSMM/releases/latest) and
 
 ## Linux
 
-Go to [releases page](https://github.com/FoxTale-Group/VSMM/releases/latest) and download the latest stable package for your distribution.
+Go to the [releases page](https://github.com/FoxTale-Group/VSMM/releases/latest) and download the latest stable
+package for your distribution.
 
 > [!TIP]
-> On Ubuntu/Fedora based systems with GNOME or KDE Plasma you can double-click the `.deb` or `.rpm` file to open it using GNOME's Software Center or KDE's Discover for graphical installation.
+> On Ubuntu-based and Fedora-based systems with GNOME or KDE Plasma, you can double-click the `.deb` or `.rpm` file.
+> GNOME Software or KDE Discover then installs the package with a graphical interface.
 
 > [!IMPORTANT]
-> Replace `{version}` with actual version number in commands below.
+> In the commands below, replace `{version}` with the version number.
 
 <details>
 <summary><h4>.deb package (Ubuntu based distros)</h4></summary>
 
 ```bash
-# Download .deb package from releases page or using curl in terminal. 
+# Download the .deb package from the releases page, or with curl:
 curl -O https://github.com/FoxTale-Group/VSMM/releases/download/{version}/vintagestory-mod-manager-{version}-Linux.deb
 
 # Install
@@ -147,7 +153,7 @@ sudo apt install ./vintagestory-mod-manager-{version}-Linux.deb
 <summary><h4>.rpm package (Fedora based distros)</h4></summary>
 
 ```bash
-# Download .rpm package from releases page or using curl in terminal. 
+# Download the .rpm package from the releases page, or with curl:
 curl -O https://github.com/FoxTale-Group/VSMM/releases/download/{version}/vintagestory-mod-manager-{version}-Linux.rpm
 
 # Install
@@ -159,7 +165,7 @@ sudo dnf install ./vintagestory-mod-manager-{version}-Linux.rpm
 <details>
 <summary><h4>TAR.GZ / TAR.XZ Archive (Any distro)</h4></summary>
 
-1. Download tar archive from releases page or using curl:
+1. Download the tar archive from the releases page, or with curl:
 
 ```bash
 # tar.gz
@@ -168,7 +174,7 @@ curl -O https://github.com/FoxTale-Group/VSMM/releases/download/{version}/vintag
 # tar.xz
 curl -O https://github.com/FoxTale-Group/VSMM/releases/download/{version}/vintagestory-mod-manager-{version}-Linux.tar.xz
 ```
-2. Unpack it:
+2. Extract the archive:
 ```bash
 # tar.gz
 tar -xzf vintagestory-mod-manager-{version}-Linux.tar.gz
@@ -176,7 +182,7 @@ tar -xzf vintagestory-mod-manager-{version}-Linux.tar.gz
 # tar.xz
 tar -xJf vintagestory-mod-manager-{version}-Linux.tar.xz
 ```
-3. Launch the app:
+3. Start the app:
 ```bash
 chmod +x vintagestory-mod-manager-{version}-Linux/usr/bin/VSMM
 ./vintagestory-mod-manager-{version}-Linux/usr/bin/VSMM
@@ -185,13 +191,13 @@ chmod +x vintagestory-mod-manager-{version}-Linux/usr/bin/VSMM
 </details>
 
 <details>
-<summary><h4>AppImage (Any distro matching minimal requirements listed above)</h4></summary>
+<summary><h4>AppImage (Any distro that meets the minimal requirements above)</h4></summary>
 
 ```bash
-# Download AppImage from releases page or using curl in terminal. 
+# Download the AppImage from the releases page, or with curl:
 curl -O https://github.com/FoxTale-Group/VSMM/releases/download/{version}/vintagestory-mod-manager-{version}-x86_64.AppImage
 
-# Allow permission to executing and launch
+# Make the AppImage executable, then start it
 chmod +x vintagestory-mod-manager-{version}-x86_64.AppImage
 ./vintagestory-mod-manager-{version}-x86_64.AppImage
 ```
@@ -202,17 +208,22 @@ chmod +x vintagestory-mod-manager-{version}-x86_64.AppImage
 
 ## After Installation
 
-On the first launch you need to 'tell' VSMM where is the game data folder and its executable file so it can see your mods, game version and also launch it.
+On the first start, VSMM needs the path to the game data folder and to the game executable. With these paths, VSMM
+finds your mods, reads the game version and starts the game.
 
-1. Go to settings.
+1. Open the settings.
 
     <img src="docs/images/config1.png" alt="Vintagestory Mod Manager main window" width=500>
 
-2. Switch to "Configuration" tab and paste there paths to `VintagestoryData` folder and game exe
+2. Open the "Configuration" tab. Paste the path to the `VintagestoryData` folder and the path to the game executable.
     <img src="docs/images/config2.png" alt="Vintagestory Mod Manager main window" width=500>
 
 > [!TIP]
-> If you're using flatpak version of Vintage Story you can point the path to either shortcut or directly to path where Flatpak's executable is located. If installed as system-wide it's typically located under `/var/lib/flatpak/app/at.vintagestory.VintageStory/x86_64/stable/active/export/bin/at.vintagestory.VintageStory`. You can check exact path by right clicking Desktop Entry in `~/.local/share/applications/at.vintagestory.VintageStory.desktop` and clicking `Show target` or similar option.
+> For the Flatpak version of Vintage Story, the path can point to the shortcut or to the Flatpak executable. For a
+> system-wide installation, the executable is usually
+> `/var/lib/flatpak/app/at.vintagestory.VintageStory/x86_64/stable/active/export/bin/at.vintagestory.VintageStory`.
+> To find the exact path, right-click the desktop entry
+> `~/.local/share/applications/at.vintagestory.VintageStory.desktop` and select `Show target` or a similar option.
 
 ---
 
@@ -220,14 +231,14 @@ On the first launch you need to 'tell' VSMM where is the game data folder and it
 
 ### Requirements:
 
-- A C++23-capable compiler
-- [CMake](https://cmake.org/) ≥ 4.2 and [Ninja](https://ninja-build.org/)
-- [Qt 6](https://www.qt.io/) - `Core`, `Quick`, `Qml`, `Network`, `QuickControls2`, `Sql`
+- A compiler with C++23 support
+- [CMake](https://cmake.org/) 4.2 or newer and [Ninja](https://ninja-build.org/)
+- [Qt 6](https://www.qt.io/): `Core`, `Quick`, `Qml`, `Network`, `QuickControls2`, `Sql`
 - [libzip](https://libzip.org/)
 
 ## On Linux:
 
-Install required build dependencies using your distribution package manager.
+Install the build dependencies with the package manager of your distribution.
 ```bash
 # For Arch:
 sudo pacman -S cmake ninja qt6-base qt6-declarative libzip 
@@ -247,20 +258,22 @@ cd VSMM
 cmake -G Ninja -S . -B build-dir -DCMAKE_BUILD_TYPE=Release && cmake --build build-dir
 ```
 > [!NOTE]
-> For an optimized build, use `-DCMAKE_BUILD_TYPE=Release` and a matching build directory.
-> Use `-DCMAKE_BUILD_TYPE=Debug` for more detailed verbose logs.
-> You can name your `build-dir` whatever you like.
+> `-DCMAKE_BUILD_TYPE=Release` gives an optimized build. `-DCMAKE_BUILD_TYPE=Debug` gives more detailed logs. Each
+> build type needs its own build directory. The name `build-dir` is only an example.
 
 ## On Windows:
 
-Install required build dependencies:
-- [Visual Studio 2022 Community](https://visualstudio.microsoft.com/) (or the standalone Build Tools) with the **Desktop development with C++** workload
+Install the build dependencies:
+- [Visual Studio 2022 Community](https://visualstudio.microsoft.com/) (or the standalone Build Tools) with the
+  **Desktop development with C++** workload
 - [Qt 6.10](https://www.qt.io/download-qt-installer) with the `MSVC 2022 64-bit` component
-- [CMake](https://cmake.org/download/) and [Ninja](https://github.com/ninja-build/ninja/releases), or install both via:
+- [CMake](https://cmake.org/download/) and [Ninja](https://github.com/ninja-build/ninja/releases). You can install
+  both with this command:
 ```powershell
 winget install Kitware.CMake Ninja-build.Ninja
 ```
-- [vcpkg](https://github.com/microsoft/vcpkg), for `libzip`. This repo ships a `vcpkg.json` manifest, so vcpkg installs `libzip` for you the first time you configure the project, you just need vcpkg itself on disk:
+- [vcpkg](https://github.com/microsoft/vcpkg), for `libzip`. The repository has a `vcpkg.json` manifest. When you
+  configure the project for the first time, vcpkg installs `libzip` automatically. You only need vcpkg on your disk:
 ```powershell
 git clone https://github.com/microsoft/vcpkg.git
 .\vcpkg\bootstrap-vcpkg.bat
@@ -268,7 +281,8 @@ git clone https://github.com/microsoft/vcpkg.git
 
 #### Building
 
-Open a **x64 Native Tools Command Prompt for VS 2022** (search for it in the Start Menu) so `cl.exe` is available on `PATH`, then:
+Open an **x64 Native Tools Command Prompt for VS 2022** (search for it in the Start Menu). In this prompt, `cl.exe` is
+on the `PATH`. Then run:
 
 ```bat
 git clone https://github.com/FoxTale-Group/VSMM.git
@@ -284,14 +298,18 @@ cmake --build build-dir --config Release
 ```
 
 > [!NOTE]
-> Replace `CMAKE_PREFIX_PATH` with wherever the Qt installer put your `6.10.0\msvc2022_64` folder, and `CMAKE_TOOLCHAIN_FILE` with wherever you cloned vcpkg in the step above.
+> Set `CMAKE_PREFIX_PATH` to the location of your `6.10.0\msvc2022_64` folder from the Qt installer. Set
+> `CMAKE_TOOLCHAIN_FILE` to the location of your vcpkg clone from the step above.
 
 > [!IMPORTANT]
-> The build directory can't be launched directly on Windows: `VSMM.exe` needs Qt's DLLs, and Windows only finds them through `PATH`. To build and run the app, use `py scripts\build.py -r` instead (see [Using the build script](#using-the-build-script)), which sets `PATH` up for you.
+> On Windows, you cannot start the app directly from the build directory. `VSMM.exe` needs the Qt DLLs, and Windows
+> finds them only through `PATH`. To build and run the app, use `py scripts\build.py -r` (see
+> [Using the build script](#using-the-build-script)). The script sets `PATH` for you.
 
 ## Using the build script
 
-Once the dependencies above are installed, `scripts/build.py` runs the same steps for you on both Linux and Windows. It needs [Python](https://www.python.org/) 3.10 or newer.
+After you install the dependencies above, `scripts/build.py` does the same steps for you on Linux and Windows. The
+script needs [Python](https://www.python.org/) 3.10 or newer.
 
 ```bash
 ./scripts/build.py              # Release build into build/
@@ -302,7 +320,9 @@ Once the dependencies above are installed, `scripts/build.py` runs the same step
 ./scripts/build.py --rel-with-deb-info  # optimised build with debug info into build-relwithdebinfo/
 ```
 
-On Windows, run it as `py scripts\build.py`. It loads the Visual Studio C++ environment by itself, so any terminal works, and it puts the Qt and project DLLs on `PATH` when running the app or the tests. Tell it where vcpkg and Qt are once:
+On Windows, run the script as `py scripts\build.py`. The script loads the Visual Studio C++ environment, so any
+terminal works. When the script runs the app or the tests, it adds the Qt and project DLLs to `PATH`. Give the
+script the locations of vcpkg and Qt one time:
 
 ```bat
 set VCPKG_ROOT=C:\path\to\vcpkg
@@ -310,26 +330,44 @@ py scripts\build.py -- -DCMAKE_PREFIX_PATH=C:\Qt\6.10.0\msvc2022_64
 ```
 
 > [!NOTE]
-> Arguments after `--` go straight to CMake's configure step. CMake remembers `CMAKE_PREFIX_PATH` in the build directory, so later runs don't need it. Run `./scripts/build.py --help` for all options.
+> The script sends all arguments after `--` to the CMake configure step. CMake keeps `CMAKE_PREFIX_PATH` in the build
+> directory, so later runs do not need it. For all options, run `./scripts/build.py --help`.
 
 ---
 
 # Roadmap
 
-See the [project board](https://github.com/orgs/FoxTale-Group/projects/2/views/4) for the
-full roadmap, list of planned features, ideas and bugs.
+The [project board](https://github.com/orgs/FoxTale-Group/projects/2/views/4) shows the full roadmap, the planned
+features, ideas and bugs.
 
 # Contributing
 
-Contributions are welcome! Check [CONTRIBUTING.md](CONTRIBUTING.md)
+We welcome contributions. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start.
 
-# License
+## Reporting bugs and ideas
 
-This project is licensed under the **GNU General Public License v3.0** —
-see the [LICENSE](LICENSE) file for details.
+To report a bug or give an idea, open a [new issue](https://github.com/FoxTale-Group/VSMM/issues/new/choose). Then
+select one of these templates:
+
+- **Bug report:** An error in VSMM. Give the steps to reproduce the bug, your operating system and the VSMM version.
+- **Feature request:** An idea for a new function, or for a change to a function.
+- **Feature implementation:** Only for features that the maintainers approved. This template sets the scope of the
+  work.
+
+For questions and help, use [GitHub Discussions](https://github.com/FoxTale-Group/VSMM/discussions), not issues.
+
+# License & Acknowledgements
+
+This project is licensed under the **GNU General Public License v3.0**. See the [LICENSE](LICENSE) file for details.
+
+## Third-party resources
+
+- Icons: [Material Symbols](https://fonts.google.com/icons) by Google, licensed under the
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- [Qt](https://www.qt.io/): licensed under the GNU LGPL v3
+- [libzip](https://libzip.org/): licensed under the BSD 3-Clause License
+- [semver](https://github.com/Neargye/semver): licensed under the MIT License
 
 ## Acknowledgements
 
 - The [Vintage Story](https://www.vintagestory.at/) team and modding community
-- Built with [Qt](https://www.qt.io/), [libzip](https://libzip.org/),
-  and [semver](https://github.com/Neargye/semver)

@@ -1,17 +1,17 @@
 /*!
     \class vsmm::IConfig
     \inmodule VSMM
-    \brief Interface of the user settings, declares the properties \l vsmm::Config exposes to QML.
+    \brief Interface of the user settings. It declares the properties that \l vsmm::Config exposes to QML.
 
     IConfig is the abstract base of the user settings. It stores the three
     settings sections (\l vsmm::GeneralSettings, \l vsmm::PathSettings and
     \l vsmm::AppearanceSettings) and the list of favorite mod IDs in protected
-    members, and returns them through its getters. Subclasses implement the
-    section setters and \l validate().
+    members. Its getters return these values. Subclasses implement the section
+    setters and \l validate().
 
     Other backend classes use a pointer to IConfig instead of
     \l vsmm::Config, so unit tests can pass a mock. \l vsmm::GameMngr connects
-    to \l gameConfigPathChanged() and \l gameExePathChanged(), and
+    to \l gameConfigPathChanged() and \l gameExePathChanged().
     \l vsmm::ModStore reads and writes the favorites through
     \l getFavorites() and \l setFavorites().
 
@@ -72,21 +72,24 @@
 
 /*!
     \fn void vsmm::IConfig::setGeneral(const vsmm::GeneralSettings &data)
-    Replaces the general settings with \a data. Subclasses implement this.
+    Replaces the general settings with \a data. Subclasses implement this
+    function.
 
     \sa general(), generalChanged()
 */
 
 /*!
     \fn void vsmm::IConfig::setPaths(const vsmm::PathSettings &data)
-    Replaces the path settings with \a data. Subclasses implement this.
+    Replaces the path settings with \a data. Subclasses implement this
+    function.
 
     \sa paths(), pathsChanged()
 */
 
 /*!
     \fn void vsmm::IConfig::setAppearance(const vsmm::AppearanceSettings &data)
-    Replaces the appearance settings with \a data. Subclasses implement this.
+    Replaces the appearance settings with \a data. Subclasses implement this
+    function.
 
     \sa appearance(), appearanceChanged()
 */
@@ -94,8 +97,8 @@
 /*!
     \fn void vsmm::IConfig::validate()
     Checks the loaded settings and emits the change signals for them.
-    Subclasses implement this. \l vsmm::App calls it once after it connects
-    the backend objects.
+    Subclasses implement this function. \l vsmm::App calls this function once
+    after it connects the backend objects.
 */
 
 /*!
@@ -115,34 +118,35 @@
 
 /*!
     \fn void vsmm::IConfig::generalChanged()
-    This signal is emitted when the \l general property changes.
+    The object emits this signal when the \l general property changes.
 */
 
 /*!
     \fn void vsmm::IConfig::pathsChanged()
-    This signal is emitted when the \l paths property changes.
+    The object emits this signal when the \l paths property changes.
 */
 
 /*!
     \fn void vsmm::IConfig::appearanceChanged()
-    This signal is emitted when the \l appearance property changes.
+    The object emits this signal when the \l appearance property changes.
 */
 
 /*!
     \fn void vsmm::IConfig::gameConfigPathChanged()
-    This signal is emitted when the game data folder path
-    (\l {vsmm::PathSettings::gameConfig}{PathSettings::gameConfig}) changes,
-    and once by \l {vsmm::IConfig::validate()}{validate()}.
-    \l vsmm::GameMngr connects to it to read the game client settings again.
+    The object emits this signal when the game data folder path
+    (\l {vsmm::PathSettings::gameConfig}{PathSettings::gameConfig}) changes.
+    \l {vsmm::IConfig::validate()}{validate()} also emits it once.
+    \l vsmm::GameMngr connects to this signal to read the game client settings
+    again.
 
     \sa gameExePathChanged()
 */
 
 /*!
     \fn void vsmm::IConfig::gameExePathChanged()
-    This signal is emitted when the game executable path
+    The object emits this signal when the game executable path
     (\l {vsmm::PathSettings::gameExe}{PathSettings::gameExe}) changes.
-    \l vsmm::GameMngr connects to it to read the game version again.
+    \l vsmm::GameMngr connects to this signal to read the game version again.
 
     \sa gameConfigPathChanged()
 */
@@ -172,19 +176,19 @@
     \inmodule VSMM
     \brief User settings stored with QSettings.
 
-    Config is the \l vsmm::IConfig implementation the app uses. It is
-    registered as the QML singleton \c Config. It keeps the settings in a
-    \c QSettings object built from the organization and application names
-    that \c App sets, in the native format of the platform: an INI file in
-    the user config folder on Linux, the registry on Windows and a property
-    list on macOS.
+    Config is the \l vsmm::IConfig implementation that the app uses. QML sees
+    it as the singleton \c Config. It keeps the settings in a \c QSettings
+    object. This object uses the organization and application names that
+    \c App sets. It also uses the native format of the platform. On Linux,
+    this format is an INI file in the user config folder. On Windows, it is
+    the registry. On macOS, it is a property list.
 
     The constructor reads every section and the favorites list. A missing
-    key gets its default value, so a first start without any settings works
-    without extra steps.
+    key gets its default value. As a result, a first start without stored
+    settings needs no extra steps.
 
-    The section setters do not save. Call \l save() after a change, or rely
-    on the destructor, which also saves:
+    The section setters do not save. After a change, call \l save(), or let
+    the destructor save the settings:
 
     \code
     vsmm::PathSettings paths = config->paths();
@@ -193,7 +197,7 @@
     config->save();
     \endcode
 
-    \l setFavorites() is the exception and saves right away.
+    \l setFavorites() is the exception. It saves the settings immediately.
 */
 
 /*!
@@ -211,8 +215,8 @@
 /*!
     \fn void vsmm::Config::validate()
     \reimp
-    Logs a critical message and emits nothing when the game data folder path
-    is empty or the folder does not exist. Otherwise it emits
+    If the game data folder path is empty or the folder does not exist, this
+    function logs a critical message and emits nothing. Otherwise it emits
     \l {vsmm::IConfig::generalChanged()}{generalChanged()},
     \l {vsmm::IConfig::appearanceChanged()}{appearanceChanged()},
     \l {vsmm::IConfig::pathsChanged()}{pathsChanged()} and
@@ -222,21 +226,21 @@
 /*!
     \fn void vsmm::Config::setFavorites(QStringList favorites)
     \reimp
-    Also saves the settings right away.
+    This function also saves the settings immediately.
 */
 
 /*!
     \fn void vsmm::Config::setGeneral(const vsmm::GeneralSettings &data)
     \reimp
-    Does nothing when the value is equal to the stored one, otherwise emits
-    \l {vsmm::IConfig::generalChanged()}{generalChanged()}.
+    If \a data is equal to the stored value, this function does nothing.
+    Otherwise it emits \l {vsmm::IConfig::generalChanged()}{generalChanged()}.
 */
 
 /*!
     \fn void vsmm::Config::setPaths(const vsmm::PathSettings &data)
     \reimp
-    Does nothing when the value is equal to the stored one. Otherwise it emits
-    \l {vsmm::IConfig::pathsChanged()}{pathsChanged()}, then
+    If \a data is equal to the stored value, this function does nothing.
+    Otherwise it emits \l {vsmm::IConfig::pathsChanged()}{pathsChanged()}, then
     \l {vsmm::IConfig::gameExePathChanged()}{gameExePathChanged()} and
     \l {vsmm::IConfig::gameConfigPathChanged()}{gameConfigPathChanged()} for
     the paths that differ.
@@ -245,15 +249,17 @@
 /*!
     \fn void vsmm::Config::setAppearance(const vsmm::AppearanceSettings &data)
     \reimp
-    Does nothing when the value is equal to the stored one, otherwise emits
+    If \a data is equal to the stored value, this function does nothing.
+    Otherwise it emits
     \l {vsmm::IConfig::appearanceChanged()}{appearanceChanged()}.
 */
 
 /*!
     \fn void vsmm::Config::save()
-    Writes the three settings sections and the favorite mod IDs, then flushes
-    them to permanent storage. An empty favorites list removes its key. A
-    failed write is logged as a warning. QML can call this function.
+    Writes the three settings sections and the favorite mod IDs. Then it
+    flushes them to permanent storage. If the favorites list is empty, the
+    function removes the key of this list. If the write fails, the function
+    logs a warning. QML can call this function.
 */
 
 /*!
@@ -262,8 +268,8 @@
     \brief General section of the user settings.
 
     GeneralSettings is a value type for the general section of the
-    settings. Its keys have no group, so \c QSettings keeps them in its
-    \c General section. Its members always have a value, and the defaults
+    settings. Its keys have no group. As a result, \c QSettings keeps them in
+    its \c General section. Its members always have a value. The defaults
     come from the \c DEFAULT_VALUE_ constants. \l load() and \l save() read
     and write the section through the \c QSettings of \l vsmm::Config.
 
@@ -293,15 +299,16 @@
 
 /*!
     \property vsmm::GeneralSettings::deleteOldModVersion
-    Move the old zip to the trash when a mod is updated, by a download or by
-    loading a newer zip of a known mod with the QML invokable \c load() of
-    \l vsmm::ModLoader. A scan never deletes anything. Defaults to \c true.
+    If this property is \c true, the app moves the old zip to the trash after
+    a mod update. An update comes from a download or from a newer zip of a
+    known mod. The QML invokable \c load() of \l vsmm::ModLoader loads such a
+    zip. A scan never deletes anything. The default is \c true.
 */
 
 /*!
     \property vsmm::GeneralSettings::includeModPrerelease
-    Consider pre-release versions when checking for updates. Defaults to
-    \c false.
+    If this property is \c true, the update check includes pre-release
+    versions. The default is \c false.
 */
 
 /*!
@@ -320,7 +327,7 @@
 
 /*!
     \fn void vsmm::GeneralSettings::save(QSettings &settings) const
-    Writes every member to \a settings, keyed by the \c _KEY constants.
+    Writes every member to \a settings. The keys are the \c _KEY constants.
 
     \sa load()
 */
@@ -355,12 +362,12 @@
 
 /*!
     \property vsmm::PathSettings::gameConfig
-    The \c VintagestoryData folder. Empty by default.
+    The \c VintagestoryData folder. It is empty by default.
 */
 
 /*!
     \property vsmm::PathSettings::gameExe
-    The Vintage Story executable. Empty by default.
+    The Vintage Story executable. It is empty by default.
 */
 
 /*!
@@ -379,8 +386,8 @@
 
 /*!
     \fn void vsmm::PathSettings::save(QSettings &settings) const
-    Writes every member to the \l KEY_NAME group of \a settings, keyed by
-    the \c _KEY constants.
+    Writes every member to the \l KEY_NAME group of \a settings. The keys
+    are the \c _KEY constants.
 
     \sa load()
 */
@@ -393,8 +400,9 @@
     AppearanceSettings is a value type for the \c Appearance group of the
     settings. It stores the color theme and the index of the accent color.
     \l load() and \l save() read and write the group through the
-    \c QSettings of \l vsmm::Config. The theme is stored as its lowercase
-    name, see \l vsmm::themeToString() and \l vsmm::themeFromString().
+    \c QSettings of \l vsmm::Config. The settings store the theme as its
+    lowercase name. \l vsmm::themeToString() and \l vsmm::themeFromString()
+    convert the theme to and from this name.
 
     QML sees this type as \c appearanceSettings, the type of
     \l {vsmm::IConfig::appearance}{Config.appearance}.
@@ -427,14 +435,14 @@
 
 /*!
     \property vsmm::AppearanceSettings::theme
-    The color theme. Defaults to \c Dark.
+    The color theme. The default is \c Dark.
 
     \sa vsmm::appearance::Theme
 */
 
 /*!
     \property vsmm::AppearanceSettings::accentIndex
-    Index of the accent color. Defaults to \c 0.
+    Index of the accent color. The default is \c 0.
 */
 
 /*!
@@ -445,18 +453,19 @@
 
 /*!
     \fn vsmm::AppearanceSettings vsmm::AppearanceSettings::load(QSettings &settings)
-    Returns the settings read from the \l KEY_NAME group of \a settings. The
-    theme is parsed with \l vsmm::themeFromString(), so a missing or unknown
-    theme name gives \c Dark. A missing accent index gives \c 0.
+    Returns the settings read from the \l KEY_NAME group of \a settings. This
+    function parses the theme with \l vsmm::themeFromString(). As a result, a
+    missing or unknown theme name gives \c Dark. A missing accent index gives
+    \c 0.
 
     \sa save()
 */
 
 /*!
     \fn void vsmm::AppearanceSettings::save(QSettings &settings) const
-    Writes every member to the \l KEY_NAME group of \a settings, keyed by
-    the \c _KEY constants. The theme is stored as the string from
-    \l vsmm::themeToString().
+    Writes every member to the \l KEY_NAME group of \a settings. The keys
+    are the \c _KEY constants. This function stores the theme as the string
+    from \l vsmm::themeToString().
 
     \sa load()
 */
@@ -492,8 +501,8 @@
 /*!
     \fn vsmm::appearance::Theme vsmm::themeFromString(const QString &name)
     \relates vsmm::AppearanceSettings
-    Returns the theme whose enumerator name matches \a name, ignoring case.
-    Returns \c Dark when no name matches.
+    Returns the theme whose enumerator name matches \a name. The match is
+    case-insensitive. If no name matches, the function returns \c Dark.
 
     \sa themeToString()
 */

@@ -1,16 +1,16 @@
 /*!
     \page index.html
     \title VSMM Developer Reference
-    \brief Reference for the C++ backend of the Vintage Story Mod Manager and the API it exposes to QML.
+    \brief Reference for the C++ backend of the Vintage Story Mod Manager and the API that it gives to QML.
 
-    The backend is split into small libraries. Each library that QML uses is
+    The backend consists of small libraries. Each library that QML uses is
     also its own QML module and registers one singleton.
 
     \section1 Using the backend from QML
 
-    The app module \c vsmm lists every backend module in its \c IMPORTS, so a
-    QML file in the app needs only one import. Every singleton below is then
-    reachable by name:
+    The app module \c vsmm lists every backend module in its \c IMPORTS. As a
+    result, a QML file in the app needs only one import. This file can then
+    reach every singleton below by name:
 
     \qml
     import vsmm
@@ -18,19 +18,19 @@
     Label { text: ModStore.installedModsCount }
     \endqml
 
-    The engine creates the singletons when the main QML file loads.
-    \l vsmm::App then connects them to each other and calls \c validate() on
-    Config, before the event loop starts.
+    The engine creates the singletons when the main QML file loads. Before
+    the event loop starts, \l vsmm::App connects the singletons to each other.
+    Then it calls \c validate() on Config.
 
     \table
     \header \li Singleton \li QML module \li Use it for
-    \row \li \l [QML] {Config} \li Config \li Reading and writing user settings.
+    \row \li \l [QML] {Config} \li Config \li User settings (read and write).
     \row \li \l [QML] {ModStore} \li ModStore \li Mod counts, selection, updates and removal.
     \row \li \l [QML] {ModSortFilterModel} \li ModSortFilterModel \li Sorted and filtered model of the installed mods.
-    \row \li \l [QML] {ModListModel} \li ModListModel \li Source model, defines the roles of each mod row.
+    \row \li \l [QML] {ModListModel} \li ModListModel \li Source model. It defines the roles of each mod row.
     \row \li \l [QML] {ModUpdateModel} \li ModUpdateModel \li Progress of the current update batch.
-    \row \li \l [QML] {GameMngr} \li GameMngr \li Launching the game, game version, disabled mods.
-    \row \li \l [QML] {ModLoader} \li ModLoader \li Reading and installing a mod zip from a file.
+    \row \li \l [QML] {GameMngr} \li GameMngr \li Game launch, game version, disabled mods.
+    \row \li \l [QML] {ModLoader} \li ModLoader \li A mod zip from a file (read and install).
     \endtable
 
     \section1 Mod icons
@@ -42,10 +42,10 @@
     image://modicon/<modId>@<version>?file=<percent-encoded zip path>&url=<percent-encoded logo url>
     \endcode
 
-    Bind to the \c modThumbnail role of \l [QML] {ModListModel}
-    instead of building the URL. The model encodes the nested values. The
-    provider uses the \c modicon.png inside the mod zip, and the logo from
-    the mod database when the zip has none:
+    Bind to the \c modThumbnail role of \l [QML] {ModListModel}. Do not build
+    the URL yourself. The model encodes the nested values. The provider uses
+    the \c modicon.png file inside the mod zip. When the zip has no icon, the
+    provider uses the logo from the mod database:
 
     \qml
     Image {
@@ -58,9 +58,9 @@
 
     \c App sets three \c bool context properties on the root context:
     \c IS_LINUX, \c IS_WINDOWS and \c IS_MACOS. They are compile time
-    constants for the platform VSMM was built for. Context properties are
-    untyped and unknown to qmlls, so using one gives an unqualified access
-    warning.
+    constants. They show the platform of the VSMM build. Context properties
+    have no type, and qmlls does not know them. As a result, each use of one
+    gives an unqualified access warning.
 
     \section1 All types
 
@@ -73,7 +73,7 @@
 /*!
     \page vsmm-qml-types.html
     \title VSMM QML Types
-    \brief Every QML type the backend registers.
+    \brief Every QML type that the backend registers.
 
     \section1 Singletons
 
