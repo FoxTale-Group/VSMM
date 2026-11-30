@@ -285,37 +285,38 @@ void ModLoader::load_(QFileInfo fileInfo, IModStore::ModLoadType modLoadType, QS
     mThreadPoolExtractZips.start([this, fileInfo, modLoadType, updatedModId = std::move(updatedModId)] mutable {
         auto localInfo = getLocalInfoFromZip(fileInfo);
 
-        if (localInfo) {
-            QMetaObject::invokeMethod(
-                this,
-                [this, modInfo_ = std::move(localInfo).value(), modLoadType, updatedModId] mutable {
-                    // Copy id for info retrieval
-                    QString modId = modInfo_.mId;
-
-                    if (modLoadType == IModStore::ModLoadType::Update && modId != updatedModId) {
-                        mStore->onModUpdateFailed(
-                            updatedModId, u"Different updated mod got: %1 expected: %2"_s.arg(modId, updatedModId));
-                        decrementModsLoadingInProgress();
-                        return;
-                    }
-
-                    // Auto disable new version if old one is disabled
-                    if (mGameMngr->getDisabledMods().contains(modId)) {
-                        mGameMngr->addDisabledMod(modId, QString::fromStdString(modInfo_.mVersion.to_string()));
-                    }
-
-                    mStore->add(std::move(modInfo_), modLoadType);
-                    fetchOnlineInfo(modId);
-                },
-                Qt::QueuedConnection);
+        if (!localInfo) {
+            qCWarning(cModLoader, "%s", qUtf8Printable(std::move(localInfo).error()));
+            if (modLoadType == IModStore::ModLoadType::Update) {
+                reportUpdateFailed(std::move(updatedModId), u"Downloaded update is not a valid mod"_s);
+                return;
+            }
+            decrementModsLoadingInProgress();
             return;
         }
-        qCWarning(cModLoader, "%s", qUtf8Printable(std::move(localInfo).error()));
-        if (modLoadType == IModStore::ModLoadType::Update) {
-            reportUpdateFailed(std::move(updatedModId), u"Downloaded update is not a valid mod"_s);
-            return;
-        }
-        QMetaObject::invokeMethod(this, [this] { decrementModsLoadingInProgress(); }, Qt::QueuedConnection);
+
+        QMetaObject::invokeMethod(
+            this,
+            [this, modInfo_ = std::move(localInfo).value(), modLoadType, updatedModId] mutable {
+                // Copy id for info retrieval
+                QString modId = modInfo_.mId;
+
+                if (modLoadType == IModStore::ModLoadType::Update && modId != updatedModId) {
+                    mStore->onModUpdateFailed(updatedModId,
+                                              u"Different updated mod got: %1 expected: %2"_s.arg(modId, updatedModId));
+                    decrementModsLoadingInProgress();
+                    return;
+                }
+
+                // Auto disable new version if old one is disabled
+                if (mGameMngr->getDisabledMods().contains(modId)) {
+                    mGameMngr->addDisabledMod(modId, QString::fromStdString(modInfo_.mVersion.to_string()));
+                }
+
+                mStore->add(std::move(modInfo_), modLoadType);
+                fetchOnlineInfo(modId);
+            },
+            Qt::QueuedConnection);
     });
 }
 
