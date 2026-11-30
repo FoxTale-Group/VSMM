@@ -70,20 +70,6 @@ void App::initQmlEngine() {
     mQmlEngine.addImageProvider("modicon", mModImageProvider);
     mQmlEngine.loadFromModule("VSMM.App", "Main");
 
-#if defined(Q_OS_LINUX)
-    mQmlEngine.rootContext()->setContextProperty("IS_LINUX", true);
-    mQmlEngine.rootContext()->setContextProperty("IS_WINDOWS", false);
-    mQmlEngine.rootContext()->setContextProperty("IS_MACOS", false);
-#elif defined(Q_OS_WINDOWS)
-    mQmlEngine.rootContext()->setContextProperty("IS_LINUX", false);
-    mQmlEngine.rootContext()->setContextProperty("IS_WINDOWS", true);
-    mQmlEngine.rootContext()->setContextProperty("IS_MACOS", false);
-#elif defined(Q_OS_MACOS)
-    mQmlEngine.rootContext()->setContextProperty("IS_LINUX", false);
-    mQmlEngine.rootContext()->setContextProperty("IS_WINDOWS", false);
-    mQmlEngine.rootContext()->setContextProperty("IS_MACOS", true);
-#endif
-
     auto config = mQmlEngine.singletonInstance<Config *>("VSMM.Config", "Config");
     auto gameMngr = mQmlEngine.singletonInstance<GameMngr *>("VSMM.GameMngr", "GameMngr");
     auto modLoader = mQmlEngine.singletonInstance<ModLoader *>("VSMM.ModLoader", "ModLoader");

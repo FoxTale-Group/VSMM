@@ -201,7 +201,8 @@ class GameMngrUnitTest : public QObject {
         QTest::newRow("file-missing") << QByteArray{} << false << QByteArrayList{"Client settings file does not exist"}
                                       << QByteArray{};
         QTest::newRow("not-json") << QByteArray{"not json at all"} << true
-                                  << QByteArrayList{"Client settings file is not a valid JSON object"} << QByteArray{};
+                                  << QByteArrayList{"Failed to parse client settings file: illegal value at 2"}
+                                  << QByteArray{};
         QTest::newRow("json-array") << QByteArray{"[1, 2, 3]"} << true
                                     << QByteArrayList{"Client settings file is not a valid JSON object"}
                                     << QByteArray{};
@@ -561,7 +562,7 @@ class GameMngrUnitTest : public QObject {
         vsmm::GameMngr gameMngr;
         ignoreEmptyGameExe();
         gameMngr.setConfig(&config);
-        QTest::ignoreMessage(QtCriticalMsg, "Client settings file is not a valid JSON object");
+        QTest::ignoreMessage(QtCriticalMsg, "Failed to parse client settings file: illegal value at 2");
         config.validate();
 
         QTest::ignoreMessage(QtCriticalMsg, "Client settings are empty");
@@ -666,7 +667,7 @@ class GameMngrUnitTest : public QObject {
         QSignalSpy scanSpy{&game.gameMngr, &vsmm::GameMngr::modsDirsChanged};
         const auto watching = collectWatcherEvents();
 
-        QTest::ignoreMessage(QtCriticalMsg, "Client settings file is not a valid JSON object");
+        QTest::ignoreMessage(QtCriticalMsg, "Failed to parse client settings file: unterminated object at 20");
         QVERIFY(writeClientSettings(game.dir(), QByteArray{"{\"stringSettings\": {"}));
         QTRY_VERIFY(gChangedPaths.contains(game.settingsPath()));
 
