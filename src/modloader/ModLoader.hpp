@@ -28,6 +28,7 @@
 
 #include <QDir>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QThreadPool>
 #include <QTimer>
 #include <qqmlintegration.h>
@@ -90,8 +91,6 @@ class MODLOADER_EXPORT ModLoader : public QObject {
     void cachedOrRequestedInfo(const QString &modId);
     void fetchModList();
     void onModListStored();
-    void onModUpdateRetrieved(QByteArray data, ModRelease latestVersion, QString modId);
-    void reportUpdateFailed(QString modId, QString reason);
     void incrementModsLoadingInProgress(qint64 count = 1);
     void decrementModsLoadingInProgress(bool notify = true);
 
@@ -111,6 +110,6 @@ class MODLOADER_EXPORT ModLoader : public QObject {
     QTimer mModListRefresher;
     QAtomicInteger<quint32> mModsLoadingInProgress{0};
     QThreadPool mThreadPoolExtractZips{this};
-    QThreadPool mThreadPoolProcessUpdate{this};
+    QTemporaryDir mTempDownloadDir;
 };
 } // namespace vsmm

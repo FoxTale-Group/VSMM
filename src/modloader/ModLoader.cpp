@@ -23,7 +23,6 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLoggingCategory>
-#include <QStandardPaths>
 #include <QThread>
 #include <QThreadPool>
 
@@ -44,7 +43,6 @@ QUrl GetModListUrlApi(const QUrl &apiUrl) { return u"%1mods"_s.arg(apiUrl.toStri
 namespace vsmm {
 ModLoader::ModLoader(QObject *parent) : QObject{parent} {
     mThreadPoolExtractZips.setMaxThreadCount(std::min(4, QThread::idealThreadCount()));
-    mThreadPoolProcessUpdate.setMaxThreadCount(std::min(4, QThread::idealThreadCount()));
 
     connect(&mModListRefresher, &QTimer::timeout, this, &ModLoader::fetchModList);
 }
@@ -210,10 +208,15 @@ void ModLoader::onModUpdateRequested(QStringList modIds) {
         const QUrl url = latestVersion.mMainFile;
         qCDebug(cModLoader, "Downloading %s %s from %s", qUtf8Printable(id),
                 latestVersion.mModVersion.to_string().c_str(), qUtf8Printable(url.toString()));
-        mHttpClient->sendGet(
-            url, this, DOWNLOAD_CONTENT_TYPE,
-            [this, id = id, latestVersion = std::move(latestVersion)](QByteArray data) mutable {
-                onModUpdateRetrieved(std::move(data), std::move(latestVersion), std::move(id));
+        const QString filePath = mTempDownloadDir.filePath(latestVersion.mFileName);
+        mHttpClient->downloadFile(
+            url, this, DOWNLOAD_CONTENT_TYPE, filePath,
+            [this, id = id, filePath](QByteArray &&data [[maybe_unused]]) mutable {
+                QFileInfo fileInfo{filePath};
+                qCDebug(cModLoader, "Saved update for %s to %s (%lld bytes)", qUtf8Printable(id),
+                        qUtf8Printable(filePath), static_cast<long long>(fileInfo.size()));
+
+                load_(std::move(fileInfo), IModStore::ModLoadType::Update, std::move(id));
             },
             [this, id = id](QString error) mutable {
                 qCWarning(cModLoader, "Failed to retrieve update for %s: %s", qUtf8Printable(id),
@@ -231,45 +234,6 @@ void ModLoader::onModUpdateRequested(QStringList modIds) {
     }
 }
 
-void ModLoader::onModUpdateRetrieved(QByteArray data, ModRelease latestVersion, QString modId) {
-    mThreadPoolProcessUpdate.start([this, latestVersion = std::move(latestVersion), data = std::move(data),
-                                    modId = std::move(modId)] mutable {
-        QFile modUpdateFile{QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QDir::separator() +
-                            latestVersion.mFileName};
-        if (!modUpdateFile.open(QIODeviceBase::WriteOnly | QIODeviceBase::Truncate)) {
-            qCWarning(cModLoader, "Failed to create file for mod update %s", qUtf8Printable(latestVersion.mFileName));
-            reportUpdateFailed(std::move(modId), u"Failed to create the update file"_s);
-            return;
-        }
-        if (modUpdateFile.write(data) != data.size()) {
-            qCWarning(cModLoader, "Failed to write mod update data to %s", qUtf8Printable(modUpdateFile.fileName()));
-            reportUpdateFailed(std::move(modId), u"Failed to write the update file"_s);
-            return;
-        }
-        modUpdateFile.close();
-        qCDebug(cModLoader, "Saved update for %s to %s (%lld bytes)", qUtf8Printable(modId),
-                qUtf8Printable(modUpdateFile.fileName()), static_cast<long long>(data.size()));
-        QFileInfo fileInfo{modUpdateFile.fileName()};
-        QMetaObject::invokeMethod(
-            this,
-            [this, fileInfo, modId = std::move(modId)] mutable {
-                load_(std::move(fileInfo), IModStore::ModLoadType::Update, std::move(modId));
-            },
-            Qt::QueuedConnection);
-    });
-}
-
-void ModLoader::reportUpdateFailed(QString modId, QString reason) {
-    // report about failure is before the decrement, so the failure reaches the store before allModsReloaded is emitted
-    QMetaObject::invokeMethod(
-        this,
-        [this, modId = std::move(modId), reason = std::move(reason)] mutable {
-            mStore->onModUpdateFailed(std::move(modId), std::move(reason));
-            decrementModsLoadingInProgress();
-        },
-        Qt::QueuedConnection);
-}
-
 void ModLoader::incrementModsLoadingInProgress(qint64 count) { mModsLoadingInProgress.fetchAndAddRelaxed(count); }
 
 void ModLoader::decrementModsLoadingInProgress(bool notify) {
@@ -283,13 +247,18 @@ void ModLoader::onModsReloading() { initModsList(); }
 
 void ModLoader::load_(QFileInfo fileInfo, IModStore::ModLoadType modLoadType, QString updatedModId) {
     mThreadPoolExtractZips.start([this, fileInfo, modLoadType, updatedModId = std::move(updatedModId)] mutable {
-        auto localInfo = getLocalInfoFromZip(fileInfo);
+        auto localInfo = getLocalInfoFromZip(std::move(fileInfo));
 
-        if (!localInfo) {
-            qCWarning(cModLoader, "%s", qUtf8Printable(std::move(localInfo).error()));
+        if (!localInfo || (modLoadType == IModStore::ModLoadType::Update && localInfo->mId != updatedModId)) {
+            auto errorMsg{u"Downloaded update is not a valid mod"_s};
+            if (!localInfo) {
+                qCWarning(cModLoader, "%s", qUtf8Printable(std::move(localInfo).error()));
+            } else {
+                errorMsg = u"Different updated mod got: %1 expected: %2"_s.arg(localInfo->mId, updatedModId);
+            }
+
             if (modLoadType == IModStore::ModLoadType::Update) {
-                reportUpdateFailed(std::move(updatedModId), u"Downloaded update is not a valid mod"_s);
-                return;
+                mStore->onModUpdateFailed(std::move(updatedModId), std::move(errorMsg));
             }
             decrementModsLoadingInProgress();
             return;
@@ -297,16 +266,9 @@ void ModLoader::load_(QFileInfo fileInfo, IModStore::ModLoadType modLoadType, QS
 
         QMetaObject::invokeMethod(
             this,
-            [this, modInfo_ = std::move(localInfo).value(), modLoadType, updatedModId] mutable {
+            [this, modInfo_ = std::move(localInfo).value(), modLoadType] mutable {
                 // Copy id for info retrieval
                 QString modId = modInfo_.mId;
-
-                if (modLoadType == IModStore::ModLoadType::Update && modId != updatedModId) {
-                    mStore->onModUpdateFailed(updatedModId,
-                                              u"Different updated mod got: %1 expected: %2"_s.arg(modId, updatedModId));
-                    decrementModsLoadingInProgress();
-                    return;
-                }
 
                 // Auto disable new version if old one is disabled
                 if (mGameMngr->getDisabledMods().contains(modId)) {
@@ -344,7 +306,7 @@ void ModLoader::cachedOrRequestedInfo(const QString &modId) {
     }
     mHttpClient->sendGet(
         GetModUrlApi(mApiUrl, modId), this, ONLINE_CONTENT_TYPE,
-        [this, modId](QByteArray data) mutable {
+        [this, modId](QByteArray &&data) mutable {
             if (auto onlineInfo = createOnlineModEntry(data, modId); onlineInfo) {
                 mInfoCache->setModInfo(modId, *onlineInfo);
                 mStore->updateOnline(modId, std::move(*onlineInfo));
@@ -369,7 +331,7 @@ void ModLoader::fetchModList() {
     qCDebug(cModLoader, "Downloading the mod list");
     mHttpClient->sendGet(
         GetModListUrlApi(mApiUrl), this, ONLINE_CONTENT_TYPE,
-        [this](QByteArray data) { mInfoCache->storeModList(std::move(data)); },
+        [this](QByteArray &&data) { mInfoCache->storeModList(std::move(data)); },
         [this](QString error) {
             qCWarning(cModLoader, "Error retrieving the mod list: %s", qUtf8Printable(std::move(error)));
             onModListStored();
