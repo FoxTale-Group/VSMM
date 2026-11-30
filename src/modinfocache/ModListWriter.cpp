@@ -35,7 +35,8 @@ std::optional<QList<ModListEntry>> parseModList(const QByteArray &modList) {
     QJsonParseError parseError{.error = QJsonParseError::NoError};
     const QJsonObject root = QJsonDocument::fromJson(modList, &parseError).object();
     if (parseError.error != QJsonParseError::NoError) {
-        qCWarning(cModInfoCache, "Cannot parse the mod list: %s", qUtf8Printable(parseError.errorString()));
+        qCWarning(cModInfoCache, "Cannot parse the mod list: %s at %d", qUtf8Printable(parseError.errorString()),
+                  parseError.offset);
         return std::nullopt;
     }
     if (root["statuscode"_L1].toStringView() != "200"_L1 || !root["mods"_L1].isArray()) {

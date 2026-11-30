@@ -81,9 +81,11 @@ void ModImageProvider::setHttpClient(IHttpClient *httpClient) {
         qCWarning(cImageProvider, "Http client already set");
         return;
     }
+    // GCOVR_EXCL_START
     if (!httpClient) {
         qCFatal(cImageProvider, "Http client is null");
     }
+    // GCOVR_EXCL_STOP
 
     mHttpClient = httpClient;
 }
@@ -113,9 +115,11 @@ void ModImageProvider::onModRemoved(QStringView modId) {
 }
 
 void ModImageProvider::download(QString id, QUrl url) {
+    // GCOVR_EXCL_START
     if (!mHttpClient) {
         qCFatal(cImageProvider, "Http client is not set, cannot fetch icons");
     }
+    // GCOVR_EXCL_STOP
 
     const QString modId = id.section(u'?', 0, 0);
     mHttpClient->sendGet(
