@@ -233,7 +233,14 @@ QJsonObject GameMngr::readClientCfg(const QString &clientSettingsPath) const {
         return {};
     }
 
-    QJsonDocument clientSettingsDoc = QJsonDocument::fromJson(clientSettingsFile.readAll());
+    QJsonParseError parseError{.error = QJsonParseError::NoError};
+    const QJsonDocument clientSettingsDoc = QJsonDocument::fromJson(clientSettingsFile.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError) {
+        qCCritical(cGameMngr, "Failed to parse client settings file: %s at %d",
+                   qUtf8Printable(parseError.errorString()), parseError.offset);
+        return {};
+    }
+
     if (!clientSettingsDoc.isObject()) {
         qCCritical(cGameMngr, "Client settings file is not a valid JSON object");
         return {};
