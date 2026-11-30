@@ -38,14 +38,18 @@ QQuickImageResponse *ModImageProvider::requestImageResponse(const QString &id, c
 
     QMutexLocker locker(&mMutex);
     if (mNoIcon.contains(id)) {
+        locker.unlock();
         qCDebug(cImageProvider, "Returning no icon for %s", qUtf8Printable(modId));
         response->resolve({}, QStringLiteral("No icon for mod %1").arg(modId));
         return response;
     }
     // check if the mod has an icon in the cache
     if (const QImage *image = mCache.object(id); image) {
+        QImage imageCopy(*image);
+        locker.unlock();
+
         qCDebug(cImageProvider, "Returning cached image for %s", qUtf8Printable(modId));
-        response->resolve(*image);
+        response->resolve(std::move(imageCopy));
         return response;
     }
 
@@ -183,7 +187,6 @@ void ModImageProvider::getModIcon(QString id, QString filePath, QUrl logoUrl) {
     locker.unlock();
 
     if (noLocalModIcon) {
-        addNoLocalIcon();
         return downloadOnline();
     }
 
