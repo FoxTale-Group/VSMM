@@ -424,17 +424,16 @@ std::expected<ModLocalInfo, QString> ModLoader::parseLocalJson(const QByteArray 
     QJsonParseError errorCode{.error = QJsonParseError::NoError};
     QJsonObject json = QJsonDocument::fromJson(jsonByteArray, &errorCode).object();
     if (errorCode.error != QJsonParseError::NoError) {
-        return std::unexpected{
-            u"Failed to parse modinfo.json from zip file: %1 Reason: %2"_s.arg(info.mFileInfo.absoluteFilePath())
-                .arg(errorCode.errorString())};
+        return std::unexpected{u"Failed to parse modinfo.json from zip file %1: %2 at %3"_s.arg(
+            info.mFileInfo.absoluteFilePath(), errorCode.errorString(), QString::number(errorCode.offset))};
     }
     for (const auto &[key, value] : json.asKeyValueRange()) {
         auto lowercaseKey = key.toString().toLower();
 
         if (lowercaseKey == LOCAL_JSON_VERSION_KEY) {
             if (const auto result = semver::parse(value.toString().toStdString(), info.mVersion); !result) {
-                return std::unexpected{
-                    u"Failed to parse modinfo.json from zip file: %1"_s.arg(info.mFileInfo.absoluteFilePath())};
+                return std::unexpected{u"Failed to parse modinfo.json from zip file %1: invalid version \"%2\""_s.arg(
+                    info.mFileInfo.absoluteFilePath(), value.toVariant().toString())};
             }
         } else if (lowercaseKey == LOCAL_JSON_MODID_KEY && value.isString()) {
             info.mId = value.toString();
@@ -467,8 +466,8 @@ std::expected<ModLocalInfo, QString> ModLoader::parseLocalJson(const QByteArray 
     }
 
     if (info.mId.isEmpty() || info.mName.isEmpty()) {
-        return std::unexpected{
-            u"Failed to parse modinfo.json from zip file: %1"_s.arg(info.mFileInfo.absoluteFilePath())};
+        return std::unexpected{u"Failed to parse modinfo.json from zip file %1: missing or invalid modid or name"_s.arg(
+            info.mFileInfo.absoluteFilePath())};
     }
 
     return info;
@@ -478,8 +477,8 @@ std::optional<ModOnlineInfo> ModLoader::createOnlineModEntry(const QByteArray &j
     QJsonParseError parseError{.error = QJsonParseError::NoError};
     auto responseJsonObj = QJsonDocument::fromJson(jsonByteArray, &parseError);
     if (parseError.error != QJsonParseError::NoError) {
-        qCWarning(cModLoader, "Failed to parse online info for %s: %s", qUtf8Printable(modId.toString()),
-                  qUtf8Printable(parseError.errorString()));
+        qCWarning(cModLoader, "Failed to parse online info for %s: %s at %d", qUtf8Printable(modId.toString()),
+                  qUtf8Printable(parseError.errorString()), parseError.offset);
         return {};
     }
 

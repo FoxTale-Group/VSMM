@@ -438,32 +438,30 @@ class ModLoaderUnitTest : public QObject {
 
     static void invalidModInfoIsReported_data() {
         QTest::addColumn<QByteArray>("json");
-        QTest::addColumn<bool>("withReason");
+        QTest::addColumn<QString>("reason");
 
-        QTest::newRow("invalid-json") << "{\"modid\": "_ba << true;
-        QTest::newRow("array-root") << "[]"_ba << false;
-        QTest::newRow("bad-version") << toJson(modInfoWith(u"version"_s, u"one.two"_s)) << false;
-        QTest::newRow("non-string-version") << toJson(modInfoWith(u"version"_s, 1)) << false;
-        QTest::newRow("missing-modid") << toJson(modInfoWithout(u"modid"_s)) << false;
-        QTest::newRow("non-string-modid") << toJson(modInfoWith(u"modid"_s, 1)) << false;
-        QTest::newRow("missing-name") << toJson(modInfoWithout(u"name"_s)) << false;
-        QTest::newRow("non-string-name") << toJson(modInfoWith(u"name"_s, 1)) << false;
+        const QString missingKey = u"missing or invalid modid or name"_s;
+        QTest::newRow("invalid-json") << "{\"modid\": "_ba << u".+ at \\d+"_s;
+        QTest::newRow("array-root") << "[]"_ba << missingKey;
+        QTest::newRow("bad-version") << toJson(modInfoWith(u"version"_s, u"one.two"_s))
+                                     << u"invalid version \"one\\.two\""_s;
+        QTest::newRow("non-string-version") << toJson(modInfoWith(u"version"_s, 1)) << u"invalid version \"1\""_s;
+        QTest::newRow("missing-modid") << toJson(modInfoWithout(u"modid"_s)) << missingKey;
+        QTest::newRow("non-string-modid") << toJson(modInfoWith(u"modid"_s, 1)) << missingKey;
+        QTest::newRow("missing-name") << toJson(modInfoWithout(u"name"_s)) << missingKey;
+        QTest::newRow("non-string-name") << toJson(modInfoWith(u"name"_s, 1)) << missingKey;
     }
 
     void invalidModInfoIsReported() {
         QFETCH(QByteArray, json);
-        QFETCH(bool, withReason);
+        QFETCH(QString, reason);
 
         const QString zip = writeMod(u"carryon.zip"_s, json);
         QVERIFY(!zip.isEmpty());
 
-        const QString message = u"Failed to parse modinfo.json from zip file: %1"_s.arg(zip);
-        if (withReason) {
-            QTest::ignoreMessage(QtWarningMsg,
-                                 QRegularExpression{u"^%1 Reason: .+$"_s.arg(QRegularExpression::escape(message))});
-        } else {
-            QTest::ignoreMessage(QtWarningMsg, qPrintable(message));
-        }
+        const QString message = u"Failed to parse modinfo.json from zip file %1"_s.arg(zip);
+        QTest::ignoreMessage(QtWarningMsg,
+                             QRegularExpression{u"^%1: %2$"_s.arg(QRegularExpression::escape(message), reason)});
         mLoader->load(QFileInfo{zip});
 
         QTRY_COMPARE(mFinished->count(), 1);
@@ -603,8 +601,7 @@ class ModLoaderUnitTest : public QObject {
     void readLocalInfoReturnsTheErrorOfAnUnreadableZip() {
         QVERIFY(writeStubZip(QDir{mDir->path()}, u"carryon.zip"_s).exists());
         const QString zip = modsPath(u"carryon.zip"_s);
-        const QRegularExpression pattern{
-            u"^Failed to open archive %1: .+$"_s.arg(QRegularExpression::escape(zip))};
+        const QRegularExpression pattern{u"^Failed to open archive %1: .+$"_s.arg(QRegularExpression::escape(zip))};
 
         QTest::ignoreMessage(QtWarningMsg, pattern);
         const auto info = vsmm::ModLoader::readLocalInfo(QUrl::fromLocalFile(zip));
@@ -616,7 +613,8 @@ class ModLoaderUnitTest : public QObject {
     void readLocalInfoReturnsTheErrorOfAnInvalidModInfo() {
         const QString zip = writeMod(u"carryon.zip"_s, toJson(modInfoWithout(u"modid"_s)));
         QVERIFY(!zip.isEmpty());
-        const QString message = u"Failed to parse modinfo.json from zip file: %1"_s.arg(zip);
+        const QString message =
+            u"Failed to parse modinfo.json from zip file %1: missing or invalid modid or name"_s.arg(zip);
 
         QTest::ignoreMessage(QtWarningMsg, qPrintable(message));
         const auto info = vsmm::ModLoader::readLocalInfo(QUrl::fromLocalFile(zip));

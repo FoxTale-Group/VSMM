@@ -61,10 +61,12 @@ void GameMngr::setConfig(IConfig *config) {
         qCWarning(cGameMngr, "Config already set");
         return;
     }
+    // GCOVR_EXCL_START
     if (!config) {
         qCFatal(cGameMngr, "Config is null");
         return;
     }
+    // GCOVR_EXCL_STOP
 
     mConfig = config;
     connect(mConfig, &IConfig::gameConfigPathChanged, this, [this] { parseClientCfg(true); });
@@ -94,9 +96,11 @@ bool GameMngr::setupProcess(QProcess &process, const QStringList &arguments) con
 }
 
 void GameMngr::launchGame() const {
+    // GCOVR_EXCL_START
     if (!mConfig) {
         qCFatal(cGameMngr, "Config not set");
     }
+    // GCOVR_EXCL_STOP
 
     QProcess gameProcess;
     if (!setupProcess(gameProcess, {})) {
@@ -178,9 +182,11 @@ const QSet<QString> &GameMngr::getDisabledMods() const { return mDisabledMods; }
 QStringList GameMngr::getDisabledModsQML() const { return mDisabledMods.values(); }
 
 void GameMngr::parseClientCfg(bool forceNotify) {
+    // GCOVR_EXCL_START
     if (!mConfig) {
         qCFatal(cGameMngr, "Config not set");
     }
+    // GCOVR_EXCL_STOP
 
     const QString clientSettingsPath =
         QDir::cleanPath(QDir{mConfig->paths().gameConfig}.filePath(CLIENT_SETTINGS_FILENAME));
@@ -233,7 +239,14 @@ QJsonObject GameMngr::readClientCfg(const QString &clientSettingsPath) const {
         return {};
     }
 
-    QJsonDocument clientSettingsDoc = QJsonDocument::fromJson(clientSettingsFile.readAll());
+    QJsonParseError parseError{.error = QJsonParseError::NoError};
+    const QJsonDocument clientSettingsDoc = QJsonDocument::fromJson(clientSettingsFile.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError) {
+        qCCritical(cGameMngr, "Failed to parse client settings file: %s at %d",
+                   qUtf8Printable(parseError.errorString()), parseError.offset);
+        return {};
+    }
+
     if (!clientSettingsDoc.isObject()) {
         qCCritical(cGameMngr, "Client settings file is not a valid JSON object");
         return {};
@@ -312,9 +325,11 @@ void GameMngr::finishVersionRead(std::optional<semver::version<>> version) {
 }
 
 bool GameMngr::beginVersionRead() {
+    // GCOVR_EXCL_START
     if (!mConfig) {
         qCFatal(cGameMngr, "Config not set");
     }
+    // GCOVR_EXCL_STOP
 
     // version checking already running
     if (mVersionProcess.state() != QProcess::NotRunning) {
