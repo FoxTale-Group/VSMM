@@ -23,8 +23,13 @@ jobs:
           target: 'desktop'
           arch: 'win64_msvc2022_64'
 
-      - name: Install NSIS
-        run: choco install nsis
+      - name: Install Inno Setup
+        run: |
+          choco install innosetup --no-progress
+          # CPack only checks PATH and the Inno Setup 5 and 6 folders
+          $iscc = Get-ChildItem "$env:ProgramFiles\Inno Setup*\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found after installing Inno Setup" }
+          $iscc.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
       - name: Fetch Repository
         uses: actions/checkout@v7
@@ -54,12 +59,12 @@ jobs:
         working-directory: ${{ github.workspace }}\${{ env.BUILD_DIR }}
         run: cpack -C Release
 
-      - name: Upload NSIS Crash Log
+      - name: Upload Inno Setup Log
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: NSIS-Crash-Log
-          path: ${{ env.BUILD_DIR }}\pkg\_CPack_Packages\win64\NSIS\NSISOutput.log
+          name: InnoSetup-Log
+          path: ${{ env.BUILD_DIR }}\pkg\_CPack_Packages\win64\INNOSETUP\ISCCOutput.log
           retention-days: 3
 
       - name: Upload packages
