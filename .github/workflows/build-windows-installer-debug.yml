@@ -24,8 +24,13 @@ jobs:
           cache: true
           cache-key-prefix: 'qt-v6.10.0'
 
-      - name: Install NSIS using Chocolatey
-        run: choco install nsis
+      - name: Install Inno Setup using Chocolatey
+        run: |
+          choco install innosetup --no-progress
+          # CPack only checks PATH and the Inno Setup 5 and 6 folders
+          $iscc = Get-ChildItem "$env:ProgramFiles\Inno Setup*\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found after installing Inno Setup" }
+          $iscc.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
       - name: Create vcpkg cache directory
         run: New-Item -ItemType Directory -Force -Path ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
@@ -67,12 +72,12 @@ jobs:
         working-directory: ${{ github.workspace }}\build-win
         run: cpack -C Debug
 
-      - name: Upload NSIS Crash Log if failed
+      - name: Upload Inno Setup Log if failed
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: NSIS-Crash-Log
-          path: build-win\pkg\_CPack_Packages\win64\NSIS\NSISOutput.log
+          name: InnoSetup-Log
+          path: build-win\pkg\_CPack_Packages\win64\INNOSETUP\ISCCOutput.log
           retention-days: 3
 
       - name: Upload Release Artifacts

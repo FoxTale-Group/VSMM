@@ -85,7 +85,7 @@ Any Linux distribution with:
 ## Windows
 
 Go to [releases page](https://github.com/FoxTale-Group/VSMM/releases/latest) and download the latest Windows release:
-- `vintagestory-mod-manager-{version}-win64-installer.exe` - Installer created with [NSIS](https://nsis.sourceforge.io/Main_Page) or
+- `vintagestory-mod-manager-{version}-win64-installer.exe` - Installer created with [Inno Setup](https://jrsoftware.org/isinfo.php) or
 - `vintagestory-mod-manager-{version}-win64-portable.zip` - prebuilt portable version that doesn't require installation
 
 > [!WARNING]

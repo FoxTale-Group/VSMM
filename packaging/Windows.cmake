@@ -7,37 +7,39 @@ macro(vsmm_package_windows target)
     # Bundle runtime DLLs from vcpkg (libzip and its dependencies)
     install(FILES "$<TARGET_RUNTIME_DLLS:${target}>" DESTINATION bin)
 
-    # NSIS for install wizard, ZIP for portable standalone package
-    set(CPACK_GENERATOR "NSIS;ZIP")
-    set(CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64")
+    # Inno Setup for the install wizard, ZIP for the portable package
+    set(CPACK_GENERATOR "INNOSETUP;ZIP")
 
     set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-win64-installer")
     set(CPACK_ARCHIVE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-win64-portable")
 
-    # Set image shown inside installer window
-    set(CPACK_PACKAGE_ICON "${CMAKE_SOURCE_DIR}/assets/logo/VSMM_Logo.bmp")
-
-    # Set the installer UI and paths
-    set(CPACK_NSIS_PACKAGE_NAME "Vintage Story Mod Manager")
-    set(CPACK_NSIS_DISPLAY_NAME "Vintage Story Mod Manager")
+    # Identifies the app across upgrades. Never change it.
+    # Same id as the AppStream metainfo.
+    set(CPACK_INNOSETUP_SETUP_AppId "io.github.foxtale_group.VSMM")
+    set(CPACK_INNOSETUP_SETUP_AppName "Vintage Story Mod Manager")
+    set(CPACK_INNOSETUP_SETUP_UninstallDisplayName "Vintage Story Mod Manager")
+    # Backslashes are doubled again because CPackConfig.cmake stores them unescaped
+    set(CPACK_INNOSETUP_SETUP_UninstallDisplayIcon "{app}\\\\bin\\\\${target}.exe")
     set(CPACK_PACKAGE_INSTALL_DIRECTORY "Vintage Story Mod Manager")
+    set(CPACK_INNOSETUP_PROGRAM_MENU_FOLDER "Vintage Story Mod Manager")
 
-    # Set the licence shown in the NSIS installer
+    # 64-bit only, in 64-bit mode on x64 and on Arm64 through emulation
+    set(CPACK_INNOSETUP_ARCHITECTURE "x64")
+    set(CPACK_INNOSETUP_SETUP_ArchitecturesAllowed "x64compatible")
+    set(CPACK_INNOSETUP_SETUP_ArchitecturesInstallIn64BitMode "x64compatible")
+
+    # Wizard look: icon, small header image and licence page.
+    # "dynamic" follows the Windows light or dark mode.
+    set(CPACK_INNOSETUP_USE_MODERN_WIZARD ON)
+    set(CPACK_INNOSETUP_SETUP_WizardStyle "modern dynamic")
+    set(CPACK_INNOSETUP_ICON_FILE "${CMAKE_SOURCE_DIR}/assets/logo/VSMM_Logo.ico")
+    set(CPACK_PACKAGE_ICON "${CMAKE_SOURCE_DIR}/assets/logo/VSMM_Logo.bmp")
     set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/packaging/license.txt")
 
-    # Set installer icon
-    set(CPACK_NSIS_MUI_ICON "${CMAKE_SOURCE_DIR}/assets/logo/VSMM_Logo.ico")
-
-    # Set up the Start Menu, desktop and Control Panel entries
+    # Start Menu entry, optional desktop shortcut and "Launch" checkbox on the last page
     set(CPACK_PACKAGE_EXECUTABLES "${target}" "Vintage Story Mod Manager")
     set(CPACK_CREATE_DESKTOP_LINKS "${target}")
-    set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\${target}.exe")
-    # Create shortcut on user desktop
-    set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS
-            "CreateShortCut \\\"$DESKTOP\\\\Vintage Story Mod Manager.lnk\\\" \\\"$INSTDIR\\\\bin\\\\${target}.exe\\\"")
-    # Delete desktop shortcut when user uninstalls program
-    set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS
-            "Delete \\\"$DESKTOP\\\\Vintage Story Mod Manager.lnk\\\"")
+    set(CPACK_INNOSETUP_RUN_EXECUTABLES "${target}")
 
     # Deployment script
     qt_generate_deploy_qml_app_script(
