@@ -92,7 +92,7 @@ class MODLOADER_EXPORT ModLoader : public QObject {
     void fetchModList();
     void onModListStored();
     void incrementModsLoadingInProgress(qint64 count = 1);
-    void decrementModsLoadingInProgress(bool notify = true);
+    void decrementModsLoadingInProgress();
 
     [[nodiscard]] static std::expected<ModLocalInfo, QString> getLocalInfoFromZip(QFileInfo fileInfo);
     [[nodiscard]] static std::expected<ModLocalInfo, QString> parseLocalJson(const QByteArray &jsonByteArray,
@@ -109,7 +109,7 @@ class MODLOADER_EXPORT ModLoader : public QObject {
     QStringList mWaitingForList;
     QTimer mModListRefresher;
     QAtomicInteger<quint32> mModsLoadingInProgress{0};
-    QThreadPool mThreadPoolExtractZips{this};
     QTemporaryDir mTempDownloadDir;
+    QThreadPool mThreadPoolExtractZips{this};
 };
 } // namespace vsmm

@@ -192,14 +192,14 @@ void ModLoader::onModUpdateRequested(QStringList modIds) {
         // Should never happen, but check just in case
         if (!mod) {
             qCCritical(cModLoader, "Mod with id %s not found", qUtf8Printable(id));
-            decrementModsLoadingInProgress(false);
+            decrementModsLoadingInProgress();
             continue;
         }
 
         const auto latestRelease = mod->getLatestVersion();
         if (!latestRelease) {
             qCCritical(cModLoader, "Mod %s has no update", qUtf8Printable(id));
-            decrementModsLoadingInProgress(false);
+            decrementModsLoadingInProgress();
             continue;
         }
 
@@ -226,20 +226,14 @@ void ModLoader::onModUpdateRequested(QStringList modIds) {
             },
             [this, id](qint64 received, qint64 total) { mStore->onModUpdateProgress(id, received, total); });
     }
-
-    // inform ModStore, so it would set mWorkPending = false if no other loads are pending
-    if (!mModsLoadingInProgress.loadRelaxed()) {
-        qCDebug(cModLoader, "Nothing left in progress");
-        emit allModsReloaded();
-    }
 }
 
 void ModLoader::incrementModsLoadingInProgress(qint64 count) { mModsLoadingInProgress.fetchAndAddRelaxed(count); }
 
-void ModLoader::decrementModsLoadingInProgress(bool notify) {
-    if (mModsLoadingInProgress.fetchAndSubRelaxed(1) == 1 && notify) {
+void ModLoader::decrementModsLoadingInProgress() {
+    if (mModsLoadingInProgress.fetchAndSubRelaxed(1) == 1) {
         qCDebug(cModLoader, "Nothing left in progress");
-        QMetaObject::invokeMethod(this, [this] { emit allModsReloaded(); }, Qt::QueuedConnection);
+        emit allModsReloaded();
     }
 }
 
