@@ -424,6 +424,27 @@ void ModInfoCache::storeModList(QByteArray modList) {
     });
 }
 
+QStringList ModInfoCache::getModTags(const QString &modId) const {
+    if (!getQuery(QueryType::Tags)) {
+        return {};
+    }
+
+    QSqlQuery &tags = *getQuery(QueryType::Tags);
+    const auto finishQuery = qScopeGuard([&tags] { tags.finish(); });
+    tags.bindValue(u":mod_id"_s, modId);
+    if (!tags.exec()) {
+        qCWarning(cModInfoCache, "Cannot read tags of %s: %s", qUtf8Printable(modId),
+                  qUtf8Printable(tags.lastError().text()));
+        return {};
+    }
+
+    QStringList result;
+    while (tags.next()) {
+        result.append(tags.value(0).toString());
+    }
+    return result;
+}
+
 QDateTime ModInfoCache::modListStoredAt() const {
     if (!getQuery(QueryType::Details)) {
         return {};
