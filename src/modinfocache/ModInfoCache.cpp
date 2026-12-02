@@ -412,7 +412,7 @@ void ModInfoCache::setModInfo(const QString &modId, const ModOnlineInfo &modInfo
 
 void ModInfoCache::storeModList(QByteArray modList) {
     if (!getQuery(QueryType::Details)) {
-        QMetaObject::invokeMethod(this, [this] { emit modListStored(false); }, Qt::QueuedConnection);
+        emit modListStored(false);
         return;
     }
 
@@ -420,7 +420,7 @@ void ModInfoCache::storeModList(QByteArray modList) {
         const auto entries = parseModList(modList);
         const bool stored = entries && writeModList(WORKER_CONNECTION_NAME, dbPath, *entries);
         QSqlDatabase::removeDatabase(WORKER_CONNECTION_NAME);
-        QMetaObject::invokeMethod(this, [this, stored] { emit modListStored(stored); }, Qt::QueuedConnection);
+        emit modListStored(stored);
     });
 }
 

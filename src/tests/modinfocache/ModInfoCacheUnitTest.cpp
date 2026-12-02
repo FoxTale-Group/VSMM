@@ -29,7 +29,6 @@
 #include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QScopeGuard>
-#include <QSignalSpy>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -39,6 +38,7 @@
 
 #include <chrono>
 #include <memory>
+#include <optional>
 
 using namespace Qt::StringLiterals;
 using namespace vsmm::test;
@@ -188,10 +188,13 @@ class ModInfoCacheUnitTest : public QObject {
 
     // hands a reply to the worker and waits for its answer, check QTest::currentTestFailed() after it
     void storeList(const QByteArray &reply, bool expectedStored) {
-        QSignalSpy stored{mCache.get(), &vsmm::IModInfoCache::modListStored};
+        std::optional<bool> stored;
+        QObject receiver;
+        connect(mCache.get(), &vsmm::IModInfoCache::modListStored, &receiver,
+                [&stored](bool result) { stored = result; });
         mCache->storeModList(reply);
-        QTRY_COMPARE(stored.count(), 1);
-        QCOMPARE(stored.at(0).at(0).toBool(), expectedStored);
+        QTRY_VERIFY(stored.has_value());
+        QCOMPARE(*stored, expectedStored);
     }
 
   private slots:

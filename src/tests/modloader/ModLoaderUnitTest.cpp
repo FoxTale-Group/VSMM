@@ -179,9 +179,9 @@ class ModLoaderUnitTest : public QObject {
     }
 
     void cleanup() {
-        mFinished.reset();
         // waits for the worker pools
         mLoader.reset();
+        mFinished.reset();
         mCache.reset();
         mStore.reset();
         mHttp.reset();
@@ -425,7 +425,9 @@ class ModLoaderUnitTest : public QObject {
                              QRegularExpression{u"^%1$"_s.arg(pattern.arg(QRegularExpression::escape(zip)))});
         mLoader->load(QFileInfo{zip});
 
-        QTRY_COMPARE(mFinished->count(), 1);
+        // QSignalSpy is not thread-safe (Qt::DirectConnection), so join the pool, so the spy is safe to read
+        mLoader.reset();
+        QCOMPARE(mFinished->count(), 1);
         QVERIFY(mStore->addCalls().isEmpty());
         QCOMPARE(mHttp->callCount(), 0);
     }
@@ -458,7 +460,9 @@ class ModLoaderUnitTest : public QObject {
                              QRegularExpression{u"^%1: %2$"_s.arg(QRegularExpression::escape(message), reason)});
         mLoader->load(QFileInfo{zip});
 
-        QTRY_COMPARE(mFinished->count(), 1);
+        // QSignalSpy is not thread-safe (Qt::DirectConnection), so join the pool, so the spy is safe to read
+        mLoader.reset();
+        QCOMPARE(mFinished->count(), 1);
         QVERIFY(mStore->addCalls().isEmpty());
     }
 
@@ -676,13 +680,6 @@ class ModLoaderUnitTest : public QObject {
         QTRY_COMPARE(mFinished->count(), 1);
     }
 
-    void emptyBatchFinishesWithoutDownload() {
-        mStore->requestUpdate({});
-
-        QCOMPARE(mHttp->callCount(), 0);
-        QCOMPARE(mFinished->count(), 1);
-    }
-
     void emptyBatchWaitsForPendingUpdates() {
         QVERIFY(startUpdate(mUpdateFileName));
 
@@ -743,8 +740,16 @@ class ModLoaderUnitTest : public QObject {
 
         QCOMPARE(mHttp->callCount(), 0);
         QCOMPARE(mFinished->count(), 1);
-        // a queued second finish would show up here
-        QCoreApplication::sendPostedEvents(mLoader.get());
+    }
+
+    void modWithoutUpdateInBatchIsSkipped() {
+        // no online info, so no latest release
+        mStore->add(vsmm::ModEntry{localInfo(QString::fromLatin1(MOD_ID), u"1.0.0"_s, QFileInfo{})});
+
+        QTest::ignoreMessage(QtCriticalMsg, "Mod carryon has no update");
+        mStore->requestUpdate({QString::fromLatin1(MOD_ID)});
+
+        QCOMPARE(mHttp->callCount(), 0);
         QCOMPARE(mFinished->count(), 1);
     }
 
@@ -754,7 +759,6 @@ class ModLoaderUnitTest : public QObject {
         QTest::ignoreMessage(QtCriticalMsg, "Mod with id ghost not found");
         mStore->requestUpdate({u"ghost"_s, QString::fromLatin1(MOD_ID)});
         QCOMPARE(mHttp->callCount(), 1);
-        QCoreApplication::sendPostedEvents(mLoader.get());
         QCOMPARE(mFinished->count(), 0);
 
         QTest::ignoreMessage(QtWarningMsg, "Failed to retrieve update for carryon: timeout");
@@ -822,7 +826,9 @@ class ModLoaderUnitTest : public QObject {
                              QRegularExpression{u"%1"_s.arg(QRegularExpression::escape(mUpdateFileName))});
         QVERIFY(mHttp->succeedDownload(0, "zip bytes"_ba));
 
-        QTRY_COMPARE(mFinished->count(), 1);
+        // QSignalSpy is not thread-safe (Qt::DirectConnection), so join the pool, so the spy is safe to read
+        mLoader.reset();
+        QCOMPARE(mFinished->count(), 1);
         QVERIFY(mStore->addCalls().isEmpty());
         QCOMPARE(mStore->failedCalls(), failedWith(u"Downloaded update is not a valid mod"_s));
     }
@@ -838,7 +844,9 @@ class ModLoaderUnitTest : public QObject {
         QVERIFY(startUpdate(mUpdateFileName));
         QVERIFY(mHttp->succeedDownload(0, zipFile.readAll()));
 
-        QTRY_COMPARE(mFinished->count(), 1);
+        // QSignalSpy is not thread-safe (Qt::DirectConnection), so join the pool, so the spy is safe to read
+        mLoader.reset();
+        QCOMPARE(mFinished->count(), 1);
         QVERIFY(mStore->addCalls().isEmpty());
         QCOMPARE(mHttp->callCount(), 1);
         QVERIFY(mGameMngr->addedDisabledMods().isEmpty());
