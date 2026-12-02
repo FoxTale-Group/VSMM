@@ -18,11 +18,15 @@
 
 #include <HttpClientTestUtils.hpp>
 
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QUuid>
 #include <constants.hpp>
 
 using namespace Qt::StringLiterals;
@@ -53,6 +57,12 @@ class HttpClientUnitTest : public QObject {
     // the transport error text is the platform's, only the sentence around it is ours
     static void ignoreTransportRetry() {
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Failed to retrieve data: .+\\. Retrying\\.\\.\\.$"_s});
+    }
+
+    // empty when the file cannot be read
+    [[nodiscard]] static QByteArray readFile(const QString &path) {
+        QFile file{path};
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
     }
 
   private slots:
@@ -423,6 +433,204 @@ class HttpClientUnitTest : public QObject {
 
         QVERIFY(barrier.mData);
         QCOMPARE(outcome.mCalls, 0);
+    }
+
+    // big enough to arrive in more than one read
+    void downloadWritesTheBodyToTheFile() {
+        const QByteArray body(qsizetype{256 * 1024}, 'z');
+        FakeHttpServer server;
+        QVERIFY(server.start());
+        server.enqueue({.mContentType = "application/zip", .mBody = body});
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"carryon.zip"_s);
+        Outcome outcome;
+        vsmm::HttpClient client;
+        QObject context;
+
+        client.downloadFile(server.url("download"_L1), &context, ZIP, path, outcome.onSuccess(), outcome.onFailed(),
+                            {});
+
+        QTRY_VERIFY(outcome.answered());
+        QCOMPARE(outcome.mCalls, 1);
+        // the body is in the file, not in the callback
+        QVERIFY(outcome.mData);
+        QVERIFY(outcome.mData->isEmpty());
+        QCOMPARE(readFile(path), body);
+    }
+
+    void retriedDownloadKeepsOnlyTheLastBody_data() {
+        QTest::addColumn<bool>("dropped");
+        QTest::newRow("busy-server") << false;
+        // part of the body is written before the connection breaks
+        QTest::newRow("dropped-connection") << true;
+    }
+
+    void retriedDownloadKeepsOnlyTheLastBody() {
+        QFETCH(const bool, dropped);
+
+        FakeHttpServer server;
+        QVERIFY(server.start());
+        if (dropped) {
+            server.enqueue({.mContentType = "application/zip", .mBody = "cut", .mTruncateBody = true});
+            ignoreTransportRetry();
+        } else {
+            server.enqueue({.mStatus = 503, .mBody = "server busy", .mExtraHeaders = {{"Retry-After", "0"}}});
+            ignoreStatusRetry(503);
+        }
+        server.enqueue({.mContentType = "application/zip", .mBody = "payload"});
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"carryon.zip"_s);
+        Outcome outcome;
+        vsmm::HttpClient client;
+        QObject context;
+
+        client.downloadFile(server.url("retried-download"_L1), &context, ZIP, path, outcome.onSuccess(),
+                            outcome.onFailed(), {});
+
+        QTRY_VERIFY(outcome.answered());
+        QVERIFY(outcome.mData);
+        QCOMPARE(server.requestCount(), 2);
+        QCOMPARE(readFile(path), QByteArray{"payload"});
+        // the first attempt left no file of its own behind
+        QCOMPARE(QDir{dir.path()}.entryList(QDir::Files | QDir::Hidden), QStringList{u"carryon.zip"_s});
+    }
+
+    void failedDownloadLeavesNoFile_data() {
+        QTest::addColumn<int>("status");
+        QTest::addColumn<QByteArray>("contentType");
+        QTest::newRow("not-found") << 404 << QByteArray{"application/zip"};
+        QTest::newRow("wrong-content-type") << 200 << QByteArray{"text/html"};
+    }
+
+    void failedDownloadLeavesNoFile() {
+        QFETCH(const int, status);
+        QFETCH(const QByteArray, contentType);
+
+        FakeHttpServer server;
+        QVERIFY(server.start());
+        server.setFallback({.mStatus = status, .mContentType = contentType, .mBody = "not a zip"});
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Outcome outcome;
+        vsmm::HttpClient client;
+        QObject context;
+
+        client.downloadFile(server.url("failed-download"_L1), &context, ZIP, dir.filePath(u"carryon.zip"_s),
+                            outcome.onSuccess(), outcome.onFailed(), {});
+
+        QTRY_VERIFY(outcome.answered());
+        QVERIFY(outcome.mError);
+        QCOMPARE(server.requestCount(), 1);
+        QVERIFY(QDir{dir.path()}.isEmpty(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot));
+    }
+
+    // no request goes out, and the failure never arrives inside the call
+    void downloadToAPathThatCannotBeOpenedIsReportedLater() {
+        FakeHttpServer server;
+        QVERIFY(server.start());
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"missing/carryon.zip"_s);
+        Outcome outcome;
+        vsmm::HttpClient client;
+        QObject context;
+
+        client.downloadFile(server.url("unopenable"_L1), &context, ZIP, path, outcome.onSuccess(), outcome.onFailed(),
+                            {});
+        QCOMPARE(outcome.mCalls, 0);
+
+        QTRY_VERIFY(outcome.answered());
+        QCOMPARE(outcome.mCalls, 1);
+        QVERIFY(outcome.mError);
+        QVERIFY2(outcome.mError->startsWith(u"Failed to open %1 for writing: "_s.arg(path)),
+                 qPrintable(*outcome.mError));
+        QCOMPARE(server.requestCount(), 0);
+    }
+
+    void unopenableDownloadWithoutAFailedCallbackIsSilent() {
+        FakeHttpServer server;
+        QVERIFY(server.start());
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Outcome outcome;
+        Outcome barrier;
+        vsmm::HttpClient client;
+        QObject context;
+
+        client.downloadFile(server.url("unopenable"_L1), &context, ZIP, dir.filePath(u"missing/carryon.zip"_s),
+                            outcome.onSuccess(), nullptr, {});
+        // the queued failure runs before the barrier's answer
+        client.sendGet(server.url("barrier"_L1), &context, JSON, barrier.onSuccess(), barrier.onFailed(), {});
+        QTRY_VERIFY(barrier.answered());
+
+        QVERIFY(barrier.mData);
+        QCOMPARE(outcome.mCalls, 0);
+        QCOMPARE(server.requestCount(), 1);
+    }
+
+    // the file opened fine, then a dir took its name, so only the final rename fails
+    void downloadThatCannotBeCommittedIsReported() {
+        FakeHttpServer server;
+        QVERIFY(server.start());
+        server.enqueue({.mContentType = "application/zip", .mBody = "zip bytes"});
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"carryon.zip"_s);
+        Outcome outcome;
+        vsmm::HttpClient client;
+        QObject context;
+
+        client.downloadFile(server.url("uncommitted"_L1), &context, ZIP, path, outcome.onSuccess(), outcome.onFailed(),
+                            {});
+        QVERIFY(QDir{}.mkpath(path + u"/occupied"_s));
+
+        QTRY_VERIFY(outcome.answered());
+        QVERIFY(outcome.mError);
+        QVERIFY2(outcome.mError->startsWith(u"Failed to write %1: "_s.arg(path)), qPrintable(*outcome.mError));
+        QVERIFY(QFileInfo{path}.isDir());
+    }
+
+    static void downloadsSkipTheDiskCache_data() {
+        QTest::addColumn<bool>("download");
+        QTest::addColumn<int>("requests");
+        // the control: the same reply through sendGet answers the second request from the cache
+        QTest::newRow("get") << false << 1;
+        QTest::newRow("download") << true << 2;
+    }
+
+    void downloadsSkipTheDiskCache() {
+        QFETCH(const bool, download);
+        QFETCH(const int, requests);
+
+        FakeHttpServer server;
+        QVERIFY(server.start());
+        server.setFallback({.mContentType = "application/zip", .mBody = "zip bytes", .mCacheable = true});
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // the cache outlives the run, and a later run can get the same port
+        QUrl url = server.url("cacheable"_L1);
+        url.setQuery(u"run=%1"_s.arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+        Outcome first;
+        Outcome second;
+        vsmm::HttpClient client;
+        QObject context;
+
+        if (download) {
+            client.downloadFile(url, &context, ZIP, dir.filePath(u"carryon.zip"_s), first.onSuccess(),
+                                first.onFailed(), {});
+        } else {
+            client.sendGet(url, &context, ZIP, first.onSuccess(), first.onFailed(), {});
+        }
+        QTRY_VERIFY(first.answered());
+        QVERIFY(first.mData);
+        client.sendGet(url, &context, ZIP, second.onSuccess(), second.onFailed(), {});
+        QTRY_VERIFY(second.answered());
+
+        QVERIFY(second.mData);
+        QCOMPARE(*second.mData, QByteArray{"zip bytes"});
+        QCOMPARE(server.requestCount(), requests);
     }
 };
 

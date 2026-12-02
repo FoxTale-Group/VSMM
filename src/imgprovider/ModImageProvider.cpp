@@ -124,7 +124,7 @@ void ModImageProvider::download(QString id, QUrl url) {
     const QString modId = id.section(u'?', 0, 0);
     mHttpClient->sendGet(
         url, this, QStringLiteral("image/"),
-        [this, id, modId](QByteArray data) mutable {
+        [this, id, modId](QByteArray &&data) mutable {
             mDecodeImagesPool.start([this, id = std::move(id), modId, data = std::move(data)] mutable {
                 QImage image;
                 if (!image.loadFromData(data)) {

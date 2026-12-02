@@ -28,7 +28,6 @@
 #include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QSignalSpy>
-#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUuid>
@@ -76,10 +75,6 @@ enum class BrokenZip : std::uint8_t { NotAZip, Missing, NoModInfo, Encrypted };
 }
 
 const QUrl MOD_LIST_URL{u"https://mods.vintagestory.at/api/mods"_s};
-
-[[nodiscard]] QString tempPath(const QString &fileName) {
-    return QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QDir::separator() + fileName;
-}
 
 [[nodiscard]] QRegularExpression exactly(const QString &text) {
     return QRegularExpression{u"^%1$"_s.arg(QRegularExpression::escape(text))};
@@ -191,7 +186,6 @@ class ModLoaderUnitTest : public QObject {
         mStore.reset();
         mHttp.reset();
         mGameMngr.reset();
-        QFile::remove(tempPath(mUpdateFileName));
         mDir.reset();
     }
 
@@ -715,6 +709,10 @@ class ModLoaderUnitTest : public QObject {
             QCOMPARE(mHttp->call(i).mContentType, u"application/zip"_s);
             QCOMPARE(mHttp->call(i).mContext, mLoader.get());
         }
+        // each download goes to a file named after its release, both in the same dir
+        QCOMPARE(QFileInfo{mHttp->call(0).mPath}.fileName(), mUpdateFileName);
+        QCOMPARE(QFileInfo{mHttp->call(1).mPath}.fileName(), u"other-"_s + mUpdateFileName);
+        QCOMPARE(QFileInfo{mHttp->call(0).mPath}.absolutePath(), QFileInfo{mHttp->call(1).mPath}.absolutePath());
         QCOMPARE(mFinished->count(), 0);
 
         QTest::ignoreMessage(QtWarningMsg, "Failed to retrieve update for carryon: timeout");
@@ -775,23 +773,19 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(mStore->failedCalls(), failedWith(u"timeout"_s));
     }
 
-    void updateIsSavedAndLoaded() {
+    void downloadedUpdateIsLoaded() {
         const QString zip = writeMod();
         QVERIFY(!zip.isEmpty());
         QFile zipFile{zip};
         QVERIFY(zipFile.open(QIODevice::ReadOnly));
-        const QByteArray download = zipFile.readAll();
 
         QVERIFY(startUpdate(mUpdateFileName));
-        QVERIFY(mHttp->succeed(0, download));
+        QVERIFY(mHttp->succeedDownload(0, zipFile.readAll()));
 
         QTRY_COMPARE(mStore->addCalls().size(), 1);
-        const QString saved = QFileInfo{tempPath(mUpdateFileName)}.absoluteFilePath();
         QCOMPARE(mStore->addCalls().at(0).mLoadType, LoadType::Update);
-        QCOMPARE(mStore->addCalls().at(0).mInfo.mFileInfo.absoluteFilePath(), saved);
-        QFile savedFile{saved};
-        QVERIFY(savedFile.open(QIODevice::ReadOnly));
-        QCOMPARE(savedFile.readAll(), download);
+        QCOMPARE(mStore->addCalls().at(0).mInfo.mFileInfo.absoluteFilePath(),
+                 QFileInfo{mHttp->call(0).mPath}.absoluteFilePath());
 
         QCOMPARE(mHttp->callCount(), 2);
         QCOMPARE(mHttp->call(1).mUrl, apiUrl());
@@ -801,34 +795,23 @@ class ModLoaderUnitTest : public QObject {
         QVERIFY(mStore->failedCalls().isEmpty());
     }
 
-    void updateFileThatCannotBeWrittenIsReported() {
-        if (!QFileInfo::exists(u"/dev/full"_s)) {
-            QSKIP("needs /dev/full");
-        }
-        // writes of 16 KiB and more skip the buffer and hit the full device
-        QVERIFY(QFile::link(u"/dev/full"_s, tempPath(mUpdateFileName)));
+    // the downloads live in a dir of the loader's own, not loose in the temp dir
+    void updateDownloadsAreRemovedWithTheLoader() {
         QVERIFY(startUpdate(mUpdateFileName));
+        const QString path = mHttp->call(0).mPath;
+        const QString dir = QFileInfo{path}.absolutePath();
+        QVERIFY(QFileInfo{dir}.isDir());
+        QVERIFY(dir != QDir::tempPath());
+        QFile download{path};
+        QVERIFY(download.open(QIODevice::WriteOnly));
+        QVERIFY(download.write("zip bytes") > 0);
+        download.close();
 
-        QTest::ignoreMessage(QtWarningMsg,
-                             qPrintable(u"Failed to write mod update data to %1"_s.arg(tempPath(mUpdateFileName))));
-        QVERIFY(mHttp->succeed(0, QByteArray(qsizetype{32 * 1024}, 'z')));
+        mFinished.reset();
+        mLoader.reset();
 
-        QTRY_COMPARE(mFinished->count(), 1);
-        QVERIFY(mStore->addCalls().isEmpty());
-        QCOMPARE(mStore->failedCalls(), failedWith(u"Failed to write the update file"_s));
-    }
-
-    void updateFileThatCannotBeCreatedIsReported() {
-        // a sub dir that does not exist under the temp dir
-        const QString fileName = QFileInfo{mUpdateFileName}.completeBaseName() + u"/CarryOn.zip"_s;
-        QVERIFY(startUpdate(fileName));
-
-        QTest::ignoreMessage(QtWarningMsg, qPrintable(u"Failed to create file for mod update %1"_s.arg(fileName)));
-        QVERIFY(mHttp->succeed(0, "zip bytes"_ba));
-
-        QTRY_COMPARE(mFinished->count(), 1);
-        QVERIFY(mStore->addCalls().isEmpty());
-        QCOMPARE(mStore->failedCalls(), failedWith(u"Failed to create the update file"_s));
+        QVERIFY(!QFileInfo::exists(path));
+        QVERIFY(!QFileInfo::exists(dir));
     }
 
     // the zip never names a mod, so the failure goes to the one that was requested
@@ -837,7 +820,7 @@ class ModLoaderUnitTest : public QObject {
 
         QTest::ignoreMessage(QtWarningMsg,
                              QRegularExpression{u"%1"_s.arg(QRegularExpression::escape(mUpdateFileName))});
-        QVERIFY(mHttp->succeed(0, "zip bytes"_ba));
+        QVERIFY(mHttp->succeedDownload(0, "zip bytes"_ba));
 
         QTRY_COMPARE(mFinished->count(), 1);
         QVERIFY(mStore->addCalls().isEmpty());
@@ -853,7 +836,7 @@ class ModLoaderUnitTest : public QObject {
         mGameMngr->setDisabledMods({u"betterruins"_s});
 
         QVERIFY(startUpdate(mUpdateFileName));
-        QVERIFY(mHttp->succeed(0, zipFile.readAll()));
+        QVERIFY(mHttp->succeedDownload(0, zipFile.readAll()));
 
         QTRY_COMPARE(mFinished->count(), 1);
         QVERIFY(mStore->addCalls().isEmpty());

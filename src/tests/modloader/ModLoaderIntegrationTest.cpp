@@ -77,10 +77,6 @@ void removeDatabaseFiles() {
     }
 }
 
-[[nodiscard]] QString tempPath(const QString &fileName) {
-    return QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QDir::separator() + fileName;
-}
-
 // empty when the zip could not be written
 [[nodiscard]] QString writeMod(const QDir &dir, const QString &id, const QString &version) {
     const QString path = dir.absoluteFilePath(u"%1-%2.zip"_s.arg(id, version));
@@ -182,7 +178,6 @@ class ModLoaderIntegrationTest : public QObject {
         removeDatabaseFiles();
         mHttp.reset();
         mServer.reset();
-        QFile::remove(tempPath(mUpdateFileName));
     }
 
     void startupScanLoadsInstalledMods() {

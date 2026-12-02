@@ -24,6 +24,8 @@
 #include <QNetworkDiskCache>
 #include <QThreadPool>
 
+#include <optional>
+
 namespace vsmm {
 class HTTPCLIENT_EXPORT HttpClient : public QObject, public IHttpClient {
     Q_OBJECT
@@ -38,10 +40,17 @@ class HTTPCLIENT_EXPORT HttpClient : public QObject, public IHttpClient {
     ~HttpClient() override = default;
     void sendGet(const QUrl &url, QObject *context, const QString &contentType, SuccessFn successFn, FailedFn failedFn,
                  ProgressFn progressFn) override;
+    void downloadFile(const QUrl &url, QObject *context, const QString &contentType, const QString &path,
+                      SuccessFn successFn, FailedFn failedFn, ProgressFn progressFn) override;
 
   private:
-    void sendGetImpl(const QUrl &url, QObject *context, const QString &contentType, SuccessFn successFn,
-                     FailedFn failedFn = nullptr, uint retryCount = 0, ProgressFn progressFn = nullptr);
+    struct Callbacks {
+        SuccessFn successFn;
+        FailedFn failedFn;
+        ProgressFn progressFn;
+    };
+    void sendGetImpl(const QUrl &url, QObject *context, const QString &contentType, std::optional<QString> path,
+                     Callbacks callbacks, uint retryCount = 0);
     [[nodiscard]] static bool shouldRetry(const QNetworkReply *reply, uint retryCount);
     [[nodiscard]] static std::chrono::milliseconds backoffDelay(const QNetworkReply *reply, uint retryCount);
 

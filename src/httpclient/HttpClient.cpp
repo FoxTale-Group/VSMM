@@ -20,6 +20,7 @@
 #include <QLoggingCategory>
 #include <QNetworkReply>
 #include <QPointer>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimer>
 #include <constants.hpp>
@@ -37,11 +38,20 @@ HttpClient::HttpClient(QObject *parent) : QObject{parent} {
 
 void HttpClient::sendGet(const QUrl &url, QObject *context, const QString &contentType, SuccessFn successFn,
                          FailedFn failedFn, ProgressFn progressFn) {
-    sendGetImpl(url, context, contentType, std::move(successFn), std::move(failedFn), 0, std::move(progressFn));
+    sendGetImpl(
+        url, context, contentType, {},
+        {.successFn = std::move(successFn), .failedFn = std::move(failedFn), .progressFn = std::move(progressFn)});
 }
 
-void HttpClient::sendGetImpl(const QUrl &url, QObject *context, const QString &contentType, SuccessFn successFn,
-                             FailedFn failedFn, uint retryCount, ProgressFn progressFn) {
+void HttpClient::downloadFile(const QUrl &url, QObject *context, const QString &contentType, const QString &path,
+                              SuccessFn successFn, FailedFn failedFn, ProgressFn progressFn) {
+    sendGetImpl(
+        url, context, contentType, path,
+        {.successFn = std::move(successFn), .failedFn = std::move(failedFn), .progressFn = std::move(progressFn)});
+}
+
+void HttpClient::sendGetImpl(const QUrl &url, QObject *context, const QString &contentType, std::optional<QString> path,
+                             Callbacks callbacks, uint retryCount) {
     QNetworkRequest request(url);
     request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferNetwork);
     request.setHeader(QNetworkRequest::KnownHeaders::UserAgentHeader,
@@ -53,13 +63,41 @@ void HttpClient::sendGetImpl(const QUrl &url, QObject *context, const QString &c
         request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
     }
 
+    std::shared_ptr<QSaveFile> saveFile;
+    if (path) {
+        // file is already saved by QSaveFile, do not save twice by http cache
+        request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+        saveFile = std::make_shared<QSaveFile>(*path);
+        if (!saveFile->open(QIODevice::WriteOnly)) {
+            if (callbacks.failedFn) {
+                QMetaObject::invokeMethod(
+                    context,
+                    [failedFn = callbacks.failedFn, path, saveFile] {
+                        failedFn(u"Failed to open %1 for writing: %2"_s.arg(*path, saveFile->errorString()));
+                    },
+                    Qt::QueuedConnection);
+            }
+            return;
+        }
+    }
+
     qCDebug(cHttpClient, "GET %s (attempt %u)", qUtf8Printable(url.toString()), retryCount + 1);
 
     QNetworkReply *reply = mNetworkManager.get(request);
-    if (progressFn) {
+
+    if (saveFile) {
+        connect(reply, &QNetworkReply::readyRead, context, [reply, saveFile] {
+            // only save successful responses, other responses are reported by finished() signal
+            if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200) {
+                saveFile->write(reply->readAll());
+            }
+        });
+    }
+
+    if (callbacks.progressFn) {
         // reply has to be successful
         connect(reply, &QNetworkReply::downloadProgress, context,
-                [reply, progressFn](qint64 bytesReceived, qint64 bytesTotal) mutable {
+                [reply, progressFn = callbacks.progressFn](const qint64 bytesReceived, const qint64 bytesTotal) {
                     if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
                         return;
                     }
@@ -68,22 +106,22 @@ void HttpClient::sendGetImpl(const QUrl &url, QObject *context, const QString &c
     }
     connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     connect(reply, &QNetworkReply::finished, context,
-            [this, context, reply, url, contentType, onSuccess = std::move(successFn), onFailed = std::move(failedFn),
-             retryCount, progressFn = std::move(progressFn)] mutable {
+            [this, context, reply, url, contentType, path = std::move(path), saveFile = std::move(saveFile),
+             callbacks = std::move(callbacks), retryCount] mutable {
                 if (shouldRetry(reply, retryCount)) {
                     const std::chrono::milliseconds delay = backoffDelay(reply, retryCount);
                     qCDebug(cHttpClient, "Retrying %s in %lld ms", qUtf8Printable(url.toString()),
                             static_cast<long long>(delay.count()));
-                    QTimer::singleShot(
-                        delay, context,
-                        [self = QPointer{this}, url, contentType, context, retryCount, onSuccess = std::move(onSuccess),
-                         onFailed = std::move(onFailed), progressFn = std::move(progressFn)]() mutable {
-                            if (!self) {
-                                return;
-                            }
-                            self->sendGetImpl(url, context, contentType, std::move(onSuccess), std::move(onFailed),
-                                              retryCount + 1, std::move(progressFn));
-                        });
+                    QTimer::singleShot(delay, context,
+                                       [self = QPointer{this}, url, contentType, context, retryCount,
+                                        path = std::move(path), callbacks = std::move(callbacks)] mutable {
+                                           if (!self) {
+                                               return;
+                                           }
+
+                                           self->sendGetImpl(url, context, contentType, std::move(path),
+                                                             std::move(callbacks), retryCount + 1);
+                                       });
                     return;
                 }
 
@@ -93,9 +131,10 @@ void HttpClient::sendGetImpl(const QUrl &url, QObject *context, const QString &c
                     qCDebug(cHttpClient, "GET %s failed: %s (HTTP %d)", qUtf8Printable(url.toString()),
                             qUtf8Printable(reply->errorString()),
                             reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt());
-                    if (onFailed) {
-                        onFailed(u"Error receiving response. Error: %1 | HTTP Status: %2"_s.arg(reply->errorString())
-                                     .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()));
+                    if (callbacks.failedFn) {
+                        callbacks.failedFn(
+                            u"Error receiving response. Error: %1 | HTTP Status: %2"_s.arg(reply->errorString())
+                                .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()));
                     }
                     return;
                 }
@@ -104,16 +143,31 @@ void HttpClient::sendGetImpl(const QUrl &url, QObject *context, const QString &c
                     !received.startsWith(contentType)) {
                     qCDebug(cHttpClient, "GET %s returned content type %s, expected %s", qUtf8Printable(url.toString()),
                             qUtf8Printable(received), qUtf8Printable(contentType));
-                    if (onFailed) {
-                        onFailed(u"Received data with incorrect content type."_s);
+                    if (callbacks.failedFn) {
+                        callbacks.failedFn(u"Received data with incorrect content type."_s);
                     }
+                    return;
+                }
+
+                if (saveFile) {
+                    saveFile->write(reply->readAll());
+                    if (!saveFile->commit()) {
+                        if (callbacks.failedFn) {
+                            callbacks.failedFn(
+                                u"Failed to write %1: %2"_s.arg(saveFile->fileName(), saveFile->errorString()));
+                        }
+                        return;
+                    }
+                    qCDebug(cHttpClient, "GET %s saved to %s", qUtf8Printable(url.toString()),
+                            qUtf8Printable(saveFile->fileName()));
+                    callbacks.successFn({});
                     return;
                 }
 
                 QByteArray data = reply->readAll();
                 qCDebug(cHttpClient, "GET %s returned %lld bytes", qUtf8Printable(url.toString()),
                         static_cast<long long>(data.size()));
-                onSuccess(std::move(data));
+                callbacks.successFn(std::move(data));
             });
 }
 

@@ -20,6 +20,7 @@
 
 #include <IHttpClient.hpp>
 
+#include <QFile>
 #include <QList>
 #include <QPointer>
 
@@ -35,13 +36,21 @@ class HttpClientMock final : public IHttpClient {
         SuccessFn mOnSuccess;
         FailedFn mOnFailed;
         ProgressFn mOnProgress;
+        // empty for sendGet, the file downloadFile writes to otherwise
+        QString mPath;
     };
 
     ~HttpClientMock() override = default;
 
     void sendGet(const QUrl &url, QObject *context, const QString &contentType, SuccessFn successFn, FailedFn failedFn,
                  ProgressFn progressFn) override {
-        mCalls.append({url, context, contentType, std::move(successFn), std::move(failedFn), std::move(progressFn)});
+        mCalls.append({url, context, contentType, std::move(successFn), std::move(failedFn), std::move(progressFn), {}});
+    }
+
+    void downloadFile(const QUrl &url, QObject *context, const QString &contentType, const QString &path,
+                      SuccessFn successFn, FailedFn failedFn, ProgressFn progressFn) override {
+        mCalls.append(
+            {url, context, contentType, std::move(successFn), std::move(failedFn), std::move(progressFn), path});
     }
 
     [[nodiscard]] qsizetype callCount() const { return mCalls.size(); }
@@ -64,6 +73,17 @@ class HttpClientMock final : public IHttpClient {
         }
         call.mOnSuccess(std::move(data));
         return true;
+    }
+
+    // what a finished downloadFile does: the body is in the file, the callback gets no data
+    [[nodiscard]] bool succeedDownload(qsizetype index, const QByteArray &data) {
+        const Call &call = mCalls.at(index);
+        QFile file{call.mPath};
+        if (call.mPath.isEmpty() || !file.open(QIODevice::WriteOnly) || file.write(data) != data.size()) {
+            return false;
+        }
+        file.close();
+        return succeed(index, {});
     }
 
     [[nodiscard]] bool fail(qsizetype index, QString error) {
