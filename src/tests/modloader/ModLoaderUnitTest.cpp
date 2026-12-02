@@ -344,7 +344,7 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(info.mFileInfo.absoluteFilePath(), zip);
         // optional keys are absent from the fixture
         QCOMPARE(info.mDescription, u"None"_s);
-        QCOMPARE(info.mSide, u"Unknown"_s);
+        QCOMPARE(info.mSide, u"both"_s);
         QVERIFY(info.mDependencies.isEmpty());
         QVERIFY(info.mError.isEmpty());
 
@@ -472,7 +472,7 @@ class ModLoaderUnitTest : public QObject {
                                {"Authors"_L1, QJsonArray{"NerdScurvy"_L1}},
                                {"Version"_L1, "1.2.3"_L1},
                                {"Description"_L1, "Carry chests"_L1},
-                               {"SIDE"_L1, "Universal"_L1},
+                               {"SIDE"_L1, "Client"_L1},
                                {"Dependencies"_L1, QJsonObject{{"game"_L1, "1.22.0"_L1}}}};
         QVERIFY(!writeMod(u"carryon.zip"_s, toJson(json)).isEmpty());
 
@@ -485,7 +485,7 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(info.mAuthors, QStringList{u"NerdScurvy"_s});
         QCOMPARE(str(info.mVersion), u"1.2.3"_s);
         QCOMPARE(info.mDescription, u"Carry chests"_s);
-        QCOMPARE(info.mSide, u"Universal"_s);
+        QCOMPARE(info.mSide, u"client"_s);
         QCOMPARE(info.mDependencies, QStringList{u"game@1.22.0"_s});
     }
 
@@ -524,7 +524,7 @@ class ModLoaderUnitTest : public QObject {
     void optionalModInfoKeysAreRead() {
         QJsonObject json = modInfo();
         json["description"_L1] = "Carry chests"_L1;
-        json["side"_L1] = "Universal"_L1;
+        json["side"_L1] = "Server"_L1;
         json["dependencies"_L1] = QJsonObject{{"game"_L1, "1.22.0"_L1}, {"survival"_L1, "1.22.0"_L1}};
         const QString zip = writeMod(u"carryon.zip"_s, toJson(json));
         QVERIFY(!zip.isEmpty());
@@ -532,8 +532,36 @@ class ModLoaderUnitTest : public QObject {
         const auto info = vsmm::ModLoader::readLocalInfo(QUrl::fromLocalFile(zip));
 
         QCOMPARE(info.mDescription, u"Carry chests"_s);
-        QCOMPARE(info.mSide, u"Universal"_s);
+        QCOMPARE(info.mSide, u"server"_s);
         QCOMPARE(info.mDependencies, QStringList({u"game@1.22.0"_s, u"survival@1.22.0"_s}));
+    }
+
+    static void sideBecomesTheApiWord_data() {
+        QTest::addColumn<QJsonObject>("json");
+        QTest::addColumn<QString>("side");
+
+        QTest::newRow("universal") << modInfoWith(u"side"_s, u"Universal"_s) << u"both"_s;
+        QTest::newRow("universal-lowercase") << modInfoWith(u"side"_s, u"universal"_s) << u"both"_s;
+        QTest::newRow("client") << modInfoWith(u"side"_s, u"Client"_s) << u"client"_s;
+        QTest::newRow("client-lowercase") << modInfoWith(u"side"_s, u"client"_s) << u"client"_s;
+        QTest::newRow("server-uppercase") << modInfoWith(u"side"_s, u"SERVER"_s) << u"server"_s;
+        QTest::newRow("missing") << modInfoWithout(u"side"_s) << u"both"_s;
+        QTest::newRow("unknown-word") << modInfoWith(u"side"_s, u"everywhere"_s) << u"both"_s;
+        QTest::newRow("empty") << modInfoWith(u"side"_s, u""_s) << u"both"_s;
+        QTest::newRow("non-string") << modInfoWith(u"side"_s, QJsonArray{"Client"_L1}) << u"both"_s;
+    }
+
+    // the list and its badge colors use the api words, the game treats a missing side as universal
+    void sideBecomesTheApiWord() {
+        QFETCH(QJsonObject, json);
+        QFETCH(QString, side);
+        const QString zip = writeMod(u"carryon.zip"_s, toJson(json));
+        QVERIFY(!zip.isEmpty());
+
+        const auto info = vsmm::ModLoader::readLocalInfo(QUrl::fromLocalFile(zip));
+
+        QVERIFY(info.mError.isEmpty());
+        QCOMPARE(info.mSide, side);
     }
 
     // empty version means any version, the dependency is still required
@@ -562,7 +590,6 @@ class ModLoaderUnitTest : public QObject {
         QTest::addColumn<QJsonValue>("value");
 
         QTest::newRow("non-string-description") << u"description"_s << QJsonValue{1};
-        QTest::newRow("non-string-side") << u"side"_s << QJsonValue{QJsonArray{"Client"_L1}};
         QTest::newRow("non-object-dependencies") << u"dependencies"_s << QJsonValue{u"game"_s};
     }
 
@@ -576,7 +603,6 @@ class ModLoaderUnitTest : public QObject {
 
         QVERIFY(info.mError.isEmpty());
         QCOMPARE(info.mDescription, u"None"_s);
-        QCOMPARE(info.mSide, u"Unknown"_s);
         QVERIFY(info.mDependencies.isEmpty());
     }
 

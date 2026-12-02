@@ -79,7 +79,7 @@ using namespace Qt::StringLiterals;
 // older than the installed version, so the mod reads as current
 [[nodiscard]] inline QJsonArray defaultReleases() { return {release(u"0.9.0"_s, {u"1.22.0"_s})}; }
 
-// the mod object of an API response, trimmed down to what ModEntry reads
+// the mod object of an API response, trimmed down to what the tests check
 [[nodiscard]] inline QJsonObject modJson(const QJsonArray &releases = defaultReleases()) {
     return {{"name"_L1, "Carry On"_L1}, {"author"_L1, "NerdScurvy"_L1},
             {"side"_L1, "both"_L1},     {"urlalias"_L1, "carryon"_L1},

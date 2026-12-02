@@ -110,7 +110,8 @@ class ModLoaderIntegrationTest : public QObject {
     // the store clears it when the loader reports back
     [[nodiscard]] bool workDone() const { return !store().isWorkPending(); }
 
-    [[nodiscard]] bool hasOnlineInfo(const QString &id) const { return mod(id) && !mod(id)->getTags().isEmpty(); }
+    // only initOnlineInfo sets the mod page url
+    [[nodiscard]] bool hasOnlineInfo(const QString &id) const { return mod(id) && !mod(id)->getUrl().isEmpty(); }
 
     // same order as App
     void connectLoader() {

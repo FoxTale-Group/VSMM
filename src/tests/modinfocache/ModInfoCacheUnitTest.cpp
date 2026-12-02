@@ -272,6 +272,31 @@ class ModInfoCacheUnitTest : public QObject {
         QVERIFY(mCache->getModInfo(u"CarryOn"_s));
     }
 
+    // tags
+
+    void storedTagsReadBackInOrder() {
+        mCache->setModInfo(u"carryon"_s, fullInfo());
+
+        QCOMPARE(mCache->getModTags(u"carryon"_s), QStringList({u"Storage"_s, u"QoL"_s}));
+        QCOMPARE(mCache->getModTags(u"CarryOn"_s), QStringList({u"Storage"_s, u"QoL"_s}));
+    }
+
+    void unknownModHasNoTags() {
+        mCache->setModInfo(u"carryon"_s, fullInfo());
+
+        QVERIFY(mCache->getModTags(u"betterruins"_s).isEmpty());
+    }
+
+    void unreadableTagsTableGivesNoTags() {
+        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QCOMPARE(execRaw({u"DROP TABLE mod_detail_tags"_s}), QString{});
+        QTest::ignoreMessage(
+            QtWarningMsg,
+            QRegularExpression{u"^Cannot read tags of carryon: .*no such table: mod_detail_tags( |$)"_s});
+
+        QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
+    }
+
     void otherSchemaVersionRebuildsTheDatabase() {
         mCache->setModInfo(u"carryon"_s, fullInfo());
         mCache.reset();
@@ -314,6 +339,7 @@ class ModInfoCacheUnitTest : public QObject {
 
         mCache->setModInfo(u"carryon"_s, fullInfo());
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
+        QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
         storeList(listReply({listEntry(890, {u"carryon"_s}, QJsonValue{CARRYON_RELEASED})}), false);
     }
 
@@ -393,6 +419,7 @@ class ModInfoCacheUnitTest : public QObject {
 
         mCache->setModInfo(u"carryon"_s, fullInfo());
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
+        QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
         QVERIFY(!mCache->modListStoredAt().isValid());
         storeList(listReply({listEntry(890, {u"carryon"_s}, QJsonValue{CARRYON_RELEASED})}), false);
     }

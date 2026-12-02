@@ -367,8 +367,8 @@ class ModStoreUnitTest : public QObject {
         const vsmm::ModEntry *mod = mStore->find(modId());
         QVERIFY(mod->hasUpdate());
         QCOMPARE(str(mod->getLatestVersion()->mModVersion), u"1.1.0"_s);
-        // the online name replaces the one read out of the zip
-        QCOMPARE(mod->getName(), u"Carry On"_s);
+        // the name read out of the zip stays
+        QCOMPARE(mod->getName(), u"carryon (local)"_s);
         QCOMPARE(mStore->modUpdatesCount(), 1);
         QCOMPARE(mStore->property("updatesCount").toInt(), 1);
         QCOMPARE(updated, QStringList{modId()});
