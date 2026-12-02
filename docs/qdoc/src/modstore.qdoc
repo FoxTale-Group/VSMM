@@ -1,7 +1,7 @@
 /*!
     \qmlmodule VSMM.ModStore
     \title VSMM.ModStore QML Module
-    \brief The installed mods and every change to them except adding one.
+    \brief The installed mods and every change to them, except the addition of a new mod.
 */
 
 /*!
@@ -10,9 +10,10 @@
     \inqmlmodule VSMM.ModStore
     \brief Installed mods, their selection, updates and removal.
 
-    Adding a mod goes through \l {ModLoader::load()}{ModLoader.load()}
-    instead. Zips added to, changed in or removed from the mods folders are
-    picked up on their own, there is no reload method. The \c id argument of every method is the \c modId role of
+    To add a mod, use \l {ModLoader::load()}{ModLoader.load()} instead. Zips
+    that are added to, changed in or removed from the mods folders are
+    detected automatically. As a result, there is no reload method. The
+    \c id argument of every method is the \c modId role of
     \l [QML] {ModListModel}.
 
     \qml
@@ -22,8 +23,8 @@
     }
     \endqml
 
-    Only the change signals of the properties below are meant for QML. The
-    other signals are used between the backend libraries.
+    Only the change signals of the properties below are for QML. The backend
+    libraries use the other signals between each other.
 */
 
 /*!
@@ -35,16 +36,18 @@
 /*!
     \qmlproperty int ModStore::updatesCount
     \readonly
-    Number of installed mods with an update available. Shares its change
-    signal with \l installedModsCount and \l enabledModsCount.
+    Number of installed mods that have an available update. This property
+    uses the same change signal as \l installedModsCount and
+    \l enabledModsCount.
 */
 
 /*!
     \qmlproperty int ModStore::enabledModsCount
     \readonly
     Number of installed mods that are not disabled in the game's
-    \c clientsettings.json. Changes when mods are added or removed, and when
-    \l {GameMngr::disabledMods}{GameMngr.disabledMods} changes.
+    \c clientsettings.json. The value changes when mods are added or removed.
+    It also changes when \l {GameMngr::disabledMods}{GameMngr.disabledMods}
+    changes.
 
     \sa {GameMngr::addDisabledMod()}{GameMngr.addDisabledMod()},
         {GameMngr::removeDisabledMod()}{GameMngr.removeDisabledMod()}
@@ -53,9 +56,9 @@
 /*!
     \qmlproperty bool ModStore::workPending
     \readonly
-    \c true while an update, a reload or a load of a new zip runs. Starts as
-    \c true and turns \c false once the first scan and its online info
-    requests finish. It stays \c true while
+    \c true while an update, a reload or a load of a new zip runs. The start
+    value is \c true. The value changes to \c false when the first scan and
+    its online info requests finish. It stays \c true while
     \l {pathSettings::gameConfig}{Config.paths.gameConfig} is empty or
     missing at startup.
 */
@@ -70,36 +73,38 @@
 
 /*!
     \qmlmethod void ModStore::update(string id)
-    Updates the mod \a id. Does nothing when the mod has no update or
-    \l workPending is \c true.
+    Updates the mod \a id. If the mod has no update, or if \l workPending is
+    \c true, the method does nothing.
 */
 
 /*!
     \qmlmethod void ModStore::updateAll()
-    Updates every mod with an available update. Does nothing while
-    \l workPending is \c true.
+    Updates every mod that has an available update. While \l workPending is
+    \c true, the method does nothing.
 */
 
 /*!
     \qmlmethod void ModStore::updateSelected()
-    Updates the mods marked with markForUpdate() that have an update. Does
-    nothing while \l workPending is \c true.
+    Updates each mod that markForUpdate() marked and that has an update.
+    While \l workPending is \c true, the method does nothing.
 */
 
 /*!
     \qmlmethod void ModStore::markForUpdate(string id, bool marked)
-    Marks or unmarks the mod \a id for updateSelected(), depending on
-    \a marked. Changes \l modsSelected and the \c isMarkedForUpdate role.
+    Marks or unmarks the mod \a id for updateSelected(). The value of
+    \a marked selects the action. The method changes \l modsSelected and the
+    \c isMarkedForUpdate role.
 */
 
 /*!
     \qmlmethod void ModStore::setFavorite(string id, bool favorite)
-    Sets whether the mod \a id is a favorite, depending on \a favorite. The
-    favorites are saved to the settings right away.
+    Sets the favorite status of the mod \a id to the value of \a favorite.
+    The favorites are saved to the settings immediately.
 */
 
 /*!
     \qmlmethod void ModStore::remove(string id)
-    Deletes the zip of the mod \a id from disk and removes the mod from the
-    store and its row from \l [QML] {ModListModel}. The file is deleted, not moved to the trash.
+    Deletes the zip of the mod \a id from disk. The method also removes the
+    mod from the store and its row from \l [QML] {ModListModel}. The method
+    deletes the file and does not move it to the trash.
 */

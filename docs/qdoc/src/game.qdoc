@@ -1,7 +1,7 @@
 /*!
     \qmlmodule VSMM.GameMngr
     \title VSMM.GameMngr QML Module
-    \brief The installed game: launching it, its version and disabled mods.
+    \brief The installed game: its launch, its version and its disabled mods.
 */
 
 /*!
@@ -11,8 +11,8 @@
     \brief Launches the game and reads its version and disabled mods.
 
     GameMngr reads the game's \c clientsettings.json from
-    \l {pathSettings::gameConfig}{Config.paths.gameConfig} and watches it
-    for changes.
+    \l {pathSettings::gameConfig}{Config.paths.gameConfig}. GameMngr also
+    watches this file for changes.
 
     \qml
     Button {
@@ -33,15 +33,15 @@
     \qmlproperty string GameMngr::gameVersion
     \readonly
     Installed game version, for example \c 1.21.0, or an empty string when
-    unknown.
+    the version is unknown.
 
-    The version is read by running the game executable. The first read
-    happens during startup, after the main QML file loads and before the
-    event loop starts, and blocks for up to three seconds. It
-    is read again in the background whenever
-    \l {pathSettings::gameExe}{Config.paths.gameExe} changes, and becomes
-    empty when a read fails or times out. Update detection is off while it is
-    empty, so bind to the property instead of reading it once.
+    To read the version, GameMngr runs the game executable. The first read
+    occurs during startup, after the main QML file loads and before the event
+    loop starts. This read blocks for up to three seconds. Each time
+    \l {pathSettings::gameExe}{Config.paths.gameExe} changes, GameMngr reads
+    the version again in the background. If a read fails or times out, the
+    version becomes empty. While the version is empty, update detection is
+    off. For this reason, bind to the property. Do not read it only once.
 */
 
 /*!
@@ -58,14 +58,14 @@
 
 /*!
     \qmlmethod void GameMngr::addDisabledMod(string modId, string version)
-    Disables the mod \a modId in \c clientsettings.json, stored there as
-    \c {modId@version} with \a version.
+    Disables the mod \a modId in \c clientsettings.json. The file stores the
+    entry as \c {modId@version}, with the value of \a version.
 */
 
 /*!
     \qmlmethod void GameMngr::removeDisabledMod(string modId)
-    Enables the mod \a modId again by removing every disabled entry with this
-    id from \c clientsettings.json.
+    Enables the mod \a modId again. The method removes every disabled entry
+    with this id from \c clientsettings.json.
 */
 
 /*!
@@ -80,8 +80,9 @@
     \inqmlmodule VSMM.ModLoader
     \brief Reads mod zips and adds them to the store.
 
-    ModLoader runs the startup scan and installs downloaded updates on its
-    own. From QML it reads a mod zip without installing it, or installs one:
+    ModLoader runs the startup scan. It also installs downloaded updates on
+    its own. From QML, it can read a mod zip and not install it. It can also
+    install a mod zip:
 
     \qml
     FileDialog {
@@ -96,23 +97,25 @@
 
 /*!
     \qmlmethod localModInfo ModLoader::readLocalInfo(url filePath)
-    Reads \c modinfo.json from the zip at \a filePath and returns it without
-    installing anything. Runs on the calling thread.
+    Reads \c modinfo.json from the zip at \a filePath and returns the
+    contents. The method installs nothing. It runs on the calling thread.
 
-    When the zip or its \c modinfo.json cannot be read, the result has only
-    \l {localModInfo::error}{error} set.
+    If the method cannot read the zip or its \c modinfo.json, the result has
+    only \l {localModInfo::error}{error} set.
 */
 
 /*!
     \qmlmethod void ModLoader::load(url filePath)
-    Reads \c modinfo.json from the zip at \a filePath on a worker thread and
-    installs the zip into the mods folder. When the mod id is already
-    installed, the call counts as an update: the zip is copied next to the
-    installed one, and the old zip is moved to the trash when
-    \l {generalSettings::deleteOldModVersion}{deleteOldModVersion} is \c true.
+    Reads \c modinfo.json from the zip at \a filePath on a worker thread.
+    Then the method installs the zip into the mods folder. If the mod id is
+    already installed, the call counts as an update. In this case, the
+    method copies the zip next to the installed one. If
+    \l {generalSettings::deleteOldModVersion}{deleteOldModVersion} is \c true,
+    the method also moves the old zip to the trash.
 
-    Nothing is reported back to QML. A file that is not a readable mod zip,
-    or a version that is not newer than the installed one, is only logged.
+    The method reports nothing back to QML. The method only logs these
+    cases: a file that is not a readable mod zip, and a version that is not
+    newer than the installed one.
 */
 
 /*!
@@ -121,8 +124,8 @@
     \inqmlmodule VSMM.ModLoader
     \brief Contents of a mod zip's \c modinfo.json, returned by \l {ModLoader::readLocalInfo()}{ModLoader.readLocalInfo()}.
 
-    Check \l error first. When it is not empty, the zip could not be read and
-    the other members hold their defaults.
+    Check \l error first. If this member is not empty, the read of the zip
+    failed. In this case, the other members hold their default values.
 
     \qml
     FileDialog {
@@ -153,26 +156,27 @@
 
 /*!
     \qmlproperty list<string> localModInfo::authors
-    Authors, \c ["Unknown"] when \c modinfo.json lists none.
+    Authors. The value is \c ["Unknown"] when \c modinfo.json lists none.
 */
 
 /*!
     \qmlproperty string localModInfo::description
-    Description, \c None when \c modinfo.json has none.
+    Description. The value is \c None when \c modinfo.json has none.
 */
 
 /*!
     \qmlproperty string localModInfo::side
-    Side the mod runs on, \c Unknown when \c modinfo.json has none.
+    The side that the mod runs on. The value is \c Unknown when
+    \c modinfo.json has none.
 */
 
 /*!
     \qmlproperty list<string> localModInfo::dependencies
-    Dependencies as \c {modId@version}, with \c * as the version when
+    Dependencies as \c {modId@version}. The version is \c * when
     \c modinfo.json leaves it empty.
 */
 
 /*!
     \qmlproperty string localModInfo::error
-    Why the zip could not be read, empty on success.
+    The reason why the read of the zip failed. Empty on success.
 */

@@ -11,7 +11,7 @@
     \brief List model with one row per installed mod.
 
     \l [QML] {ModSortFilterModel} sorts and filters this model. ModListModel
-    has no properties or methods of its own, it defines the roles of each
+    has no properties or methods of its own. It defines the roles of each
     row:
 
     \table
@@ -20,12 +20,12 @@
     \row \li \c modName \li string \li Display name.
     \row \li \c modAuthor \li list<string> \li Authors.
     \row \li \c modVersion \li string \li Installed version.
-    \row \li \c modLatestVersion \li string \li Version of the available update, or the installed version when \c modHasUpdate is \c false.
+    \row \li \c modLatestVersion \li string \li Version of the available update. When \c modHasUpdate is \c false, the value is the installed version.
     \row \li \c modHasUpdate \li bool \li An update is available.
     \row \li \c modTags \li list<string> \li Tags from the online info.
     \row \li \c modUrl \li url \li Page of the mod on mods.vintagestory.at.
     \row \li \c modSide \li string \li The \c side field of the online info, for example \c both. Empty until the online info arrives.
-    \row \li \c modThumbnail \li string \li \c modicon image URL. The icon comes from the mod zip, or from the logo URL of the online info when the zip has none.
+    \row \li \c modThumbnail \li string \li \c modicon image URL. The icon comes from the mod zip. When the zip has no icon, the icon comes from the logo URL of the online info.
     \row \li \c isFavoriteMod \li bool \li The mod is a favorite.
     \row \li \c isMarkedForUpdate \li bool \li The mod is marked with \l {ModStore::markForUpdate()}{ModStore.markForUpdate()}.
     \endtable
@@ -53,8 +53,8 @@
     \inqmlmodule VSMM.ModSortFilterModel
     \brief Sorted and filtered proxy over \l [QML] {ModListModel}.
 
-    It has the same roles as \l [QML] {ModListModel}. Rows are sorted by
-    \c modName, ascending and case insensitive.
+    It has the same roles as \l [QML] {ModListModel}. The model sorts the
+    rows by \c modName, in ascending order and case insensitive.
 
     \qml
     ListView {
@@ -71,10 +71,10 @@
 
 /*!
     \qmlmethod void ModSortFilterModel::setFilterText(string text)
-    Keeps only the rows whose \c modName contains \a text, case insensitive.
-    Author, tags and id are not searched. The text is matched literally, so
-    regular expression characters have no special meaning. An empty string
-    accepts every row.
+    Keeps only the rows whose \c modName contains \a text. The match is case
+    insensitive. The filter does not search the author, the tags or the id.
+    The filter matches the text literally. Thus regular expression
+    characters have no special meaning. An empty string accepts every row.
 */
 
 /*!
@@ -89,28 +89,28 @@
     \inqmlmodule VSMM.ModUpdateModel
     \brief List model with one row per mod of the current update batch.
 
-    A batch starts when \l [QML] {ModStore} begins an update.
-    Rows stay in the model after their mod finishes. A finished batch is
-    removed by \l clear() or replaced when the next batch starts.
+    A batch starts when \l [QML] {ModStore} starts an update. Rows stay in
+    the model after their mod finishes. \l clear() removes a finished batch.
+    When the next batch starts, it replaces the finished batch.
 
     \table
     \header \li Role \li Type \li Description
     \row \li \c modId \li string \li Mod id.
     \row \li \c modName \li string \li Display name.
     \row \li \c fromVersion \li string \li Installed version.
-    \row \li \c toVersion \li string \li Version being installed.
+    \row \li \c toVersion \li string \li Version that the update installs.
     \row \li \c updateState \li enumeration \li One of the State values below.
-    \row \li \c progress \li real \li Between \c 0 and \c 1, or \c -1 while downloading with an unknown size.
-    \row \li \c errorText \li string \li Failure reason, empty unless \c updateState is \c Failed.
+    \row \li \c progress \li real \li Between \c 0 and \c 1. The value is \c -1 during a download of unknown size.
+    \row \li \c errorText \li string \li Failure reason. Empty unless \c updateState is \c Failed.
     \endtable
 
     The \c updateState role uses these values:
 
-    \value ModUpdateModel.Queued No download progress has arrived yet.
-    \value ModUpdateModel.Downloading The new zip is downloading.
-    \value ModUpdateModel.Installing The new zip is moving into the mods folder.
+    \value ModUpdateModel.Queued No download progress is available yet.
+    \value ModUpdateModel.Downloading The download of the new zip is in progress.
+    \value ModUpdateModel.Installing The new zip moves into the mods folder.
     \value ModUpdateModel.Done The update finished.
-    \value ModUpdateModel.Failed The update stopped, see \c errorText. A mod that is still unfinished when loading ends gets \c {Update ended without a result}.
+    \value ModUpdateModel.Failed The update stopped. \c errorText gives the reason. If loading ends while a mod is still unfinished, the mod gets \c {Update ended without a result}.
 */
 
 /*!
@@ -135,7 +135,7 @@
     \qmlproperty real ModUpdateModel::totalProgress
     \readonly
     Progress of the whole batch between \c 0 and \c 1. Finished mods count as
-    complete, downloads with an unknown size count as \c 0.
+    complete. Downloads of unknown size count as \c 0.
 */
 
 /*!
@@ -146,6 +146,6 @@
 
 /*!
     \qmlmethod void ModUpdateModel::clear()
-    Removes all rows of a finished batch. Does nothing while \l active is
-    \c true.
+    Removes all rows of a finished batch. While \l active is \c true, the
+    method does nothing.
 */

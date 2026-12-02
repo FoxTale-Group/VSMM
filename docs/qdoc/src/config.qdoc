@@ -10,16 +10,17 @@
     \inqmlmodule VSMM.Config
     \brief User settings, grouped into three value type sections.
 
-    The settings are stored with \c QSettings in the native format of the
-    platform, see \l vsmm::Config. Each section is a value type with real properties, and every
-    member always has a value, so reads need no \c ?? guard.
+    Config stores the settings with \c QSettings, in the native format of the
+    platform. For more information, see \l vsmm::Config. Each section is a
+    value type with real properties. Every member always has a value. As a
+    result, a read needs no \c ?? guard.
 
     \qml
     Label { text: Config.paths.gameConfig }
     \endqml
 
-    Assigning a member runs the setter of the whole section, then the change
-    has to be saved:
+    An assignment to a member runs the setter of the whole section. Then you
+    must save the change:
 
     \qml
     Button {
@@ -30,15 +31,15 @@
     }
     \endqml
 
-    Because every assignment goes through the section setter:
+    Every assignment goes through the section setter. As a result:
     \list
-    \li Each assignment emits its own change signal, so setting two members
-        of \c paths emits \c pathsChanged twice.
-    \li Assigning an unchanged value does nothing and emits nothing.
+    \li Each assignment emits its own change signal. Thus assignments to two
+        members of \c paths emit \c pathsChanged twice.
+    \li An assignment of an unchanged value does nothing and emits no signal.
     \endlist
 
-    The destructor also saves, so values survive a clean shutdown without a
-    \l save() call.
+    The destructor also saves the settings. Thus the values stay after a
+    clean shutdown without a \l save() call.
 */
 
 /*!
@@ -58,9 +59,9 @@
 
 /*!
     \qmlmethod void Config::save()
-    Writes all three sections and the favorite mods. Changes to the sections
-    are saved only by this call or at a clean shutdown. Favorite mods are
-    the exception, they are saved as soon as they change.
+    Writes all three sections and the favorite mods. Only this call or a
+    clean shutdown saves changes to the sections. Favorite mods are the
+    exception: they are saved as soon as they change.
 */
 
 /*!
@@ -70,21 +71,22 @@
     \brief General behavior settings, the type of \l {Config::general}{Config.general}.
 
     Read a member directly, for example \c {Config.general.includeModPrerelease}.
-    Assigning a member runs the setter of the whole section, which emits the
-    section's change signal only when a value changed.
+    An assignment to a member runs the setter of the whole section. This
+    setter emits the change signal of the section only when a value changed.
 */
 
 /*!
     \qmlproperty bool generalSettings::deleteOldModVersion
-    Move the old zip to the trash when a mod is updated, by a download or by
-    loading a newer zip of a known mod with \l {ModLoader::load()}{ModLoader.load()}. A scan never deletes
-    anything. Defaults to \c true.
+    When \c true, an update of a mod moves the old zip to the trash. The
+    update can come from a download, or from a newer zip of a known mod that
+    \l {ModLoader::load()}{ModLoader.load()} loads. A scan never deletes
+    anything. The default is \c true.
 */
 
 /*!
     \qmlproperty bool generalSettings::includeModPrerelease
-    Consider pre-release versions when checking for updates. Defaults to
-    \c false.
+    When \c true, the update check includes pre-release versions. The
+    default is \c false.
 */
 
 /*!
@@ -93,19 +95,19 @@
     \inqmlmodule VSMM.Config
     \brief Game paths, the type of \l {Config::paths}{Config.paths}.
 
-    \l [QML] GameMngr reads both paths. Changing \l gameConfig makes it read the
-    mods folders and disabled mods again, changing \l gameExe makes it read the
-    game version again.
+    \l [QML] GameMngr reads both paths. When \l gameConfig changes, GameMngr
+    reads the mods folders and the disabled mods again. When \l gameExe
+    changes, GameMngr reads the game version again.
 */
 
 /*!
     \qmlproperty string pathSettings::gameConfig
-    The \c VintagestoryData folder. Empty by default.
+    The \c VintagestoryData folder. The default is an empty string.
 */
 
 /*!
     \qmlproperty string pathSettings::gameExe
-    The Vintage Story executable. Empty by default.
+    The Vintage Story executable. The default is an empty string.
 */
 
 /*!
@@ -114,13 +116,13 @@
     \inqmlmodule VSMM.Config
     \brief Look of the app, the type of \l {Config::appearance}{Config.appearance}.
 
-    The backend only stores these values. The QML layer decides what the
-    theme and accent index look like.
+    The backend only stores these values. The QML layer decides how the
+    theme and the accent index look.
 */
 
 /*!
     \qmlproperty enumeration appearanceSettings::theme
-    The color theme. Defaults to \c Dark. Compare it with \c 0 or \c 1.
+    The color theme. The default is \c Dark. Compare it with \c 0 or \c 1.
 
     \value Dark (0) Dark theme.
     \value Light (1) Light theme.
@@ -128,5 +130,5 @@
 
 /*!
     \qmlproperty int appearanceSettings::accentIndex
-    Index of the accent color. Defaults to \c 0.
+    Index of the accent color. The default is \c 0.
 */
