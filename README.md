@@ -25,7 +25,7 @@ in a custom, frameless, dark-themed UI.
 
 </div>
 
-> [!IMPORTANT]
+> [!CAUTION]
 > VSMM is in alpha until version 1.0. Until then, each minor version (for example, 0.3 to 0.4) can include breaking
 > changes. If you find a bug, open a bug report (see [Reporting bugs and ideas](#reporting-bugs-and-ideas)).
 
@@ -50,7 +50,7 @@ in a custom, frameless, dark-themed UI.
 > every build log. Releases are
 > [immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).
 
-> [!CAUTION]
+> [!IMPORTANT]
 > After the first start, open the app settings and set the path to the `VintagestoryData` folder. See
 > [After Installation](#after-installation).
 
@@ -216,6 +216,7 @@ finds your mods, reads the game version and starts the game.
     <img src="docs/images/config1.png" alt="Vintagestory Mod Manager main window" width=500>
 
 2. Open the "Configuration" tab. Paste the path to the `VintagestoryData` folder and the path to the game executable.
+    
     <img src="docs/images/config2.png" alt="Vintagestory Mod Manager main window" width=500>
 
 > [!TIP]
@@ -317,7 +318,7 @@ script needs [Python](https://www.python.org/) 3.10 or newer.
 ./scripts/build.py -dr --no-tests  # same, but skip compiling the tests
 ./scripts/build.py -t           # Debug build, then run the tests
 ./scripts/build.py -dc          # delete build-debug/ and build it again from scratch
-./scripts/build.py --rel-with-deb-info  # optimised build with debug info into build-relwithdebinfo/
+./scripts/build.py --rel-with-deb-info  # optimized build with debug info into build-relwithdebinfo/
 ```
 
 On Windows, run the script as `py scripts\build.py`. The script loads the Visual Studio C++ environment, so any
@@ -356,7 +357,7 @@ select one of these templates:
 
 For questions and help, use [GitHub Discussions](https://github.com/FoxTale-Group/VSMM/discussions), not issues.
 
-# License & Acknowledgements
+# License & Acknowledgments
 
 This project is licensed under the **GNU General Public License v3.0**. See the [LICENSE](LICENSE) file for details.
 
@@ -368,6 +369,24 @@ This project is licensed under the **GNU General Public License v3.0**. See the 
 - [libzip](https://libzip.org/): licensed under the BSD 3-Clause License
 - [semver](https://github.com/Neargye/semver): licensed under the MIT License
 
-## Acknowledgements
+## Artificial Intelligence Usage
 
-- The [Vintage Story](https://www.vintagestory.at/) team and modding community
+AI tools (mainly Claude by Anthropic) are a regular part of our development process, but every line we ship has been read and approved by a human software engineer. **Most of our production code is written by humans. AI is a tool in our hands, not a replacement for them.**
+
+We use AI to:
+- analyze our codebase, investigate problems and look for better solutions
+- suggest fixes and optimizations, and write small, clearly defined parts of the code
+- speed up repetitive, time-consuming work such as documentation and tests
+- draft some of our GitHub Actions workflows and non-production helper scripts
+- streamline the build and packaging process for each supported operating system
+- research topics and brainstorm ideas
+
+Before merging, every commit is reviewed and approved by a human engineer (both in pull requests and locally before committing changes). During the review process, AI is sometimes used as an additional review layer. Then we examine and discuss its findings and decide whether each one fits the project and is technically possible. Any changes AI makes as a result go through review again.
+
+AI does not replace engineering judgement, testing or responsibility for the code we ship. Used thoughtfully, however, it is a valuable software development tool that can speed up investigation and repetitive work, and help catch problems that might otherwise be missed.
+
+## Acknowledgments
+
+- The [Vintage Story](https://www.vintagestory.at/) team.
+- [Modding](https://mods.vintagestory.at/) community
+- ModDB [API](https://github.com/anegostudios/vsmoddb)
