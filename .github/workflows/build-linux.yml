@@ -213,3 +213,70 @@ jobs:
             exit 1
           fi
           echo "AppImage started and stayed running"
+
+  arch-package-linux:
+    name: Build Arch package
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    defaults:
+      run:
+        working-directory: packaging/arch
+    steps:
+      - name: Install dependencies
+        working-directory: /
+        run: pacman -Syu --noconfirm --needed git cmake ninja qt6-base qt6-declarative qt6-svg libzip hicolor-icon-theme namcap
+
+      - name: Fetch repository
+        uses: actions/checkout@v7
+
+      - name: Prepare sources
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          version=$(sed -n 's/^_upstreamver=//p' PKGBUILD)
+          git -C "$GITHUB_WORKSPACE" archive --prefix=VSMM/ -o "$PWD/vintagestory-mod-manager-${version}.tar.gz" HEAD
+          useradd -m builder
+          chown -R builder: .
+
+      - name: Build package
+        run: sudo -u builder makepkg --noconfirm
+
+      - name: Lint package
+        run: namcap PKGBUILD *.pkg.tar.zst
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: 'arch-package'
+          path: packaging/arch/*.pkg.tar.zst
+          if-no-files-found: 'error'
+          retention-days: 1
+
+  arch-package-test-linux:
+    name: Test Arch package
+    needs: arch-package-linux
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: 'arch-package'
+
+      - name: Install package
+        run: |
+          pacman -Syu --noconfirm
+          pacman -U --noconfirm ./*.pkg.tar.zst
+
+      - name: Smoke-test package
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set +e
+          timeout 15 VSMM
+          code=$?
+          set -e
+          if [ "$code" -ne 124 ]; then
+            echo "::error::VSMM exited with code $code during startup instead of running"
+            exit 1
+          fi
+          echo "VSMM started and stayed running"

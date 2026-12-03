@@ -1,0 +1,38 @@
+# Maintainer: FoxTale Group <contact@foxtale.org>
+
+pkgname=vintagestory-mod-manager
+# Release version as tagged, the release workflow replaces it.
+_upstreamver=0.5.0
+# pacman forbids hyphens, and 0.5.0alpha.1 still sorts before 0.5.0
+pkgver=${_upstreamver//-/}
+pkgrel=1
+pkgdesc="Mod manager for Vintage Story"
+arch=('x86_64')
+url="https://github.com/FoxTale-Group/VSMM"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'libstdc++' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'libzip' 'hicolor-icon-theme')
+makedepends=('cmake' 'ninja' 'git')
+options=('!debug')
+source=("$pkgname-$_upstreamver.tar.gz"
+        "semver::git+https://github.com/Neargye/semver.git#tag=v1.0.1")
+sha256sums=('SKIP'
+            'SKIP')
+
+prepare() {
+  sed -i -E "s/(set\(VSMM_RELEASE_VERSION )\"[^\"]*\"/\1\"$_upstreamver\"/" VSMM/CMakeLists.txt
+}
+
+build() {
+  # The semver override keeps FetchContent from downloading during the build.
+  cmake -B build -S VSMM -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_TESTING=OFF \
+    -DFETCHCONTENT_SOURCE_DIR_SEMVER="$srcdir/semver"
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  rm -r "$pkgdir/usr/share/doc" # remove debian license file
+}

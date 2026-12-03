@@ -163,7 +163,28 @@ sudo dnf install ./vintagestory-mod-manager-{version}-Linux.rpm
 </details>
 
 <details>
-<summary><h4>TAR.GZ / TAR.XZ Archive (Any distro)</h4></summary>
+<summary><h4>.pkg.tar.zst package (Arch based distros)</h4></summary>
+
+```bash
+# Download the .pkg.tar.zst package from the releases page, or with curl:
+curl -LO https://github.com/FoxTale-Group/VSMM/releases/download/{version}/vintagestory-mod-manager-{version}-1-x86_64.pkg.tar.zst
+
+# Install
+sudo pacman -U ./vintagestory-mod-manager-{version}-1-x86_64.pkg.tar.zst
+```
+
+> [!NOTE]
+> The package is not signed, so pacman installs it from a downloaded file but not straight from a URL.
+> For pre-releases, the file name has no hyphen before the pre-release part, for example `0.6.0alpha.1`.
+
+</details>
+
+---
+
+### Other distributions
+
+<details>
+<summary><h4>TAR.GZ / TAR.XZ Archive</h4></summary>
 
 1. Download the tar archive from the releases page, or with curl:
 
@@ -191,7 +212,7 @@ chmod +x vintagestory-mod-manager-{version}-Linux/usr/bin/VSMM
 </details>
 
 <details>
-<summary><h4>AppImage (Any distro that meets the minimal requirements above)</h4></summary>
+<summary><h4>AppImage</h4></summary>
 
 ```bash
 # Download the AppImage from the releases page, or with curl:
