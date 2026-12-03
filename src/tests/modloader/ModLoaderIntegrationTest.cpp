@@ -49,9 +49,9 @@ constexpr auto RELEASED = "2026-10-14 14:48:50"_L1;
 }
 
 // the status lives in the body, the transport status is 200 either way
-[[nodiscard]] Response info(QJsonObject mod) {
-    // the same release as the list, so the stored details stay fresh
-    mod["lastreleased"_L1] = RELEASED;
+// released defaults to the one in the list, so the stored details stay fresh
+[[nodiscard]] Response info(QJsonObject mod, const QString &released = RELEASED) {
+    mod["lastreleased"_L1] = released;
     const QJsonObject body{{"statuscode"_L1, "200"_L1}, {"mod"_L1, mod}};
     return {.mBody = QJsonDocument{body}.toJson(QJsonDocument::Compact)};
 }
@@ -212,6 +212,7 @@ class ModLoaderIntegrationTest : public QObject {
         QVERIFY(!writeMod(mApp->modsDir(), u"carryon"_s, u"1.0.0"_s).isEmpty());
         mServer->setFallback({.mBody = R"({"statuscode":"404"})"});
 
+        QTest::ignoreMessage(QtWarningMsg, "Error retrieving info for carryon: Invalid status code (404)");
         QVERIFY(mApp->start());
 
         QTRY_VERIFY(workDone());
@@ -376,6 +377,24 @@ class ModLoaderIntegrationTest : public QObject {
         QTRY_VERIFY(workDone());
         QVERIFY(hasOnlineInfo(u"carryon"_s));
         QCOMPARE(requestedPaths(firstSession), requested);
+    }
+
+    void changedReleaseIsRefetchedAfterAListRefresh() {
+        QVERIFY(!writeMod(mApp->modsDir(), u"carryon"_s, u"1.0.0"_s).isEmpty());
+        mServer->setFallback(info(modJson()));
+        QVERIFY(mApp->start());
+        QTRY_VERIFY(workDone());
+        QVERIFY(!mod(u"carryon"_s)->hasUpdate());
+        const QString newer = u"2026-11-01 10:00:00"_s;
+        mServer->setFallback(info(modJson({newerRelease()}), newer));
+        const qsizetype firstScan = mServer->requestCount();
+
+        // what the refresh timer does once the list is old
+        mCache->storeModList(modList(newer).mBody);
+
+        QTRY_VERIFY(mod(u"carryon"_s)->hasUpdate());
+        QCOMPARE(requestedPaths(firstScan), QStringList{u"/api/mod/carryon"_s});
+        QVERIFY(workDone());
     }
 };
 
