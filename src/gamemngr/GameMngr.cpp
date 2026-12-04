@@ -129,10 +129,22 @@ void GameMngr::addDisabledMod(const QString &modId, const QString &version) {
 
     const QString entry = u"%1@%2"_s.arg(modId, version);
     QJsonArray disabledMods = readStringListSettings(mClientSettings).value("disabledMods"_L1).toArray();
-    if (disabledMods.contains(entry)) {
-        return;
+    const qsizetype disabledModsSize = disabledMods.size();
+    // remove other versions of the mod from disabled mods
+    for (auto it = disabledMods.begin(); it != disabledMods.end();) {
+        if (const QString value = it->toString(); entry != value && value.section(u'@', 0, 0) == modId) {
+            it = disabledMods.erase(it);
+        } else {
+            ++it;
+        }
     }
-    disabledMods.append(entry);
+    if (disabledMods.contains(entry)) {
+        if (disabledMods.size() == disabledModsSize) {
+            return;
+        }
+    } else {
+        disabledMods.append(entry);
+    }
 
     if (!writeDisabledMods(disabledMods)) {
         return;

@@ -327,7 +327,7 @@ class ModLoaderIntegrationTest : public QObject {
 
         QTRY_COMPARE(mod(u"carryon"_s)->getVersion(), ver(u"1.1.0"_s));
         QTRY_VERIFY(workDone());
-        QCOMPARE(disabledModsOnDisk(mApp->gameDir()), (QJsonArray{u"carryon@1.0.0"_s, u"carryon@1.1.0"_s}));
+        QCOMPARE(disabledModsOnDisk(mApp->gameDir()), (QJsonArray{u"carryon@1.1.0"_s}));
         QVERIFY(mApp->gameMngr().getDisabledMods().contains(u"carryon"_s));
     }
 
