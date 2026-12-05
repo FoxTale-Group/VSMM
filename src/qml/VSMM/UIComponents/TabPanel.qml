@@ -14,10 +14,10 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
 
-        color: Theme.colors.tabPanelBackground
+        color: Theme.colors.surface
         radius: Theme.radius.window
         border.width: 2
-        border.color: Theme.colors.tabPanelBorder
+        border.color: Theme.colors.border
 
         Rectangle {
             anchors.top: parent.top
@@ -34,14 +34,14 @@ Rectangle {
                 width: 2
                 height: parent.height
                 anchors.left: parent.left
-                color: Theme.colors.tabPanelBorder
+                color: Theme.colors.border
             }
             // The right border for bottom half
             Rectangle {
                 width: 2
                 height: parent.height
                 anchors.right: parent.right
-                color: Theme.colors.tabPanelBorder
+                color: Theme.colors.border
             }
         }
     }

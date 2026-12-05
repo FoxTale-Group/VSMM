@@ -60,7 +60,7 @@ TabPanel {
 
                 font.pixelSize: Theme.fonts.body
                 textFormat: Text.StyledText ;wrapMode: Text.WordWrap
-                color: Theme.colors.labelAlt; linkColor: Theme.colors.link
+                color: Theme.colors.textDim; linkColor: Theme.colors.link
 
                 onLinkActivated: (link) => Qt.openUrlExternally(link)
 
@@ -126,7 +126,7 @@ TabPanel {
 
                 font.pixelSize: Theme.fonts.body
                 wrapMode: Text.WordWrap
-                color: Theme.colors.labelAlt; linkColor: Theme.colors.link
+                color: Theme.colors.textDim; linkColor: Theme.colors.link
             }
 
             RowLayout {

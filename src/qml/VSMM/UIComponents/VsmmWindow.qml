@@ -59,10 +59,10 @@ ApplicationWindow
 
     background: Rectangle {
         anchors.fill: parent
-        color: Theme.colors.windowBackground
+        color: Theme.colors.background
         radius: Window.window.visibility === Window.Maximized ? 0 : Theme.radius.window
 
-        border.color: Theme.colors.windowBorder
+        border.color: Theme.colors.border
         border.width: Window.window.visibility === Window.Maximized ? 0 : 1
     }
 }

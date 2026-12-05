@@ -27,14 +27,14 @@ T.TabBar {
     }
 
     background: Rectangle {
-        color: Theme.colors.windowBackground
+        color: Theme.colors.background
 
         // A subtle separator line under the whole tab bar
         Rectangle {
             width: parent.width
             height: 2
             anchors.bottom: parent.bottom
-            color: Theme.colors.tabPanelBorder
+            color: Theme.colors.border
         }
     }
 }

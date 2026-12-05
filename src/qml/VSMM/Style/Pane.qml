@@ -16,8 +16,8 @@ T.Pane {
 
     background: Rectangle {
         radius: control.radius
-        color: Theme.colors.panelBg
-        border.color: Theme.colors.panelBorder
+        color: Theme.colors.surface
+        border.color: Theme.colors.border
         border.width: 1
     }
 }

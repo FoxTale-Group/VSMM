@@ -191,7 +191,7 @@ Pane {
                                     case ModUpdateModel.Done:        return Theme.colors.statusBadges.done
                                     case ModUpdateModel.Failed:      return Theme.colors.statusBadges.failed
                                 }
-                                return Theme.colors.modTagBg
+                                return Theme.colors.surfaceRaised
                             }
                             implicitWidth: statusLabel.width + updatesPanelRoot.badgePadding
                             implicitHeight: 18
@@ -201,7 +201,16 @@ Pane {
                                 anchors.centerIn: parent
                                 text: updatesPanelRoot.stateText(updateState)
                                 font.pixelSize: Theme.fonts.body
-                                color: Theme.shade(parent.color, 0.5)
+                                color: {
+                                    switch (updateState) {
+                                        case ModUpdateModel.Queued:      return Theme.colors.statusBadges.queuedText
+                                        case ModUpdateModel.Downloading: return Theme.colors.statusBadges.downloadingText
+                                        case ModUpdateModel.Installing:  return Theme.colors.statusBadges.installingText
+                                        case ModUpdateModel.Done:        return Theme.colors.statusBadges.doneText
+                                        case ModUpdateModel.Failed:      return Theme.colors.statusBadges.failedText
+                                    }
+                                    return Theme.colors.textDim
+                                }
                             }
                         }
                     }

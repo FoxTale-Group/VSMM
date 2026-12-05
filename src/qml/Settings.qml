@@ -61,7 +61,9 @@ VsmmWindow {
 
                 enabled: settingsChanged
 
-                defaultColor: Theme.colors.accent
+                defaultColor: Theme.colors.primary
+                textColor: Theme.colors.textDark
+                iconColor: Theme.colors.textDark
                 display: AbstractButton.TextOnly
                 Layout.preferredHeight: 30
 
@@ -76,7 +78,9 @@ VsmmWindow {
 
                 enabled: settingsChanged
 
-                defaultColor: Theme.colors.accent
+                defaultColor: Theme.colors.primary
+                textColor: Theme.colors.textDark
+                iconColor: Theme.colors.textDark
                 display: AbstractButton.TextOnly
                 Layout.preferredHeight: 30
 

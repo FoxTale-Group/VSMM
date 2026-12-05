@@ -34,10 +34,10 @@ RowLayout {
         // Shaded from the update role's base rather than from `defaultColor`, which is
         // transparent here and so has nothing to derive from.
         defaultColor: "transparent"
-        hoverColor: modHasUpdate ? Theme.shade(Theme.colors.buttonUpdate, Theme.hoverShade) : "transparent"
-        pressColor: modHasUpdate ? Theme.shade(Theme.colors.buttonUpdate, Theme.pressShade) : "transparent"
+        hoverColor: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.hoverShade) : "transparent"
+        pressColor: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.pressShade) : "transparent"
 
-        iconColor: modHasUpdate ? Theme.colors.buttonUpdateLabel : Theme.colors.labelVersion
+        iconColor: modHasUpdate ? Theme.colors.info : Theme.colors.textDim
 
         enabled: modHasUpdate
 
@@ -52,7 +52,7 @@ RowLayout {
         flat: true
 
         icon.source: isFavoriteMod ? Theme.icons.favoriteFilledIcon : Theme.icons.favoriteIcon
-        iconColor: isFavoriteMod ? Theme.colors.modFavButton : Theme.colors.icon
+        iconColor: isFavoriteMod ? Theme.colors.accent : Theme.colors.text
 
         Layout.preferredHeight: 35
         Layout.preferredWidth: 35
@@ -89,7 +89,7 @@ RowLayout {
         flat: true
 
         icon.source: Theme.icons.deleteIcon
-        iconColor: Theme.colors.modDelButtonIcon
+        iconColor: Theme.colors.errorText
 
         Layout.leftMargin: 5
 
@@ -98,8 +98,8 @@ RowLayout {
 
         tooltipText: qsTr("Delete mod '%1'").arg(modName)
 
-        hoverColor: Theme.colors.modDelButtonHover
-        pressColor: Theme.colors.modDelButtonPress
+        hoverColor: Theme.colors.dangerHover
+        pressColor: Theme.colors.dangerPress
 
         onClicked: {
             console.info("Deleting " + modName)

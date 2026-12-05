@@ -28,7 +28,7 @@ T.TextField {
     // unfocused but populated, which is what marks a filled field at a glance.
     readonly property color labelColor: control.activeFocus ? Theme.colors.searchBarAccent
                                       : control.length > 0  ? Theme.colors.searchBarAccent
-                                                            : Theme.colors.searchBarDefault
+                                                            : Theme.colors.textDim
 
     // Top edge to the raised label, and the label down to the text.
     property int labelTopMargin: 2
@@ -58,8 +58,8 @@ T.TextField {
 
     font.pixelSize: Theme.fonts.label
     color: Theme.colors.text
-    selectionColor: Theme.colors.textSelection
-    selectedTextColor: Theme.colors.textSelected
+    selectionColor: Theme.colors.accent
+    selectedTextColor: Theme.colors.text
     verticalAlignment: TextInput.AlignVCenter
 
     background: Item {
@@ -74,7 +74,7 @@ T.TextField {
             anchors.rightMargin: control.underlineRightMargin
             anchors.bottomMargin: 2
             height: 1
-            color: Theme.colors.searchBarDefault
+            color: Theme.colors.textDim
             opacity: control.activeFocus ? 0.0 : 1.0
 
             Behavior on opacity { NumberAnimation { duration: control.labelDuration } }
@@ -88,7 +88,7 @@ T.TextField {
 
             height: control.activeFocus ? parent.height : 2
             radius: control.radius
-            color: Theme.colors.searchBarBg
+            color: Theme.colors.surfaceRaised
             opacity: control.activeFocus ? 1.0 : 0.0
 
             Behavior on height {
