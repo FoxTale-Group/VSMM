@@ -139,6 +139,8 @@ QStringView ModEntry::getName() const { return mLocalInfo.mName; }
 const QStringList &ModEntry::getAuthors() const { return mLocalInfo.mAuthors; }
 const semver::version<> &ModEntry::getVersion() const { return mLocalInfo.mVersion; }
 const QFileInfo &ModEntry::getFileInfo() const { return mLocalInfo.mFileInfo; }
+QStringView ModEntry::getDescription() const { return mLocalInfo.mDescription; }
+const QStringList &ModEntry::getDependencies() const { return mLocalInfo.mDependencies; }
 bool ModEntry::isMarkedForUpdate() const { return mMarkedForUpdate; }
 bool ModEntry::isFavorite() const { return mFavorite; }
 bool ModEntry::hasUpdate() const { return mLatestVersion.has_value(); }

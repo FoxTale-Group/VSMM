@@ -24,10 +24,12 @@
     \row \li \c modHasUpdate \li bool \li An update is available.
     \row \li \c modTags \li list<string> \li Tags from the online info.
     \row \li \c modUrl \li url \li Page of the mod on mods.vintagestory.at.
-    \row \li \c modSide \li string \li The \c side field of the online info, for example \c both. Empty until the online info arrives.
+    \row \li \c modSide \li string \li The side from \c modinfo.json, normalized to \c client, \c server or \c both.
     \row \li \c modThumbnail \li string \li \c modicon image URL. The icon comes from the mod zip. When the zip has no icon, the icon comes from the logo URL of the online info.
     \row \li \c isFavoriteMod \li bool \li The mod is a favorite.
     \row \li \c isMarkedForUpdate \li bool \li The mod is marked with \l {ModStore::markForUpdate()}{ModStore.markForUpdate()}.
+    \row \li \c modDescription \li string \li Description from \c modinfo.json, trimmed. Empty when the mod has none.
+    \row \li \c modDependencies \li list<string> \li Dependencies from \c modinfo.json as \c {modId@version}, with \c * for any version. Empty when the mod has none.
     \endtable
 
     A delegate can read the roles unqualified:

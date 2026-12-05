@@ -40,7 +40,7 @@ struct MODENTRY_EXPORT ModLocalInfo {
     Q_PROPERTY(QString error MEMBER mError)
 
   public:
-    QString mName{}, mId{}, mDescription{QStringLiteral(u"None")}, mSide{QStringLiteral(u"Unknown")}, mError{};
+    QString mName{}, mId{}, mDescription{}, mSide{}, mError{};
     QStringList mAuthors{{QStringLiteral(u"Unknown")}}, mDependencies{};
     semver::version<> mVersion{};
     QFileInfo mFileInfo{};
@@ -103,6 +103,8 @@ class MODENTRY_EXPORT ModEntry {
     [[nodiscard]] const semver::version<> &getVersion() const;
     [[nodiscard]] QStringView getSide() const;
     [[nodiscard]] const QFileInfo &getFileInfo() const;
+    [[nodiscard]] QStringView getDescription() const;
+    [[nodiscard]] const QStringList &getDependencies() const;
     [[nodiscard]] bool isMarkedForUpdate() const;
     [[nodiscard]] bool isFavorite() const;
     [[nodiscard]] bool hasUpdate() const;

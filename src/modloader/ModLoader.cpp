@@ -462,7 +462,7 @@ std::expected<ModLocalInfo, QString> ModLoader::parseLocalJson(const QByteArray 
                 info.mAuthors = std::move(authors);
             }
         } else if (lowercaseKey == LOCAL_JSON_DESC_KEY && value.isString()) {
-            info.mDescription = value.toString();
+            info.mDescription = value.toString().trimmed();
         } else if (lowercaseKey == LOCAL_JSON_SIDE_KEY && value.isString()) {
             info.mSide = value.toString();
         } else if (lowercaseKey == LOCAL_JSON_DEPS_KEY && value.isObject()) {

@@ -161,6 +161,8 @@ class ModListModelUnitTest : public QObject {
         QTest::newRow("IdRole") << int{Roles::IdRole} << "modId"_ba;
         QTest::newRow("FavoriteRole") << int{Roles::FavoriteRole} << "isFavoriteMod"_ba;
         QTest::newRow("MarkedForUpdateRole") << int{Roles::MarkedForUpdateRole} << "isMarkedForUpdate"_ba;
+        QTest::newRow("DescriptionRole") << int{Roles::DescriptionRole} << "modDescription"_ba;
+        QTest::newRow("DependenciesRole") << int{Roles::DependenciesRole} << "modDependencies"_ba;
     }
 
     // the delegates bind to these names, a rename breaks qml silently
@@ -172,7 +174,7 @@ class ModListModelUnitTest : public QObject {
     }
 
     void everyRoleHasAName() {
-        QCOMPARE(static_cast<int>(mModel->roleNames().size()), Roles::MarkedForUpdateRole - Roles::NameRole + 1);
+        QCOMPARE(static_cast<int>(mModel->roleNames().size()), Roles::DependenciesRole - Roles::NameRole + 1);
     }
 
     // sorting belongs to the proxy, the model keeps scan order
@@ -342,6 +344,8 @@ class ModListModelUnitTest : public QObject {
     void localOnlyModShowsLocalInfo() {
         auto info = localInfo(u"carryon"_s, u"1.2.3"_s, QFileInfo{});
         info.mSide = u"client"_s;
+        info.mDescription = u"Pick up chests"_s;
+        info.mDependencies = {u"game@1.22.0"_s, u"survival@*"_s};
         mStore->add(vsmm::ModEntry{std::move(info)});
 
         QCOMPARE(role(0, Roles::NameRole).toString(), u"carryon (local)"_s);
@@ -349,6 +353,8 @@ class ModListModelUnitTest : public QObject {
         QCOMPARE(role(0, Roles::VersionRole).toString(), u"1.2.3"_s);
         QCOMPARE(role(0, Roles::IdRole).toString(), u"carryon"_s);
         QCOMPARE(role(0, Roles::SideRole).toString(), u"client"_s);
+        QCOMPARE(role(0, Roles::DescriptionRole).toString(), u"Pick up chests"_s);
+        QCOMPARE(role(0, Roles::DependenciesRole).toStringList(), QStringList({u"game@1.22.0"_s, u"survival@*"_s}));
         QVERIFY(role(0, Roles::TagsRole).toStringList().isEmpty());
         QVERIFY(role(0, Roles::UrlRole).toUrl().isEmpty());
         QCOMPARE(role(0, Roles::HasUpdateRole).toBool(), false);
@@ -398,9 +404,10 @@ class ModListModelUnitTest : public QObject {
         applyOnline(u"carryon"_s, std::move(info));
 
         // the version is part of the id, so an update in place still makes qml ask again
-        QCOMPARE(role(0, Roles::IconRole).toString(),
-                 u"image://modicon/carryon@1.0.0?file=%1&url=https%3A%2F%2Fmods.vintagestory.at%2Ffiles%2Fasset%2F4405%2Flogo.png"_s
-                     .arg(QString::fromLatin1(QUrl::toPercentEncoding(zip.absoluteFilePath()))));
+        QCOMPARE(
+            role(0, Roles::IconRole).toString(),
+            u"image://modicon/carryon@1.0.0?file=%1&url=https%3A%2F%2Fmods.vintagestory.at%2Ffiles%2Fasset%2F4405%2Flogo.png"_s
+                .arg(QString::fromLatin1(QUrl::toPercentEncoding(zip.absoluteFilePath()))));
     }
 
     void favoriteIsShown() {
@@ -430,7 +437,7 @@ class ModListModelUnitTest : public QObject {
         mStore->add(mod(u"carryon"_s));
 
         QVERIFY(!role(0, Qt::DisplayRole).isValid());
-        QVERIFY(!role(0, Roles::MarkedForUpdateRole + 1).isValid());
+        QVERIFY(!role(0, Roles::DependenciesRole + 1).isValid());
     }
 
     void invalidIndexIsInvalid() {

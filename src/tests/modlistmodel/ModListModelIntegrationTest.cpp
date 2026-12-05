@@ -139,7 +139,6 @@ class ModListModelIntegrationTest : public QObject {
         QCOMPARE(role(1, Roles::VersionRole).toString(), u"1.0.0"_s);
     }
 
-    // the zip already in the model wins, the store keeps it and tells nobody
     void olderDuplicateOnInitLeavesTheRowAlone() {
         addMod(modsDir(), u"carryon"_s, u"1.1.0"_s);
         const QSignalSpy inserted{mModel.get(), &QAbstractItemModel::rowsInserted};

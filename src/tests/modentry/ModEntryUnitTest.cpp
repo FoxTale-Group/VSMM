@@ -32,8 +32,10 @@ namespace {
 [[nodiscard]] vsmm::ModLocalInfo carryOnInfo(const QString &version = u"1.0.0"_s) {
     return {.mName = u"Carry On (local)"_s,
             .mId = u"carryon"_s,
+            .mDescription = u"Pick up chests"_s,
             .mSide = u"client"_s,
             .mAuthors = {u"local author"_s, u"Ghost"_s},
+            .mDependencies = {u"game@1.22.0"_s, u"survival@*"_s},
             .mVersion = ver(version),
             .mFileInfo = QFileInfo{u"/mods/CarryOn-1.0.0.zip"_s}};
 }
@@ -67,12 +69,11 @@ QJsonObject withKey(QJsonObject json, QLatin1StringView key, const QJsonValue &v
                              {"modversion"_L1, "1.14.3"_L1},
                              {"created"_L1, "2026-09-01 08:00:00"_L1},
                              {"changelog"_L1, "<p>fixes</p>"_L1}};
-    const QJsonObject screenshot{
-        {"fileid"_L1, 8045},
-        {"mainfile"_L1, "https://moddbcdn.vintagestory.at/CarryOnLogo2.png"_L1},
-        {"filename"_L1, "CarryOnLogo2.png"_L1},
-        {"thumbnailfilename"_L1, "https://moddbcdn.vintagestory.at/CarryOnLogo2_55_60.png"_L1},
-        {"created"_L1, "2022-10-30 03:46:26"_L1}};
+    const QJsonObject screenshot{{"fileid"_L1, 8045},
+                                 {"mainfile"_L1, "https://moddbcdn.vintagestory.at/CarryOnLogo2.png"_L1},
+                                 {"filename"_L1, "CarryOnLogo2.png"_L1},
+                                 {"thumbnailfilename"_L1, "https://moddbcdn.vintagestory.at/CarryOnLogo2_55_60.png"_L1},
+                                 {"created"_L1, "2022-10-30 03:46:26"_L1}};
     return {{"modid"_L1, 890},
             {"assetid"_L1, 4405},
             {"name"_L1, "Carry On"_L1},
@@ -122,13 +123,13 @@ class ModEntryUnitTest : public QObject {
         QCOMPARE(info.versionString(), u"1.2.3-rc.1"_s);
     }
 
-    void localInfoDefaultsToPlaceholders() {
+    void localInfoDefaultsToEmpty() {
         const vsmm::ModLocalInfo info;
 
         QVERIFY(info.mName.isEmpty());
         QVERIFY(info.mId.isEmpty());
-        QCOMPARE(info.mDescription, u"None"_s);
-        QCOMPARE(info.mSide, u"Unknown"_s);
+        QVERIFY(info.mDescription.isEmpty());
+        QVERIFY(info.mSide.isEmpty());
         QCOMPARE(info.mAuthors, QStringList{u"Unknown"_s});
         QVERIFY(info.mDependencies.isEmpty());
         QVERIFY(info.mError.isEmpty());
@@ -141,6 +142,8 @@ class ModEntryUnitTest : public QObject {
         QCOMPARE(entry.getName(), u"Carry On (local)"_s);
         QCOMPARE(entry.getAuthors(), QStringList({u"local author"_s, u"Ghost"_s}));
         QCOMPARE(entry.getSide(), u"client"_s);
+        QCOMPARE(entry.getDescription(), u"Pick up chests"_s);
+        QCOMPARE(entry.getDependencies(), QStringList({u"game@1.22.0"_s, u"survival@*"_s}));
         QCOMPARE(str(entry.getVersion()), u"1.0.0"_s);
         QCOMPARE(entry.getFileInfo().fileName(), u"CarryOn-1.0.0.zip"_s);
         QCOMPARE(entry.toString(), u"carryon@1.0.0"_s);
@@ -252,8 +255,8 @@ class ModEntryUnitTest : public QObject {
     }
 
     void wrongTypedFieldsParseAsEmpty() {
-        const QJsonObject json{{"name"_L1, 42},          {"author"_L1, QJsonValue::Null}, {"urlalias"_L1, 7},
-                               {"tags"_L1, "Storage"_L1}, {"releases"_L1, "1.1.0"_L1},    {"screenshots"_L1, 3}};
+        const QJsonObject json{{"name"_L1, 42},           {"author"_L1, QJsonValue::Null}, {"urlalias"_L1, 7},
+                               {"tags"_L1, "Storage"_L1}, {"releases"_L1, "1.1.0"_L1},     {"screenshots"_L1, 3}};
 
         const auto info = vsmm::ModOnlineInfo::fromJson(json);
 
@@ -308,6 +311,8 @@ class ModEntryUnitTest : public QObject {
         QCOMPARE(entry.getName(), u"Carry On (local)"_s);
         QCOMPARE(entry.getAuthors(), QStringList({u"local author"_s, u"Ghost"_s}));
         QCOMPARE(entry.getSide(), u"client"_s);
+        QCOMPARE(entry.getDescription(), u"Pick up chests"_s);
+        QCOMPARE(entry.getDependencies(), QStringList({u"game@1.22.0"_s, u"survival@*"_s}));
         QCOMPARE(str(entry.getVersion()), u"1.0.0"_s);
         QCOMPARE(entry.getId(), u"carryon"_s);
     }
@@ -488,8 +493,7 @@ class ModEntryUnitTest : public QObject {
         QTest::addColumn<QJsonValue>("modversion");
         // dropping a release is only ok if it is also reported
         QTest::addColumn<QByteArray>("expectedWarning");
-        QTest::newRow("missing") << QJsonValue{QJsonValue::Undefined}
-                                 << QByteArray{"carryon: Cannot parse version ''"};
+        QTest::newRow("missing") << QJsonValue{QJsonValue::Undefined} << QByteArray{"carryon: Cannot parse version ''"};
         QTest::newRow("not-a-string") << QJsonValue{9} << QByteArray{"carryon: Cannot parse version ''"};
         QTest::newRow("unparsable") << QJsonValue{"not-a-version"_L1}
                                     << QByteArray{"carryon: Cannot parse version 'not-a-version'"};

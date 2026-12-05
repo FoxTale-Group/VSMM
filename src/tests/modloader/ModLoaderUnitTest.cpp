@@ -361,8 +361,7 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(info.mAuthors, QStringList({u"NerdScurvy"_s, u"Ghost"_s}));
         QCOMPARE(str(info.mVersion), u"1.2.3"_s);
         QCOMPARE(info.mFileInfo.absoluteFilePath(), zip);
-        // optional keys are absent from the fixture
-        QCOMPARE(info.mDescription, u"None"_s);
+        QVERIFY(info.mDescription.isEmpty());
         QCOMPARE(info.mSide, u"both"_s);
         QVERIFY(info.mDependencies.isEmpty());
         QVERIFY(info.mError.isEmpty());
@@ -542,7 +541,8 @@ class ModLoaderUnitTest : public QObject {
 
     void optionalModInfoKeysAreRead() {
         QJsonObject json = modInfo();
-        json["description"_L1] = "Carry chests"_L1;
+        // the description is trimmed
+        json["description"_L1] = "  Carry chests\n"_L1;
         json["side"_L1] = "Server"_L1;
         json["dependencies"_L1] = QJsonObject{{"game"_L1, "1.22.0"_L1}, {"survival"_L1, "1.22.0"_L1}};
         const QString zip = writeMod(u"carryon.zip"_s, toJson(json));
@@ -621,7 +621,7 @@ class ModLoaderUnitTest : public QObject {
         const auto info = vsmm::ModLoader::readLocalInfo(QUrl::fromLocalFile(zip));
 
         QVERIFY(info.mError.isEmpty());
-        QCOMPARE(info.mDescription, u"None"_s);
+        QVERIFY(info.mDescription.isEmpty());
         QVERIFY(info.mDependencies.isEmpty());
     }
 

@@ -47,7 +47,9 @@ class MODLISTMODEL_EXPORT ModListModel : public QAbstractListModel {
         IconRole,
         IdRole,
         FavoriteRole,
-        MarkedForUpdateRole
+        MarkedForUpdateRole,
+        DescriptionRole,
+        DependenciesRole,
     };
 
     explicit ModListModel(QObject *parent = nullptr);

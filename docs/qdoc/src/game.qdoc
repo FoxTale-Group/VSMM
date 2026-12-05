@@ -161,13 +161,13 @@
 
 /*!
     \qmlproperty string localModInfo::description
-    Description. The value is \c None when \c modinfo.json has none.
+    Description, trimmed. Empty when \c modinfo.json has none.
 */
 
 /*!
     \qmlproperty string localModInfo::side
-    The side that the mod runs on. The value is \c Unknown when
-    \c modinfo.json has none.
+    The side that the mod runs on: \c client, \c server or \c both. Defaults
+    to \c both when \c modinfo.json has none, and is empty when the read fails.
 */
 
 /*!
