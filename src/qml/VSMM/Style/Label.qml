@@ -4,6 +4,6 @@ import VSMM.Theme
 
 T.Label {
     font.pixelSize: Theme.fonts.body
-    color: Theme.colors.label
+    color: Theme.colors.text
     linkColor: Theme.colors.link
 }

@@ -48,7 +48,9 @@ VsmmWindow {
                 Layout.preferredHeight: 60
                 LayoutMirroring.enabled: true
 
-                defaultColor:   Theme.colors.buttonLaunch
+                defaultColor: Theme.colors.primary
+                textColor: Theme.colors.textDark
+                iconColor: Theme.colors.textDark
 
                 onClicked: {
                     console.info("Launching game...")

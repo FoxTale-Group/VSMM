@@ -48,7 +48,7 @@ T.ScrollBar {
 
             color: control.pressed ? Theme.colors.scrollBarHandlePress
                  : control.hovered ? Theme.colors.scrollBarHandleHover
-                 : Theme.colors.scrollBarHandleDefault
+                 : Theme.colors.scrollBarHandle
         }
     }
 }

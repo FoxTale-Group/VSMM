@@ -30,9 +30,9 @@ T.ToolTip {
 
     background: Rectangle {
         radius: Theme.radius.button
-        color: Theme.colors.tabPanelBackground
+        color: Theme.colors.surface
         border.width: 1
-        border.color: Theme.colors.tabPanelBorder
+        border.color: Theme.colors.border
     }
 
     enter: Transition {

@@ -46,7 +46,7 @@ T.Switch {
         y: control.topPadding + (control.availableHeight - height) / 2
 
         radius: height / 2
-        color: control.checked ? Theme.colors.switchTrackOn : Theme.colors.switchTrackOff
+        color: control.checked ? Theme.colors.accent : Theme.colors.control
         opacity: control.enabled ? 1.0 : 0.5
 
         Behavior on color {
@@ -70,9 +70,9 @@ T.Switch {
 
             // Off: transparent centre inside a solid ring, so the track reads through.
             // On: the centre fills and the ring becomes a dot.
-            color: control.checked ? Theme.colors.switchThumb : "transparent"
+            color: control.checked ? Theme.colors.text : "transparent"
             border.width: control.ringWidth
-            border.color: Theme.colors.switchThumb
+            border.color: Theme.colors.text
 
             Behavior on x {
                 NumberAnimation {
@@ -97,7 +97,7 @@ T.Switch {
 
         text: control.text
         font: control.font
-        color: Theme.colors.label
+        color: Theme.colors.text
         opacity: control.enabled ? 1.0 : 0.5
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

@@ -17,15 +17,15 @@ RowLayout
             [{
                 label: qsTr("Installed"),
                 value: ModStore.installedModsCount,
-                color: Theme.colors.statCardInstalledBg, textColor: Theme.colors.statCardInstalledText
+                color: Theme.colors.surface, textColor: Theme.colors.text
             }, {
                 label: qsTr("Enabled"),
                 value: ModStore.enabledModsCount,
-                color: Theme.colors.statCardInstalledBg, textColor: Theme.colors.statCardInstalledText
+                color: Theme.colors.surface, textColor: Theme.colors.text
             }, {
                 label: qsTr("Updates available"),
                 value: ModStore.updatesCount,
-                color: Theme.colors.statCardUpdatesBg, textColor: Theme.colors.statCardUpdatesText
+                color: Theme.colors.infoTint, textColor: Theme.colors.info
             }]
 
         delegate: Rectangle
@@ -46,7 +46,7 @@ RowLayout
                 Label {
                     text: modelData.label
                     font.pixelSize: Theme.fonts.body
-                    color: Theme.colors.labelAlt
+                    color: Theme.colors.textDim
                 }
                 Label {
                     text: modelData.value

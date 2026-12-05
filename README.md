@@ -389,6 +389,7 @@ This project is licensed under the **GNU General Public License v3.0**. See the 
 - [Qt](https://www.qt.io/): licensed under the GNU LGPL v3
 - [libzip](https://libzip.org/): licensed under the BSD 3-Clause License
 - [semver](https://github.com/Neargye/semver): licensed under the MIT License
+- [Apollo](https://lospec.com/palette-list/apollo) Color Palette by AdamCYounis
 
 ## Artificial Intelligence Usage
 

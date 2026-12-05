@@ -62,14 +62,14 @@ Item {
         Text {
             text: titleBar.windowTitleText
             font.pixelSize: Theme.fonts.body
-            color: Theme.colors.windowTitle
+            color: Theme.colors.textDim
             Layout.fillWidth: true
         }
 
         // Minimize Button
         Button {
             icon.source: Theme.icons.minimizeIcon
-            icon.color: Theme.colors.icon
+            icon.color: Theme.colors.text
             display: AbstractButton.IconOnly
             Layout.preferredWidth: 30
             Layout.preferredHeight: 30
@@ -77,7 +77,7 @@ Item {
             visible: titleBar.showMinimize
 
             background: Rectangle {
-                color: parent.hovered ? Theme.colors.flatButtonHover : "transparent"
+                color: parent.hovered ? Theme.colors.surfaceRaised : "transparent"
                 radius: 8
             }
 
@@ -88,7 +88,7 @@ Item {
         Button {
             // Change icon based on current state
             icon.source: Window.window.visibility === Window.Maximized ? Theme.icons.exitFullscreenIcon : Theme.icons.goFullscreenIcon
-            icon.color: Theme.colors.icon
+            icon.color: Theme.colors.text
             display: AbstractButton.IconOnly
             Layout.preferredWidth: 30
             Layout.preferredHeight: 30
@@ -96,7 +96,7 @@ Item {
             visible: titleBar.showMaximize
 
             background: Rectangle {
-                color: parent.hovered ? Theme.colors.flatButtonHover : "transparent"
+                color: parent.hovered ? Theme.colors.surfaceRaised : "transparent"
                 radius: 8
             }
 
@@ -112,17 +112,17 @@ Item {
         // Close Button
         Button {
             icon.source: Theme.icons.closeIcon
-            icon.color: Theme.colors.icon
+            icon.color: Theme.colors.text
             display: AbstractButton.IconOnly
             Layout.preferredWidth: 30
             Layout.preferredHeight: 30
 
             // Standard convention: Close buttons turn red on hover
             background: Rectangle {
-                color: parent.hovered ? Theme.colors.winButtonCloseHover : "transparent"
+                color: parent.hovered ? Theme.colors.error : "transparent"
                 radius: 8
             }
-            palette.buttonText: parent.hovered ? Theme.colors.winButtonCloseTextHover : Theme.colors.winButtonCloseText
+            palette.buttonText: parent.hovered ? Theme.colors.text : Theme.colors.textDim
 
             onClicked: Window.window.close()
         }

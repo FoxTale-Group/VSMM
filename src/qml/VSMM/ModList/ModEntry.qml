@@ -70,7 +70,7 @@ Rectangle {
                 // Mod Name
                 Label {
                     text: modName
-                    color: Theme.colors.label
+                    color: Theme.colors.text
                     font.pixelSize: Theme.fonts.label
                     Layout.maximumWidth: 200
                     elide: Text.ElideRight
@@ -80,28 +80,28 @@ Rectangle {
                 Label {
                     text: qsTr("by %1").arg(modAuthor[0])
                     font.pixelSize: Theme.fonts.body
-                    color: Theme.colors.labelAlt
+                    color: Theme.colors.textDim
                 }
 
                 // Dot divider
                 Label {
                     text: "·"
                     font.pixelSize: Theme.fonts.label
-                    color: Theme.colors.labelAlt
+                    color: Theme.colors.textDim
                 }
 
                 // Mod version
                 Label {
                     text: qsTr("v%1").arg(modVersion)
                     font.pixelSize: Theme.fonts.body
-                    color: Theme.colors.labelVersion
+                    color: Theme.colors.textDim
                 }
 
                 // Update available badge
                 Rectangle {
                     visible: modHasUpdate
                     radius: Theme.radius.badge
-                    color: Theme.colors.modUpdateBadgeBg
+                    color: Theme.colors.info
                     implicitWidth: updateLabel.width + 16
                     implicitHeight: 18
 
@@ -110,14 +110,14 @@ Rectangle {
                         anchors.centerIn: parent
                         text: qsTr("v%1 available").arg(modLatestVersion)
                         font.pixelSize: Theme.fonts.body
-                        color: Theme.colors.modUpdateBadgeText
+                        color: Theme.colors.textDark
                     }
                 }
                 // Latest version badge
                 Rectangle {
                     visible: !modHasUpdate
                     radius: Theme.radius.badge
-                    color: Theme.colors.modLatestBadgeBg
+                    color: Theme.colors.success
                     implicitWidth: latestLabel.width + 16
                     implicitHeight: 18
 
@@ -126,7 +126,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: qsTr("Latest")
                         font.pixelSize: Theme.fonts.body
-                        color: Theme.colors.modLatestBadgeText
+                        color: Theme.colors.textDark
                     }
                 }
             }
@@ -143,16 +143,7 @@ Rectangle {
                     property string modSideText: modSide
 
                     visible: !StringHelpers.isNullOrWhitespace(modSideText)
-                    color: {
-                        switch (modSideText) {
-                            case "client":
-                                return Theme.colors.modSideClientBg;
-                            case "server":
-                                return Theme.colors.modSideServerBg;
-                            case "both":
-                                return Theme.colors.modSideBothBg;
-                        }
-                    }
+                    color: Theme.colors.surfaceRaised
 
                     radius: Theme.radius.badge
                     implicitWidth: modSideLabel.width + 16
@@ -163,18 +154,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: StringHelpers.capitalizeModSide(modSideBadge.modSideText)
                         font.pixelSize: Theme.fonts.body
-                        color: {
-                            switch (modSideBadge.modSideText) {
-                                case "client":
-                                    return Theme.colors.modSideClientFg;
-                                case "server":
-                                    return Theme.colors.modSideServerFg;
-                                case "both":
-                                    return Theme.colors.modSideBothFg;
-                                default:
-                                    return Theme.colors.label;
-                            }
-                        }
+                        color: Theme.colors.textDim
                     }
                 }
 
@@ -183,9 +163,9 @@ Rectangle {
                     delegate: Label {
                         text: modelData
                         font.pixelSize: Theme.fonts.meta
-                        color: Theme.colors.modTagText
+                        color: Theme.colors.textDim
                         background: Rectangle {
-                            color: Theme.colors.modTagBg
+                            color: Theme.colors.surfaceRaised
                             radius: Theme.radius.chip
                         }
                         padding: 2
