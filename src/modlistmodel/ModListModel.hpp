@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <IModInfoCache.hpp>
 #include <IModStore.hpp>
 #include <ModEntry.hpp>
 #include <ModListModelExport.hpp>
@@ -55,6 +56,7 @@ class MODLISTMODEL_EXPORT ModListModel : public QAbstractListModel {
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
     void setStore(IModStore *store);
+    void setInfoCache(IModInfoCache *infoCache);
 
   private slots:
     void onModAdded(QStringView modId);
@@ -64,6 +66,7 @@ class MODLISTMODEL_EXPORT ModListModel : public QAbstractListModel {
 
   private:
     IModStore *mStore{nullptr};
+    IModInfoCache *mInfoCache{nullptr};
     QStringList mOrder;           // mods ids
     QHash<QString, int> mIdToRow; // mod id -> row index
 };

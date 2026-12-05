@@ -272,6 +272,31 @@ class ModInfoCacheUnitTest : public QObject {
         QVERIFY(mCache->getModInfo(u"CarryOn"_s));
     }
 
+    // tags
+
+    void storedTagsReadBackInOrder() {
+        mCache->setModInfo(u"carryon"_s, fullInfo());
+
+        QCOMPARE(mCache->getModTags(u"carryon"_s), QStringList({u"Storage"_s, u"QoL"_s}));
+        QCOMPARE(mCache->getModTags(u"CarryOn"_s), QStringList({u"Storage"_s, u"QoL"_s}));
+    }
+
+    void unknownModHasNoTags() {
+        mCache->setModInfo(u"carryon"_s, fullInfo());
+
+        QVERIFY(mCache->getModTags(u"betterruins"_s).isEmpty());
+    }
+
+    void unreadableTagsTableGivesNoTags() {
+        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QCOMPARE(execRaw({u"DROP TABLE mod_detail_tags"_s}), QString{});
+        QTest::ignoreMessage(
+            QtWarningMsg,
+            QRegularExpression{u"^Cannot read tags of carryon: .*no such table: mod_detail_tags( |$)"_s});
+
+        QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
+    }
+
     void otherSchemaVersionRebuildsTheDatabase() {
         mCache->setModInfo(u"carryon"_s, fullInfo());
         mCache.reset();
@@ -314,6 +339,8 @@ class ModInfoCacheUnitTest : public QObject {
 
         mCache->setModInfo(u"carryon"_s, fullInfo());
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
+        QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
+        QVERIFY(mCache->staleModIds().isEmpty());
         storeList(listReply({listEntry(890, {u"carryon"_s}, QJsonValue{CARRYON_RELEASED})}), false);
     }
 
@@ -393,6 +420,8 @@ class ModInfoCacheUnitTest : public QObject {
 
         mCache->setModInfo(u"carryon"_s, fullInfo());
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
+        QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
+        QVERIFY(mCache->staleModIds().isEmpty());
         QVERIFY(!mCache->modListStoredAt().isValid());
         storeList(listReply({listEntry(890, {u"carryon"_s}, QJsonValue{CARRYON_RELEASED})}), false);
     }
@@ -681,6 +710,64 @@ class ModInfoCacheUnitTest : public QObject {
         mCache->setModInfo(listedId, fullInfo(stored));
 
         QCOMPARE(mCache->getModInfo(listedId).has_value(), hit);
+    }
+
+    // stale ids
+
+    void emptyCacheHasNoStaleIds() { QVERIFY(mCache->staleModIds().isEmpty()); }
+
+    void staleIdsFollowTheStoredList_data() {
+        QTest::addColumn<QString>("storedId");
+        QTest::addColumn<QStringList>("listedIds");
+        QTest::addColumn<QJsonValue>("listed");
+        QTest::addColumn<QDateTime>("stored");
+        QTest::addColumn<QStringList>("stale");
+        const QDateTime released = utc({2026, 10, 14}, {14, 48, 50});
+        const QStringList carryon{u"carryon"_s, u"carryonextra"_s};
+        QTest::newRow("same") << u"carryon"_s << carryon << QJsonValue{CARRYON_RELEASED} << released << QStringList{};
+        QTest::newRow("newer-in-list") << u"carryon"_s << carryon << QJsonValue{"2026-11-07 19:02:11"_L1} << released
+                                       << QStringList{u"carryon"_s};
+        QTest::newRow("second-id-of-the-page") << u"carryonextra"_s << carryon << QJsonValue{"2026-11-07 19:02:11"_L1}
+                                               << released << QStringList{u"carryonextra"_s};
+        // missing dates count as stale, like the details lookup misses on them
+        QTest::newRow("listed-date-missing") << u"carryon"_s << carryon << QJsonValue{QJsonValue::Undefined}
+                                             << released << QStringList{u"carryon"_s};
+        QTest::newRow("stored-date-missing") << u"carryon"_s << carryon << QJsonValue{CARRYON_RELEASED} << QDateTime{}
+                                             << QStringList{u"carryon"_s};
+        QTest::newRow("both-dates-missing") << u"carryon"_s << carryon << QJsonValue{QJsonValue::Undefined}
+                                            << QDateTime{} << QStringList{u"carryon"_s};
+        // the details lookup hits for these, so nothing to refresh
+        QTest::newRow("not-in-list") << u"carryon"_s << QStringList{u"betterruins"_s}
+                                     << QJsonValue{"2026-11-07 19:02:11"_L1} << released << QStringList{};
+    }
+
+    void staleIdsFollowTheStoredList() {
+        QFETCH(const QString, storedId);
+        QFETCH(const QStringList, listedIds);
+        QFETCH(const QJsonValue, listed);
+        QFETCH(const QDateTime, stored);
+        QFETCH(const QStringList, stale);
+        storeList(listReply({listEntry(890, listedIds, listed)}), true);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+
+        mCache->setModInfo(storedId, fullInfo(stored));
+
+        QCOMPARE(mCache->staleModIds(), stale);
+    }
+
+    void unreadableListGivesNoStaleIds() {
+        storeList(listReply({listEntry(890, {u"carryon"_s}, QJsonValue{"2026-11-07 19:02:11"_L1})}), true);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QCOMPARE(execRaw({u"DROP TABLE mod_list"_s}), QString{});
+        QTest::ignoreMessage(QtWarningMsg,
+                             QRegularExpression{u"^Cannot read stale mod ids: .*no such table: mod_list( |$)"_s});
+
+        QVERIFY(mCache->staleModIds().isEmpty());
     }
 
     // a select left open keeps the old snapshot, and a write on it fails once the worker has committed

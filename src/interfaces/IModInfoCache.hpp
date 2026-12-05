@@ -24,6 +24,7 @@
 #include <QDateTime>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -37,6 +38,9 @@ class INTERFACES_EXPORT IModInfoCache : public QObject {
     [[nodiscard]] virtual std::optional<ModOnlineInfo> getModInfo(const QString &modId) const = 0;
     virtual void setModInfo(const QString &modId, const ModOnlineInfo &modInfo) = 0;
     virtual void storeModList(QByteArray modList) = 0;
+    [[nodiscard]] virtual QStringList getModTags(const QString &modId) const = 0;
+    // ids of stored details whose lastreleased differs from the stored list
+    [[nodiscard]] virtual QStringList staleModIds() const = 0;
     // invalid when no list is stored
     [[nodiscard]] virtual QDateTime modListStoredAt() const = 0;
 

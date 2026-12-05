@@ -424,6 +424,48 @@ void ModInfoCache::storeModList(QByteArray modList) {
     });
 }
 
+QStringList ModInfoCache::getModTags(const QString &modId) const {
+    if (!getQuery(QueryType::Tags)) {
+        return {};
+    }
+
+    QSqlQuery &tags = *getQuery(QueryType::Tags);
+    const auto finishQuery = qScopeGuard([&tags] { tags.finish(); });
+    tags.bindValue(u":mod_id"_s, modId);
+    if (!tags.exec()) {
+        qCWarning(cModInfoCache, "Cannot read tags of %s: %s", qUtf8Printable(modId),
+                  qUtf8Printable(tags.lastError().text()));
+        return {};
+    }
+
+    QStringList result;
+    while (tags.next()) {
+        result.append(tags.value(0).toString());
+    }
+    return result;
+}
+
+QStringList ModInfoCache::staleModIds() const {
+    if (!getQuery(QueryType::Details)) {
+        return {};
+    }
+
+    QSqlQuery query{mDatabase};
+    if (!query.exec(u"SELECT d.mod_id FROM mod_details d"
+                    " JOIN mod_list_ids i ON i.mod_id = d.mod_id"
+                    " JOIN mod_list l ON l.modid = i.modid"
+                    " WHERE NOT coalesce(l.lastreleased = d.lastreleased, 0)"_s)) {
+        qCWarning(cModInfoCache, "Cannot read stale mod ids: %s", qUtf8Printable(query.lastError().text()));
+        return {};
+    }
+
+    QStringList result;
+    while (query.next()) {
+        result.append(query.value(0).toString());
+    }
+    return result;
+}
+
 QDateTime ModInfoCache::modListStoredAt() const {
     if (!getQuery(QueryType::Details)) {
         return {};
