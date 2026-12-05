@@ -47,7 +47,7 @@ void ModFilesTracker::reset(const QList<QDir> &modsDirs) {
         QHash<QString, KnownZip> &knownZips = mKnownZips[modsDir.absolutePath()];
         QStringList watch{modsDir.absolutePath()};
         for (const QFileInfo &zip : modsDir.entryInfoList({IModStore::MOD_FILE_PATTERN}, IModStore::MOD_FILE_TYPES)) {
-            knownZips.emplace(zip.absoluteFilePath(), zip.lastModified());
+            knownZips.emplace(zip.absoluteFilePath(), zip);
             watch.append(zip.absoluteFilePath());
         }
         mWatcher.addPaths(watch);
@@ -61,7 +61,7 @@ void ModFilesTracker::refresh(const QString &path, const QString &modId) {
         return;
     }
     if (file.exists()) {
-        knownZips->emplace(file.absoluteFilePath(), file.lastModified(), modId);
+        knownZips->emplace(file.absoluteFilePath(), file, modId);
         mWatcher.addPath(file.absoluteFilePath());
     } else {
         knownZips->remove(file.absoluteFilePath());
@@ -97,13 +97,14 @@ void ModFilesTracker::onDirsChanged() {
         for (const QFileInfo &zip : QDir{dir}.entryInfoList({IModStore::MOD_FILE_PATTERN}, IModStore::MOD_FILE_TYPES)) {
             const QString path = zip.absoluteFilePath();
             const auto previous = knownZips.find(path);
-            if (previous != knownZips.end() && previous->mModified == zip.lastModified()) {
+            if (previous != knownZips.end() && previous->mModified == zip.lastModified() &&
+                previous->mSize == zip.size()) {
                 current.insert(path, std::move(*previous));
                 continue;
             }
             qCInfo(cModFilesTracker, "Mod file %s was %s", qUtf8Printable(path),
                    previous == knownZips.end() ? "added" : "changed");
-            current.emplace(path, zip.lastModified());
+            current.emplace(path, zip);
             found.append(path);
         }
         for (const QString &path : knownZips.keys()) {
