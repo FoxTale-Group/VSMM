@@ -7,9 +7,9 @@
   second place to update at release time.
 
   The component id is reverse-DNS per AppStream convention, derived from the GitHub org
-  since the project has no domain. It deliberately does not match VSMM.desktop; the
-  <launchable> tag below is what links the two, so the desktop file and icon keep their
-  existing names and nothing about desktop integration changes.
+  since the project has no domain. It does not match the desktop file names; the
+  <launchable> tag below links them, and CMake fills it in for the native packages and
+  the AppImage, which has a desktop file of its own.
 -->
 <component type="desktop-application">
   <id>io.github.foxtale_group.VSMM</id>
@@ -24,7 +24,7 @@
     <name>FoxTale Group - VSMM Team</name>
   </developer>
 
-  <launchable type="desktop-id">VSMM.desktop</launchable>
+  <launchable type="desktop-id">@VSMM_DESKTOP_ID@</launchable>
 
   <description>
     <p>

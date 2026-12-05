@@ -1,5 +1,20 @@
 include_guard(GLOBAL)
 
+# Writes VSMM's desktop entry to PATH, shown under NAME, with any extra lines passed after it.
+function(vsmm_write_desktop_entry path name)
+    file(WRITE "${path}"
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=${name}\n"
+            "Comment=A custom mod manager for Vintage Story\n"
+            "Exec=${CMAKE_PROJECT_NAME}\n"
+            "Icon=VSMM\n"
+            "Categories=Game;Utility;\n"
+            "Terminal=false\n"
+            ${ARGN}
+    )
+endfunction()
+
 # Install rules and CPack settings for the Linux tarballs, DEB and RPM.
 # Called by vsmm_setup_packaging(), whose scope receives the CPACK_* variables.
 macro(vsmm_package_linux target)
@@ -8,17 +23,12 @@ macro(vsmm_package_linux target)
     set(CPACK_GENERATOR "TXZ;TGZ;DEB;RPM")
     set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
 
-    # Dynamically generate .desktop file
-    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/VSMM.desktop"
-            "[Desktop Entry]\n"
-            "Type=Application\n"
-            "Name=${APP_DISPLAY_NAME}\n"
-            "Comment=A custom mod manager for Vintage Story\n"
-            "Exec=${CMAKE_PROJECT_NAME}\n"
-            "Icon=VSMM\n"
-            "Categories=Game;Utility;\n"
-            "Terminal=false\n"
-    )
+    vsmm_write_desktop_entry("${CMAKE_CURRENT_BINARY_DIR}/VSMM.desktop" "${APP_DISPLAY_NAME}")
+
+    # AppImage variant for scripts/build_appimage.py, named apart so it can't hide the native entry
+    set(VSMM_APPIMAGE_DESKTOP_ID "io.github.foxtale_group.VSMM.AppImage.desktop")
+    vsmm_write_desktop_entry("${CMAKE_BINARY_DIR}/appimage/${VSMM_APPIMAGE_DESKTOP_ID}"
+            "${APP_DISPLAY_NAME} (AppImage)" "StartupWMClass=${CMAKE_PROJECT_NAME}\n")
 
     # Install .desktop file and icon
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/VSMM.desktop" DESTINATION share/applications)
@@ -27,8 +37,12 @@ macro(vsmm_package_linux target)
     # AppStream metadata for software centres.
     # Read from a repo or after install, never from a downloaded .rpm/.deb.
     string(TIMESTAMP VSMM_RELEASE_DATE "%Y-%m-%d" UTC)
+    set(VSMM_DESKTOP_ID "VSMM.desktop")
     configure_file("${CMAKE_SOURCE_DIR}/packaging/io.github.foxtale_group.VSMM.metainfo.xml.in"
                    "${CMAKE_CURRENT_BINARY_DIR}/io.github.foxtale_group.VSMM.metainfo.xml" @ONLY)
+    set(VSMM_DESKTOP_ID "${VSMM_APPIMAGE_DESKTOP_ID}")
+    configure_file("${CMAKE_SOURCE_DIR}/packaging/io.github.foxtale_group.VSMM.metainfo.xml.in"
+                   "${CMAKE_BINARY_DIR}/appimage/io.github.foxtale_group.VSMM.metainfo.xml" @ONLY)
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/io.github.foxtale_group.VSMM.metainfo.xml" DESTINATION share/metainfo)
 
     # --- DEB-SPECIFIC ---
