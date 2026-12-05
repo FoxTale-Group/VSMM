@@ -21,7 +21,6 @@
 #include <ConfigMock.hpp>
 #include <GameMngr.hpp>
 
-#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QRegularExpression>
@@ -54,6 +53,7 @@ struct LoadedGameMngr {
         }
         config.setGameConfigDir(gameDir.path());
         QTest::ignoreMessage(QtCriticalMsg, "config paths.gameExe value is empty");
+        QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
         gameMngr.setConfig(&config);
         // every good read logs the list, readDisabledModsAreLogged pins the text
         if (settings["stringListSettings"_L1]["disabledMods"_L1].isArray()) {
@@ -94,7 +94,10 @@ void collectChangedPaths(QtMsgType type, const QMessageLogContext &context, cons
 class GameMngrUnitTest : public QObject {
     Q_OBJECT
 
-    static void ignoreEmptyGameExe() { QTest::ignoreMessage(QtCriticalMsg, "config paths.gameExe value is empty"); }
+    static void ignoreEmptyGameExe() {
+        QTest::ignoreMessage(QtCriticalMsg, "config paths.gameExe value is empty");
+        QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
+    }
     // only gamemngr logs, and no tracing: no test pins a debug line
     static void onlyGameMngrLogs() {
         QLoggingCategory::setFilterRules(u"*=false\ngamemngr=true\ngamemngr.debug=false"_s);
@@ -757,7 +760,13 @@ class GameMngrUnitTest : public QObject {
 
         vsmm::GameMngr gameMngr;
         gameMngr.setConfig(&config);
-        // startup read is blocking, so the version is already there
+        QSignalSpy modsDirChangedSpy{&gameMngr, &vsmm::GameMngr::modsDirsChanged};
+        QTest::ignoreMessage(QtInfoMsg, "No disabled mods");
+        config.validate();
+
+        // startup scan waits for game version
+        QCOMPARE(modsDirChangedSpy.count(), 0);
+        QVERIFY(modsDirChangedSpy.wait());
         QVERIFY(gameMngr.getGameVersion());
 
         QCOMPARE(QString::fromStdString(gameMngr.getGameVersion()->to_string()), u"1.22.5"_s);
@@ -790,18 +799,21 @@ class GameMngrUnitTest : public QObject {
             // tail of this one is the platform's own errno text
             QTest::ignoreMessage(QtCriticalMsg,
                                  QRegularExpression{u"^Game exe failed while reading the version: .*\\(0\\)$"_s});
+            QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
             break;
         case GarbageOutput:
             SKIP_WITHOUT_POSIX_SHELL();
             gameExe = writeFakeGameExe(dir, u"not-a-version"_s);
             QVERIFY(!gameExe.isEmpty());
             QTest::ignoreMessage(QtCriticalMsg, "Failed to parse game version");
+            QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
             break;
         case CrashingExecutable:
             SKIP_WITHOUT_POSIX_SHELL();
             gameExe = writeCrashingExe(dir);
             QVERIFY(!gameExe.isEmpty());
             QTest::ignoreMessage(QtCriticalMsg, "Game exe failed while reading the version: Process crashed (1)");
+            QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
             break;
         }
 
@@ -811,6 +823,11 @@ class GameMngrUnitTest : public QObject {
         vsmm::GameMngr gameMngr;
         gameMngr.setConfig(&config);
 
+        QSignalSpy modsDirChangedSpy{&gameMngr, &vsmm::GameMngr::modsDirsChanged};
+        QTest::ignoreMessage(QtInfoMsg, "No disabled mods");
+        config.validate();
+
+        QTRY_COMPARE(modsDirChangedSpy.count(), 1);
         QVERIFY(!gameMngr.getGameVersion());
         QVERIFY(gameMngr.property("gameVersion").toString().isEmpty());
     }
@@ -858,13 +875,14 @@ class GameMngrUnitTest : public QObject {
 
         vsmm::GameMngr gameMngr;
         gameMngr.setConfig(&config);
-        QVERIFY(gameMngr.getGameVersion());
+        QTRY_VERIFY(gameMngr.getGameVersion());
         QCOMPARE(gameMngr.property("gameVersion").toString(), u"1.22.5"_s);
         QSignalSpy spy{&gameMngr, &vsmm::GameMngr::gameVersionChanged};
 
         // user repoints the app at an exe that is gone
         QTest::ignoreMessage(QtCriticalMsg,
                              QRegularExpression{u"^Game exe failed while reading the version: .*\\(0\\)$"_s});
+        QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
         config.setGameExePath(dir.absoluteFilePath(u"gone"_s));
 
         QTRY_VERIFY(!gameMngr.getGameVersion());
@@ -987,13 +1005,14 @@ class GameMngrUnitTest : public QObject {
 
         vsmm::GameMngr gameMngr;
         QTest::ignoreMessage(QtCriticalMsg, "Game exe did not exit for --version; is paths.gameExe the right binary?");
+        QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
         gameMngr.setConfig(&config);
 
-        QElapsedTimer timer;
-        timer.start();
+        QSignalSpy scanSpy{&gameMngr, &vsmm::GameMngr::modsDirsChanged};
+        QTest::ignoreMessage(QtInfoMsg, "No disabled mods");
+        config.validate();
+        QVERIFY(scanSpy.wait(10000));
         QVERIFY(!gameMngr.getGameVersion());
-        // guards against falling back to QProcess 30 s default
-        QVERIFY2(timer.elapsed() < 10000, qPrintable(QString::number(timer.elapsed())));
 
         // timed out probe must be killed, or every later read gets refused
         const QString exe = writeFakeGameExe(dir, u"1.22.5"_s);
@@ -1016,7 +1035,7 @@ class GameMngrUnitTest : public QObject {
         gameMngr.setConfig(&config);
         QVERIFY(!gameMngr.getGameVersion());
 
-        ignoreEmptyGameExe();
+        QTest::ignoreMessage(QtCriticalMsg, "config paths.gameExe value is empty");
         gameMngr.launchGame();
 
         QVERIFY(!QFile::exists(QDir{gameDir.path()}.absoluteFilePath(u"launched"_s)));

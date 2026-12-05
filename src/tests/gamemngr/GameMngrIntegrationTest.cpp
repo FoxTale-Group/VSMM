@@ -43,7 +43,10 @@ class GameMngrIntegrationTest : public QObject {
         return settings.status() == QSettings::NoError;
     }
 
-    static void ignoreEmptyGameExe() { QTest::ignoreMessage(QtCriticalMsg, "config paths.gameExe value is empty"); }
+    static void ignoreEmptyGameExe() {
+        QTest::ignoreMessage(QtCriticalMsg, "config paths.gameExe value is empty");
+        QTest::ignoreMessage(QtCriticalMsg, "Game version unknown, update detection is disabled");
+    }
 
   private slots:
     void initTestCase() {
