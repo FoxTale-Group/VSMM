@@ -46,6 +46,7 @@ class MODINFOCACHE_EXPORT ModInfoCache : public IModInfoCache {
     void setModInfo(const QString &modId, const ModOnlineInfo &modInfo) override;
     void storeModList(QByteArray modList) override;
     [[nodiscard]] QStringList getModTags(const QString &modId) const override;
+    [[nodiscard]] QStringList staleModIds() const override;
     [[nodiscard]] QDateTime modListStoredAt() const override;
 
   private:

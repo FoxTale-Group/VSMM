@@ -445,6 +445,27 @@ QStringList ModInfoCache::getModTags(const QString &modId) const {
     return result;
 }
 
+QStringList ModInfoCache::staleModIds() const {
+    if (!getQuery(QueryType::Details)) {
+        return {};
+    }
+
+    QSqlQuery query{mDatabase};
+    if (!query.exec(u"SELECT d.mod_id FROM mod_details d"
+                    " JOIN mod_list_ids i ON i.mod_id = d.mod_id"
+                    " JOIN mod_list l ON l.modid = i.modid"
+                    " WHERE NOT coalesce(l.lastreleased = d.lastreleased, 0)"_s)) {
+        qCWarning(cModInfoCache, "Cannot read stale mod ids: %s", qUtf8Printable(query.lastError().text()));
+        return {};
+    }
+
+    QStringList result;
+    while (query.next()) {
+        result.append(query.value(0).toString());
+    }
+    return result;
+}
+
 QDateTime ModInfoCache::modListStoredAt() const {
     if (!getQuery(QueryType::Details)) {
         return {};
