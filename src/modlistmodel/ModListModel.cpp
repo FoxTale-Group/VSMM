@@ -128,6 +128,7 @@ void ModListModel::setInfoCache(IModInfoCache *infoCache) {
     // GCOVR_EXCL_STOP
 
     mInfoCache = infoCache;
+    connect(mInfoCache, &IModInfoCache::modsDetailsStored, this, &ModListModel::onModsDetailsStored);
 }
 
 void ModListModel::onModAdded(QStringView modId) {
@@ -183,5 +184,18 @@ void ModListModel::onModRemoved(QStringView modId) {
         mIdToRow.insert(mOrder[i], static_cast<int>(i));
     }
     endRemoveRows();
+}
+
+void ModListModel::onModsDetailsStored(QSet<QString> storedModsDetails) {
+    for (const QString &modId : storedModsDetails) {
+        const auto it = mIdToRow.constFind(modId);
+        if (it == mIdToRow.constEnd()) {
+            qCDebug(cModListModel, "Mod %s details stored outside the model", qUtf8Printable(modId));
+            continue;
+        }
+
+        const QModelIndex idx = index(*it);
+        emit dataChanged(idx, idx, {TagsRole});
+    }
 }
 } // namespace vsmm

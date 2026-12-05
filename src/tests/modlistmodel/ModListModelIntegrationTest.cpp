@@ -236,12 +236,15 @@ class ModListModelIntegrationTest : public QObject {
         const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
 
         const vsmm::ModOnlineInfo info = onlineInfo({release(u"1.1.0"_s, {u"1.22.0"_s})});
-        // the loader stores the details before the store gets them
-        mCache->setModInfo(u"carryon"_s, info);
+        // the store gets the details first, the writer stores them later
+        mCache->storeModsDetails({{u"carryon"_s, info}});
         store().updateOnline(u"carryon"_s, info);
 
-        QCOMPARE(changed.count(), 1);
+        // wait for the writer to store the details, 1st signal updateOnline, 2nd cache writer
+        QTRY_COMPARE(changed.count(), 2);
         QCOMPARE(changedRows(changed.at(0)), qMakePair(0, 0));
+        QCOMPARE(changedRows(changed.at(1)), qMakePair(0, 0));
+        QCOMPARE(changed.at(1).at(2).value<QList<int>>(), QList<int>{Roles::TagsRole});
         QCOMPARE(role(0, Roles::NameRole).toString(), u"carryon (local)"_s);
         QCOMPARE(role(0, Roles::TagsRole).toStringList(), QStringList({u"Storage"_s, u"QoL"_s}));
         QVERIFY(role(1, Roles::TagsRole).toStringList().isEmpty());

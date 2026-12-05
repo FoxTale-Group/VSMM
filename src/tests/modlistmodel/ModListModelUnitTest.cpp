@@ -23,10 +23,12 @@
 
 #include <QAbstractItemModelTester>
 #include <QLoggingCategory>
+#include <QSet>
 #include <QSignalSpy>
 #include <QStringListModel>
 #include <QTest>
 
+#include <algorithm>
 #include <memory>
 
 using namespace Qt::StringLiterals;
@@ -465,6 +467,42 @@ class ModListModelUnitTest : public QObject {
         emit mStore->modUpdated(u"ghost"_s);
 
         QCOMPARE(changed.count(), 0);
+    }
+
+    // tags come from the cache, so the rows refresh once the writer has stored them
+    void storedDetailsRefreshTheTags() {
+        addThree();
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        emit mCache->modsDetailsStored({u"animalcages"_s, u"carryon"_s});
+
+        QCOMPARE(changed.count(), 2);
+        // a set has no fixed order
+        QList rows{changedRows(changed.at(0)), changedRows(changed.at(1))};
+        std::ranges::sort(rows);
+        QCOMPARE(rows, (QList{qMakePair(0, 0), qMakePair(2, 2)}));
+        for (const QList<QVariant> &args : changed) {
+            QCOMPARE(args.at(2).value<QList<int>>(), QList<int>{Roles::TagsRole});
+        }
+    }
+
+    void storedDetailsOutsideTheModelAreSkipped() {
+        mStore->add(mod(u"carryon"_s));
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+        // a set has no fixed order, pick an unknown id that comes before carryon
+        QSet<QString> stored;
+        for (int i = 0; i < 100 && (stored.isEmpty() || *stored.cbegin() == u"carryon"_s); ++i) {
+            stored = {u"ghost%1"_s.arg(i), u"carryon"_s};
+        }
+        QCOMPARE_NE(*stored.cbegin(), u"carryon"_s);
+
+        enableModelTracing();
+        QTest::ignoreMessage(QtDebugMsg,
+                             qPrintable(u"Mod %1 details stored outside the model"_s.arg(*stored.cbegin())));
+        emit mCache->modsDetailsStored(stored);
+
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changedRows(changed.at(0)), qMakePair(0, 0));
     }
 };
 

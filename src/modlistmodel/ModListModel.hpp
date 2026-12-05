@@ -63,6 +63,7 @@ class MODLISTMODEL_EXPORT ModListModel : public QAbstractListModel {
     void onModUpdated(QStringView modId);
     void onModsReloading();
     void onModRemoved(QStringView modId);
+    void onModsDetailsStored(QSet<QString> storedModsDetails);
 
   private:
     IModStore *mStore{nullptr};

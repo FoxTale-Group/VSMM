@@ -23,12 +23,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QScopeGuard>
+#include <QSet>
+#include <QSignalSpy>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -197,9 +200,19 @@ class ModInfoCacheUnitTest : public QObject {
         QCOMPARE(*stored, expectedStored);
     }
 
+    // the writer runs one task at a time in order, so the answer to an empty list comes after the details write
+    [[nodiscard]] bool storeDetails(QHash<QString, vsmm::ModOnlineInfo> details) {
+        mCache->storeModsDetails(std::move(details));
+        QTest::ignoreMessage(QtWarningMsg, "Mod list reply has no mods, keeping the stored list");
+        storeList(listReply({}), false);
+        return !QTest::currentTestFailed();
+    }
+
   private slots:
     void initTestCase() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodinfocache=true\nmodinfocache.info=false\nmodinfocache.debug=false"_s);
+        QLoggingCategory::setFilterRules(
+            u"*=false\nmodinfocache=true\nmodinfocache.info=false\nmodinfocache.debug=false\n"
+            u"modinfocache.writer=true\nmodinfocache.writer.info=false\nmodinfocache.writer.debug=false"_s);
         QStandardPaths::setTestModeEnabled(true);
         QVERIFY2(dbPath().contains("qttest"_L1), qPrintable(dbPath()));
     }
@@ -223,7 +236,7 @@ class ModInfoCacheUnitTest : public QObject {
     void storedDetailsReadBackEqual() {
         const vsmm::ModOnlineInfo info = fullInfo();
 
-        mCache->setModInfo(u"carryon"_s, info);
+        QVERIFY(storeDetails({{u"carryon"_s, info}}));
         const auto stored = mCache->getModInfo(u"carryon"_s);
 
         QVERIFY(stored);
@@ -238,13 +251,13 @@ class ModInfoCacheUnitTest : public QObject {
     }
 
     void secondStoreReplacesTheChildRows() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         vsmm::ModOnlineInfo smaller = fullInfo();
         smaller.mReleases = {release(u"1.14.3"_s, {u"1.21.0"_s}, 60001)};
         smaller.mTags = {u"QoL"_s};
         smaller.mScreenshots.clear();
 
-        mCache->setModInfo(u"carryon"_s, smaller);
+        QVERIFY(storeDetails({{u"carryon"_s, smaller}}));
 
         const auto stored = mCache->getModInfo(u"carryon"_s);
         QVERIFY(stored);
@@ -256,7 +269,7 @@ class ModInfoCacheUnitTest : public QObject {
     }
 
     void detailsSurviveAReopen() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
 
         reopen();
 
@@ -267,7 +280,7 @@ class ModInfoCacheUnitTest : public QObject {
 
     // modinfo ids and api ids do not always agree on case
     void idCaseDoesNotMatter() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
 
         QVERIFY(mCache->getModInfo(u"CarryOn"_s));
     }
@@ -275,20 +288,20 @@ class ModInfoCacheUnitTest : public QObject {
     // tags
 
     void storedTagsReadBackInOrder() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
 
         QCOMPARE(mCache->getModTags(u"carryon"_s), QStringList({u"Storage"_s, u"QoL"_s}));
         QCOMPARE(mCache->getModTags(u"CarryOn"_s), QStringList({u"Storage"_s, u"QoL"_s}));
     }
 
     void unknownModHasNoTags() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
 
         QVERIFY(mCache->getModTags(u"betterruins"_s).isEmpty());
     }
 
     void unreadableTagsTableGivesNoTags() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QCOMPARE(execRaw({u"DROP TABLE mod_detail_tags"_s}), QString{});
         QTest::ignoreMessage(
             QtWarningMsg,
@@ -298,7 +311,7 @@ class ModInfoCacheUnitTest : public QObject {
     }
 
     void otherSchemaVersionRebuildsTheDatabase() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         mCache.reset();
         QCOMPARE(execRaw({u"PRAGMA user_version = 0"_s, u"CREATE TABLE old_table (x INTEGER)"_s}), QString{});
 
@@ -306,13 +319,12 @@ class ModInfoCacheUnitTest : public QObject {
 
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
         QCOMPARE(queryRaw(u"SELECT count(*) FROM sqlite_schema WHERE name = 'old_table'"_s).toInt(), 0);
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QVERIFY(mCache->getModInfo(u"carryon"_s));
     }
 
     void oldDetailsArePrunedOnOpen() {
-        mCache->setModInfo(u"carryon"_s, fullInfo());
-        mCache->setModInfo(u"betterruins"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}, {u"betterruins"_s, fullInfo()}}));
         mCache.reset();
         const qint64 oldFetch = QDateTime::currentSecsSinceEpoch() - std::chrono::seconds{std::chrono::days{31}}.count();
         QCOMPARE(execRaw({u"UPDATE mod_details SET fetched_at = %1 WHERE mod_id = 'carryon'"_s.arg(oldFetch)}),
@@ -337,7 +349,7 @@ class ModInfoCacheUnitTest : public QObject {
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Failed to open database .*modinfocache\\.db: "_s});
         reopen();
 
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        mCache->storeModsDetails({{u"carryon"_s, fullInfo()}});
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
         QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
         QVERIFY(mCache->staleModIds().isEmpty());
@@ -357,7 +369,7 @@ class ModInfoCacheUnitTest : public QObject {
         QFETCH(const bool, damagedPages);
         QFETCH(const QString, firstWarning);
         if (damagedPages) {
-            mCache->setModInfo(u"carryon"_s, fullInfo());
+            QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
             mCache.reset();
             QByteArray file = readFile(dbPath());
             // pages 3 and 4 are table roots, 0xff is no valid page type
@@ -376,7 +388,7 @@ class ModInfoCacheUnitTest : public QObject {
         reopen();
 
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QVERIFY(mCache->getModInfo(u"carryon"_s));
     }
 
@@ -392,7 +404,7 @@ class ModInfoCacheUnitTest : public QObject {
                              QRegularExpression{u"^Failed to create directory for database .*modinfocache\\.db$"_s});
         reopen();
 
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        mCache->storeModsDetails({{u"carryon"_s, fullInfo()}});
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
     }
 
@@ -418,7 +430,7 @@ class ModInfoCacheUnitTest : public QObject {
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression{warning});
         reopen();
 
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        mCache->storeModsDetails({{u"carryon"_s, fullInfo()}});
         QVERIFY(!mCache->getModInfo(u"carryon"_s));
         QVERIFY(mCache->getModTags(u"carryon"_s).isEmpty());
         QVERIFY(mCache->staleModIds().isEmpty());
@@ -438,7 +450,7 @@ class ModInfoCacheUnitTest : public QObject {
 
     void unreadableDetailsTableMisses() {
         QFETCH(const QString, table);
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QCOMPARE(execRaw({u"DROP TABLE %1"_s.arg(table)}), QString{});
         QTest::ignoreMessage(
             QtWarningMsg,
@@ -460,19 +472,35 @@ class ModInfoCacheUnitTest : public QObject {
 
     void failedDetailsWriteKeepsTheStoredOnes() {
         QFETCH(const QString, event);
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QCOMPARE(execRaw({u"CREATE TRIGGER blocked %1 BEGIN SELECT RAISE(ABORT, 'blocked'); END"_s.arg(event)}),
                  QString{});
         vsmm::ModOnlineInfo changed = fullInfo();
         changed.mName = u"Changed"_s;
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Cannot store details of carryon: .*blocked"_s});
 
-        mCache->setModInfo(u"carryon"_s, changed);
+        QVERIFY(storeDetails({{u"carryon"_s, changed}}));
 
         const auto stored = mCache->getModInfo(u"carryon"_s);
         QVERIFY(stored);
         QCOMPARE(stored->mName, u"Carry On"_s);
         QCOMPARE(stored->mReleases.size(), 2);
+    }
+
+    // only the failed mod is rolled back, the rest of the batch is stored
+    void failedModKeepsTheRestOfTheBatch() {
+        QCOMPARE(execRaw({u"CREATE TRIGGER blocked BEFORE INSERT ON mod_details WHEN NEW.mod_id = 'carryon'"_s
+                          u" BEGIN SELECT RAISE(ABORT, 'blocked'); END"_s}),
+                 QString{});
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Cannot store details of carryon: .*blocked"_s});
+        const QSignalSpy stored{mCache.get(), &vsmm::IModInfoCache::modsDetailsStored};
+
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}, {u"betterruins"_s, fullInfo()}}));
+
+        QVERIFY(!mCache->getModInfo(u"carryon"_s));
+        QVERIFY(mCache->getModInfo(u"betterruins"_s));
+        QCOMPARE(stored.count(), 1);
+        QCOMPARE(stored.at(0).at(0).value<QSet<QString>>(), QSet<QString>{u"betterruins"_s});
     }
 
     void unparsableStoredVersionIsSkipped_data() {
@@ -489,7 +517,7 @@ class ModInfoCacheUnitTest : public QObject {
     void unparsableStoredVersionIsSkipped() {
         QFETCH(const QString, statement);
         QFETCH(const QList<qsizetype>, gameVersionCounts);
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QCOMPARE(execRaw({statement}), QString{});
         QTest::ignoreMessage(QtWarningMsg, "carryon: Cannot parse stored version 'not-a-version'");
 
@@ -630,7 +658,7 @@ class ModInfoCacheUnitTest : public QObject {
         }
         QCOMPARE(execRaw({u"CREATE TRIGGER blocked %1 BEGIN SELECT RAISE(ABORT, 'blocked'); END"_s.arg(event)}),
                  QString{});
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression{u"^Cannot store the mod list: .*blocked"_s});
+        QTest::ignoreMessage(QtCriticalMsg, QRegularExpression{u"^Cannot store the mod list: .*blocked"_s});
 
         storeList(listReply({listEntry(2, {u"second"_s}, QJsonValue{CARRYON_RELEASED})}), false);
         if (QTest::currentTestFailed()) {
@@ -675,7 +703,7 @@ class ModInfoCacheUnitTest : public QObject {
             return;
         }
 
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
 
         QVERIFY(mCache->getModInfo(u"carryon"_s));
     }
@@ -707,7 +735,7 @@ class ModInfoCacheUnitTest : public QObject {
             return;
         }
 
-        mCache->setModInfo(listedId, fullInfo(stored));
+        QVERIFY(storeDetails({{listedId, fullInfo(stored)}}));
 
         QCOMPARE(mCache->getModInfo(listedId).has_value(), hit);
     }
@@ -752,7 +780,7 @@ class ModInfoCacheUnitTest : public QObject {
             return;
         }
 
-        mCache->setModInfo(storedId, fullInfo(stored));
+        QVERIFY(storeDetails({{storedId, fullInfo(stored)}}));
 
         QCOMPARE(mCache->staleModIds(), stale);
     }
@@ -762,7 +790,7 @@ class ModInfoCacheUnitTest : public QObject {
         if (QTest::currentTestFailed()) {
             return;
         }
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QCOMPARE(execRaw({u"DROP TABLE mod_list"_s}), QString{});
         QTest::ignoreMessage(QtWarningMsg,
                              QRegularExpression{u"^Cannot read stale mod ids: .*no such table: mod_list( |$)"_s});
@@ -770,13 +798,13 @@ class ModInfoCacheUnitTest : public QObject {
         QVERIFY(mCache->staleModIds().isEmpty());
     }
 
-    // a select left open keeps the old snapshot, and a write on it fails once the worker has committed
+    // a select left open would keep the old snapshot, so the read after both writes would miss them
     void writeAfterANewListSucceeds() {
         storeList(listReply({listEntry(890, {u"carryon"_s}, QJsonValue{CARRYON_RELEASED})}), true);
         if (QTest::currentTestFailed()) {
             return;
         }
-        mCache->setModInfo(u"carryon"_s, fullInfo());
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo()}}));
         QVERIFY(mCache->getModInfo(u"carryon"_s));
 
         storeList(listReply({listEntry(890, {u"carryon"_s}, QJsonValue{"2026-11-07 19:02:11"_L1})}), true);
@@ -784,8 +812,8 @@ class ModInfoCacheUnitTest : public QObject {
             return;
         }
 
-        // written before any read, so nothing has reset the statements of the read above
-        mCache->setModInfo(u"carryon"_s, fullInfo(utc({2026, 11, 7}, {19, 2, 11})));
+        // the read above must not hold a snapshot from before these writes
+        QVERIFY(storeDetails({{u"carryon"_s, fullInfo(utc({2026, 11, 7}, {19, 2, 11}))}}));
         const auto stored = mCache->getModInfo(u"carryon"_s);
         QVERIFY(stored);
         QCOMPARE(stored->mLastReleased, utc({2026, 11, 7}, {19, 2, 11}));

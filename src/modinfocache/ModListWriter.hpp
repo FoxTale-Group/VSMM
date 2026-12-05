@@ -18,10 +18,13 @@
 
 #pragma once
 
+#include <ModEntry.hpp>
 #include <QByteArray>
 #include <QDateTime>
+#include <QHash>
 #include <QLatin1StringView>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -38,6 +41,6 @@ struct ModListEntry {
 };
 
 [[nodiscard]] std::optional<QList<ModListEntry>> parseModList(const QByteArray &modList);
-[[nodiscard]] bool writeModList(QLatin1StringView connection, const QString &dbPath,
-                                const QList<ModListEntry> &entries);
+[[nodiscard]] QSet<QString> writeModsDetails(const QString &dbPath, const QHash<QString, ModOnlineInfo> &modsDetails);
+[[nodiscard]] bool writeModList(const QString &dbPath, const QList<ModListEntry> &entries);
 } // namespace vsmm::modinfocache

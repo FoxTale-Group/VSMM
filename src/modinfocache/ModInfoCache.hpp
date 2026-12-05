@@ -37,33 +37,19 @@ class MODINFOCACHE_EXPORT ModInfoCache : public IModInfoCache {
     static constexpr int CACHE_VERSION{1};
     static constexpr std::chrono::seconds PRUNE_AFTER{std::chrono::days{30}};
     static constexpr QLatin1StringView CONNECTION_NAME{"modinfocache"};
-    static constexpr QLatin1StringView WORKER_CONNECTION_NAME{"modinfocache-worker"};
 
   public:
     explicit ModInfoCache(QObject *parent = nullptr);
     ~ModInfoCache() override;
     [[nodiscard]] std::optional<ModOnlineInfo> getModInfo(const QString &modId) const override;
-    void setModInfo(const QString &modId, const ModOnlineInfo &modInfo) override;
+    void storeModsDetails(QHash<QString, ModOnlineInfo> onlineModInfos) override;
     void storeModList(QByteArray modList) override;
     [[nodiscard]] QStringList getModTags(const QString &modId) const override;
     [[nodiscard]] QStringList staleModIds() const override;
     [[nodiscard]] QDateTime modListStoredAt() const override;
 
   private:
-    enum class QueryType : std::size_t {
-        Details,
-        Tags,
-        Screenshots,
-        Releases,
-        ReleaseVersions,
-        DeleteDetails,
-        InsertDetails,
-        InsertTag,
-        InsertScreenshot,
-        InsertRelease,
-        InsertReleaseVersion,
-        Count
-    };
+    enum class QueryType : std::size_t { Details, Tags, Screenshots, Releases, ReleaseVersions, Count };
     [[nodiscard]] std::expected<void, QSqlError> setUp();
     bool resetSchema(QSqlQuery &query);
     bool createStatements();
