@@ -55,6 +55,8 @@ PACKAGE_NAME = "vintagestory-mod-manager"
 
 DOWNLOAD_TIMEOUT_SECONDS = 120
 
+NATIVE_DESKTOP_ID = "VSMM.desktop"
+
 
 def fail(message: str) -> None:
     print(f"error: {message}", file=sys.stderr)
@@ -213,6 +215,25 @@ def prune_orphaned_libs(appdir: Path) -> None:
         print("==> keeping usr/lib/vsmm: not every library was relocated", file=sys.stderr)
 
 
+def use_appimage_desktop_entry(build_dir: Path, appdir: Path) -> None:
+    """Replace the native desktop entry and metainfo with the AppImage variants.
+
+    packaging/Linux.cmake generates them into BUILD_DIR/appimage.
+    """
+    generated = build_dir / "appimage"
+    entries = list(generated.glob("*.desktop"))
+    if not entries:
+        fail(f"{generated} has no desktop entry; reconfigure the build directory")
+
+    share = appdir / "usr" / "share"
+    (share / "applications" / NATIVE_DESKTOP_ID).unlink()
+    for entry in entries:
+        shutil.copy(entry, share / "applications")
+        print(f"==> using desktop entry {entry.name}")
+    for metainfo in generated.glob("*.metainfo.xml"):
+        shutil.copy(metainfo, share / "metainfo")
+
+
 USAGE_EXAMPLES = """
 examples:
   ./scripts/build_appimage.py                  package build/
@@ -277,6 +298,7 @@ def main() -> int:
         ["cmake", "--install", str(build_dir), "--prefix", str(appdir / "usr")],
         cwd=REPO_ROOT,
     )
+    use_appimage_desktop_entry(build_dir, appdir)
 
     # Every deploying invocation needs the exclusions: the packaging run below resolves
     # dependencies again and would otherwise re-add what an earlier run left out.
