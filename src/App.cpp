@@ -86,6 +86,7 @@ void App::initQmlEngine() {
     // GCOVR_EXCL_STOP
 
     modListModel->setStore(modStore);
+    modListModel->setInfoCache(mModInfoCache.get());
     modUpdateModel->setStore(modStore);
 
     modSortFilterModel->setSourceModel(modListModel);

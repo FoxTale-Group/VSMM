@@ -20,6 +20,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QList>
@@ -52,9 +53,10 @@ class ModFilesTracker final : public QObject {
     void onDirsChanged();
 
     struct KnownZip {
-        explicit KnownZip(QDateTime modified, QString modId = {})
-            : mModified{std::move(modified)}, mModId{std::move(modId)} {}
+        explicit KnownZip(const QFileInfo &zip, QString modId = {})
+            : mModified{zip.lastModified()}, mSize{zip.size()}, mModId{std::move(modId)} {}
         QDateTime mModified;
+        qint64 mSize;
         QString mModId;
     };
 

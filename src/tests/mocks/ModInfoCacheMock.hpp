@@ -48,17 +48,21 @@ class ModInfoCacheMock final : public IModInfoCache {
         }
         return it.value();
     }
+    [[nodiscard]] QStringList getModTags(const QString &modId) const override { return mStored.value(modId).mTags; }
     void setModInfo(const QString &modId, const ModOnlineInfo &modInfo) override {
         mSetCalls.append({modId, modInfo});
         mStored.insert(modId, modInfo);
     }
     void storeModList(QByteArray modList) override { mStoredLists.append(std::move(modList)); }
+    [[nodiscard]] QStringList staleModIds() const override { return mStaleIds; }
     [[nodiscard]] QDateTime modListStoredAt() const override { return mListStoredAt; }
 
     // details a previous session left behind, getModInfo hits for them
     void store(const QString &modId, ModOnlineInfo modInfo) { mStored.insert(modId, std::move(modInfo)); }
     // a list a previous session left behind
     void setListStoredAt(QDateTime storedAt) { mListStoredAt = std::move(storedAt); }
+    // ids staleModIds gives back
+    void setStaleIds(QStringList ids) { mStaleIds = std::move(ids); }
     // what ModInfoCache sends once its worker is done with a list
     void emitListStored(bool stored) {
         if (stored) {
@@ -78,5 +82,6 @@ class ModInfoCacheMock final : public IModInfoCache {
     QList<SetCall> mSetCalls;
     QList<QByteArray> mStoredLists;
     QDateTime mListStoredAt;
+    QStringList mStaleIds;
 };
 } // namespace vsmm

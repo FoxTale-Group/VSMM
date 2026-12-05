@@ -17,6 +17,7 @@
  */
 
 #include <ModEntryTestUtils.hpp>
+#include <ModInfoCacheMock.hpp>
 #include <ModListModel.hpp>
 #include <ModStoreMock.hpp>
 
@@ -62,6 +63,7 @@ class ModListModelUnitTest : public QObject {
     static void enableModelTracing() { QLoggingCategory::setFilterRules(u"*=false\nmodlistmodel=true"_s); }
 
     std::unique_ptr<vsmm::ModStoreMock> mStore;
+    std::unique_ptr<vsmm::ModInfoCacheMock> mCache;
     std::unique_ptr<vsmm::ModListModel> mModel;
     std::unique_ptr<QAbstractItemModelTester> mTester;
 
@@ -82,7 +84,9 @@ class ModListModelUnitTest : public QObject {
         mStore->add(mod(u"animalcages"_s));
     }
 
+    // the loader stores the details before the store gets them
     void applyOnline(const QString &id, vsmm::ModOnlineInfo info) {
+        mCache->store(id, info);
         mStore->entry(id).initOnlineInfo(std::move(info), ver(QString::fromLatin1(GAME_VERSION)), false);
         mStore->update(id);
     }
@@ -92,8 +96,10 @@ class ModListModelUnitTest : public QObject {
         onlyModelLogs();
 
         mStore = std::make_unique<vsmm::ModStoreMock>();
+        mCache = std::make_unique<vsmm::ModInfoCacheMock>();
         mModel = std::make_unique<vsmm::ModListModel>();
         mModel->setStore(mStore.get());
+        mModel->setInfoCache(mCache.get());
         // checks every insert, removal and data() call below against the QAbstractItemModel contract
         mTester = std::make_unique<QAbstractItemModelTester>(mModel.get(),
                                                              QAbstractItemModelTester::FailureReportingMode::QtTest);
@@ -102,6 +108,7 @@ class ModListModelUnitTest : public QObject {
     void cleanup() {
         mTester.reset();
         mModel.reset();
+        mCache.reset();
         mStore.reset();
     }
 
@@ -314,14 +321,32 @@ class ModListModelUnitTest : public QObject {
         mStore->reload();
     }
 
+    // set-once: a second call must not swap where the tags come from
+    void secondInfoCacheIsRefused() {
+        vsmm::ModInfoCacheMock other;
+        vsmm::ModOnlineInfo info;
+        info.mTags = {u"Storage"_s};
+        mCache->store(u"carryon"_s, info);
+        info.mTags = {u"Other"_s};
+        other.store(u"carryon"_s, info);
+
+        QTest::ignoreMessage(QtWarningMsg, "ModInfoCache already set");
+        mModel->setInfoCache(&other);
+        mStore->add(mod(u"carryon"_s));
+
+        QCOMPARE(role(0, Roles::TagsRole).toStringList(), QStringList{u"Storage"_s});
+    }
+
     void localOnlyModShowsLocalInfo() {
-        mStore->add(mod(u"carryon"_s, u"1.2.3"_s));
+        auto info = localInfo(u"carryon"_s, u"1.2.3"_s, QFileInfo{});
+        info.mSide = u"client"_s;
+        mStore->add(vsmm::ModEntry{std::move(info)});
 
         QCOMPARE(role(0, Roles::NameRole).toString(), u"carryon (local)"_s);
         QCOMPARE(role(0, Roles::AuthorRole).toStringList(), QStringList{u"local author"_s});
         QCOMPARE(role(0, Roles::VersionRole).toString(), u"1.2.3"_s);
         QCOMPARE(role(0, Roles::IdRole).toString(), u"carryon"_s);
-        QVERIFY(role(0, Roles::SideRole).toString().isEmpty());
+        QCOMPARE(role(0, Roles::SideRole).toString(), u"client"_s);
         QVERIFY(role(0, Roles::TagsRole).toStringList().isEmpty());
         QVERIFY(role(0, Roles::UrlRole).toUrl().isEmpty());
         QCOMPARE(role(0, Roles::HasUpdateRole).toBool(), false);
@@ -336,8 +361,11 @@ class ModListModelUnitTest : public QObject {
         QCOMPARE(icon.toString(), u"image://modicon/carryon@1.2.3?file=&url="_s);
     }
 
-    void onlineInfoOverridesLocalInfo() {
-        mStore->add(mod(u"carryon"_s));
+    // online info adds the link, tags and update, what is shown about the mod stays local
+    void onlineInfoKeepsTheLocalInfo() {
+        auto local = localInfo(u"carryon"_s, u"1.0.0"_s, QFileInfo{});
+        local.mSide = u"client"_s;
+        mStore->add(vsmm::ModEntry{std::move(local)});
         const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
 
         applyOnline(u"carryon"_s, onlineInfo({release(u"1.1.0"_s, {u"1.22.0"_s})}));
@@ -347,10 +375,10 @@ class ModListModelUnitTest : public QObject {
         // no roles listed means every role, the delegate refetches the whole row
         QVERIFY(changed.at(0).at(2).value<QList<int>>().isEmpty());
 
-        QCOMPARE(role(0, Roles::NameRole).toString(), u"Carry On"_s);
-        QCOMPARE(role(0, Roles::AuthorRole).toStringList(), QStringList{u"NerdScurvy"_s});
+        QCOMPARE(role(0, Roles::NameRole).toString(), u"carryon (local)"_s);
+        QCOMPARE(role(0, Roles::AuthorRole).toStringList(), QStringList{u"local author"_s});
         QCOMPARE(role(0, Roles::VersionRole).toString(), u"1.0.0"_s);
-        QCOMPARE(role(0, Roles::SideRole).toString(), u"both"_s);
+        QCOMPARE(role(0, Roles::SideRole).toString(), u"client"_s);
         QCOMPARE(role(0, Roles::TagsRole).toStringList(), QStringList({u"Storage"_s, u"QoL"_s}));
         QCOMPARE(role(0, Roles::UrlRole).toUrl(), QUrl{u"https://mods.vintagestory.at/carryon"_s});
         QCOMPARE(role(0, Roles::LatestVersionRole).toString(), u"1.1.0"_s);

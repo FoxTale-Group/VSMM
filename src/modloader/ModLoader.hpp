@@ -27,6 +27,8 @@
 #include <ModLoaderExport.hpp>
 
 #include <QDir>
+#include <QJsonObject>
+#include <QSet>
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QThreadPool>
@@ -34,6 +36,7 @@
 #include <qqmlintegration.h>
 
 #include <chrono>
+#include <cstdint>
 #include <expected>
 #include <optional>
 
@@ -85,20 +88,24 @@ class MODLOADER_EXPORT ModLoader : public QObject {
     void onModUpdateRequested(QStringList modIds);
 
   private:
+    enum class Lookup : std::uint8_t { Counted, Background };
+
     // updatedModId names the requested mod for an Update load, so a broken download can be reported
     void load_(QFileInfo fileInfo, IModStore::ModLoadType modLoadType, QString updatedModId = {});
     void fetchOnlineInfo(const QString &modId);
-    void cachedOrRequestedInfo(const QString &modId);
+    void cachedOrRequestedInfo(const QString &modId, Lookup lookup);
     void fetchModList();
-    void onModListStored();
+    void onModListStored(bool stored);
     void incrementModsLoadingInProgress(qint64 count = 1);
     void decrementModsLoadingInProgress();
 
     [[nodiscard]] static std::expected<ModLocalInfo, QString> getLocalInfoFromZip(QFileInfo fileInfo);
     [[nodiscard]] static std::expected<ModLocalInfo, QString> parseLocalJson(const QByteArray &jsonByteArray,
                                                                              QFileInfo &&fileInfo);
-    [[nodiscard]] static std::optional<ModOnlineInfo> createOnlineModEntry(const QByteArray &jsonByteArray,
-                                                                           QAnyStringView modId);
+    [[nodiscard]] static std::optional<ModOnlineInfo> createOnlineModEntry(const QJsonObject &jsonObject,
+                                                                           const QString &modId);
+
+    [[nodiscard]] static std::expected<QJsonObject, QString> parseResponse(const QByteArray &response, int &statusCode);
 
     IGameMngr *mGameMngr{nullptr};
     IModStore *mStore{nullptr};
@@ -111,5 +118,8 @@ class MODLOADER_EXPORT ModLoader : public QObject {
     QAtomicInteger<quint32> mModsLoadingInProgress{0};
     QTemporaryDir mTempDownloadDir;
     QThreadPool mThreadPoolExtractZips{this};
+
+    // mods that returned statuscode 404 from API, clears on every stored modlist
+    QSet<QString> mUnlisted;
 };
 } // namespace vsmm

@@ -344,7 +344,7 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(info.mFileInfo.absoluteFilePath(), zip);
         // optional keys are absent from the fixture
         QCOMPARE(info.mDescription, u"None"_s);
-        QCOMPARE(info.mSide, u"Unknown"_s);
+        QCOMPARE(info.mSide, u"both"_s);
         QVERIFY(info.mDependencies.isEmpty());
         QVERIFY(info.mError.isEmpty());
 
@@ -472,7 +472,7 @@ class ModLoaderUnitTest : public QObject {
                                {"Authors"_L1, QJsonArray{"NerdScurvy"_L1}},
                                {"Version"_L1, "1.2.3"_L1},
                                {"Description"_L1, "Carry chests"_L1},
-                               {"SIDE"_L1, "Universal"_L1},
+                               {"SIDE"_L1, "Client"_L1},
                                {"Dependencies"_L1, QJsonObject{{"game"_L1, "1.22.0"_L1}}}};
         QVERIFY(!writeMod(u"carryon.zip"_s, toJson(json)).isEmpty());
 
@@ -485,7 +485,7 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(info.mAuthors, QStringList{u"NerdScurvy"_s});
         QCOMPARE(str(info.mVersion), u"1.2.3"_s);
         QCOMPARE(info.mDescription, u"Carry chests"_s);
-        QCOMPARE(info.mSide, u"Universal"_s);
+        QCOMPARE(info.mSide, u"client"_s);
         QCOMPARE(info.mDependencies, QStringList{u"game@1.22.0"_s});
     }
 
@@ -524,7 +524,7 @@ class ModLoaderUnitTest : public QObject {
     void optionalModInfoKeysAreRead() {
         QJsonObject json = modInfo();
         json["description"_L1] = "Carry chests"_L1;
-        json["side"_L1] = "Universal"_L1;
+        json["side"_L1] = "Server"_L1;
         json["dependencies"_L1] = QJsonObject{{"game"_L1, "1.22.0"_L1}, {"survival"_L1, "1.22.0"_L1}};
         const QString zip = writeMod(u"carryon.zip"_s, toJson(json));
         QVERIFY(!zip.isEmpty());
@@ -532,8 +532,36 @@ class ModLoaderUnitTest : public QObject {
         const auto info = vsmm::ModLoader::readLocalInfo(QUrl::fromLocalFile(zip));
 
         QCOMPARE(info.mDescription, u"Carry chests"_s);
-        QCOMPARE(info.mSide, u"Universal"_s);
+        QCOMPARE(info.mSide, u"server"_s);
         QCOMPARE(info.mDependencies, QStringList({u"game@1.22.0"_s, u"survival@1.22.0"_s}));
+    }
+
+    static void sideBecomesTheApiWord_data() {
+        QTest::addColumn<QJsonObject>("json");
+        QTest::addColumn<QString>("side");
+
+        QTest::newRow("universal") << modInfoWith(u"side"_s, u"Universal"_s) << u"both"_s;
+        QTest::newRow("universal-lowercase") << modInfoWith(u"side"_s, u"universal"_s) << u"both"_s;
+        QTest::newRow("client") << modInfoWith(u"side"_s, u"Client"_s) << u"client"_s;
+        QTest::newRow("client-lowercase") << modInfoWith(u"side"_s, u"client"_s) << u"client"_s;
+        QTest::newRow("server-uppercase") << modInfoWith(u"side"_s, u"SERVER"_s) << u"server"_s;
+        QTest::newRow("missing") << modInfoWithout(u"side"_s) << u"both"_s;
+        QTest::newRow("unknown-word") << modInfoWith(u"side"_s, u"everywhere"_s) << u"both"_s;
+        QTest::newRow("empty") << modInfoWith(u"side"_s, u""_s) << u"both"_s;
+        QTest::newRow("non-string") << modInfoWith(u"side"_s, QJsonArray{"Client"_L1}) << u"both"_s;
+    }
+
+    // the list and its badge colors use the api words, the game treats a missing side as universal
+    void sideBecomesTheApiWord() {
+        QFETCH(QJsonObject, json);
+        QFETCH(QString, side);
+        const QString zip = writeMod(u"carryon.zip"_s, toJson(json));
+        QVERIFY(!zip.isEmpty());
+
+        const auto info = vsmm::ModLoader::readLocalInfo(QUrl::fromLocalFile(zip));
+
+        QVERIFY(info.mError.isEmpty());
+        QCOMPARE(info.mSide, side);
     }
 
     // empty version means any version, the dependency is still required
@@ -562,7 +590,6 @@ class ModLoaderUnitTest : public QObject {
         QTest::addColumn<QJsonValue>("value");
 
         QTest::newRow("non-string-description") << u"description"_s << QJsonValue{1};
-        QTest::newRow("non-string-side") << u"side"_s << QJsonValue{QJsonArray{"Client"_L1}};
         QTest::newRow("non-object-dependencies") << u"dependencies"_s << QJsonValue{u"game"_s};
     }
 
@@ -576,7 +603,6 @@ class ModLoaderUnitTest : public QObject {
 
         QVERIFY(info.mError.isEmpty());
         QCOMPARE(info.mDescription, u"None"_s);
-        QCOMPARE(info.mSide, u"Unknown"_s);
         QVERIFY(info.mDependencies.isEmpty());
     }
 
@@ -648,36 +674,74 @@ class ModLoaderUnitTest : public QObject {
 
     static void badOnlineInfoIsSkipped_data() {
         QTest::addColumn<QByteArray>("body");
-        QTest::addColumn<QtMsgType>("type");
         QTest::addColumn<QRegularExpression>("message");
 
-        QTest::newRow("invalid-json") << "{\"statuscode\": "_ba << QtWarningMsg
-                                      << QRegularExpression{u"^Failed to parse online info for carryon: .+$"_s};
-        QTest::newRow("not-an-object") << "[]"_ba << QtWarningMsg
-                                       << exactly(u"Retrieved invalid response for carryon: not an object"_s);
-        QTest::newRow("status-404") << toJson({{"statuscode"_L1, "404"_L1}}) << QtInfoMsg
-                                    << exactly(u"Cannot retrieve online info for carryon: status 404"_s);
-        QTest::newRow("numeric-statuscode") << toJson({{"statuscode"_L1, 200}, {"mod"_L1, modJson()}}) << QtInfoMsg
-                                            << exactly(u"Cannot retrieve online info for carryon: status "_s);
+        QTest::newRow("invalid-json")
+            << "{\"statuscode\": "_ba
+            << QRegularExpression{u"^Error retrieving info for carryon: Failed to parse response: .+ at \\d+$"_s};
+        QTest::newRow("not-an-object") << "[]"_ba
+                                       << exactly(
+                                              u"Error retrieving info for carryon: Retrieved invalid JSON object"_s);
+        QTest::newRow("status-404") << toJson({{"statuscode"_L1, "404"_L1}})
+                                    << exactly(u"Error retrieving info for carryon: Invalid status code (404)"_s);
+        // only a string "200" counts, a number reads as status 0
+        QTest::newRow("numeric-statuscode") << toJson({{"statuscode"_L1, 200}, {"mod"_L1, modJson()}})
+                                            << exactly(u"Error retrieving info for carryon: Invalid status code (0)"_s);
         QTest::newRow("no-mod-object") << toJson({{"statuscode"_L1, "200"_L1}, {"mod"_L1, "carryon"_L1}})
-                                       << QtWarningMsg
                                        << exactly(u"Retrieved invalid response for carryon: no mod object"_s);
     }
 
     void badOnlineInfoIsSkipped() {
         QFETCH(QByteArray, body);
-        QFETCH(QtMsgType, type);
         QFETCH(QRegularExpression, message);
 
         QVERIFY(!writeMod().isEmpty());
         mLoader->load(QFileInfo{modsPath(u"carryon.zip"_s)});
         QTRY_COMPARE(mHttp->callCount(), 1);
 
-        QTest::ignoreMessage(type, message);
+        QTest::ignoreMessage(QtWarningMsg, message);
         QVERIFY(mHttp->succeed(0, body));
 
         QVERIFY(mStore->onlineCalls().isEmpty());
         QTRY_COMPARE(mFinished->count(), 1);
+    }
+
+    static void notFoundModWaitsForTheNextStoredList_data() {
+        QTest::addColumn<bool>("listArrives");
+        QTest::addColumn<bool>("stored");
+        QTest::addColumn<qsizetype>("lookups");
+
+        QTest::newRow("no-list") << false << false << qsizetype{1};
+        QTest::newRow("failed-list") << true << false << qsizetype{1};
+        QTest::newRow("stored-list") << true << true << qsizetype{2};
+    }
+
+    // a 404 skips the mod on later scans until a newer list may have it
+    void notFoundModWaitsForTheNextStoredList() {
+        QFETCH(const bool, listArrives);
+        QFETCH(const bool, stored);
+        QFETCH(const qsizetype, lookups);
+        QVERIFY(!writeMod().isEmpty());
+        mLoader->load(QFileInfo{modsPath(u"carryon.zip"_s)});
+        QTRY_COMPARE(mHttp->callCount(), 1);
+        QTest::ignoreMessage(QtWarningMsg, "Error retrieving info for carryon: Invalid status code (404)");
+        QVERIFY(mHttp->succeed(0, toJson({{"statuscode"_L1, "404"_L1}})));
+        QTRY_COMPARE(mFinished->count(), 1);
+        if (listArrives) {
+            mCache->emitListStored(stored);
+        }
+
+        QTest::ignoreMessage(QtInfoMsg, "Scan started for 1 mods across 1 dirs");
+        mStore->reload();
+
+        QTRY_COMPARE(mStore->addCalls().size(), 2);
+        QCOMPARE(mCache->getCalls().size(), lookups);
+        QCOMPARE(mHttp->callCount(), lookups);
+        if (lookups == 2) {
+            QVERIFY(mHttp->succeed(1, apiResponse()));
+            QCOMPARE(mStore->onlineCalls().size(), 1);
+        }
+        QTRY_COMPARE(mFinished->count(), 2);
     }
 
     void emptyBatchWaitsForPendingUpdates() {
@@ -981,6 +1045,62 @@ class ModLoaderUnitTest : public QObject {
         mCache->emitListStored(true);
 
         QVERIFY(mCache->getCalls().isEmpty());
+        QTRY_COMPARE(mFinished->count(), 1);
+    }
+
+    static void storedListRefreshesChangedInstalledMods_data() {
+        QTest::addColumn<bool>("succeeds");
+
+        QTest::newRow("success") << true;
+        QTest::newRow("failure") << false;
+    }
+
+    // carryon keeps the counter above zero, so a counted refresh would finish the scan early
+    void storedListRefreshesChangedInstalledMods() {
+        QFETCH(const bool, succeeds);
+        QVERIFY(scanWaitingForTheList());
+        mStore->add(vsmm::ModEntry{localInfo(u"other"_s, u"1.0.0"_s, QFileInfo{})});
+        mCache->setStaleIds({u"other"_s, u"ghost"_s});
+
+        mCache->emitListStored(true);
+
+        QCOMPARE(mHttp->callCount(), 3);
+        QCOMPARE(mHttp->call(1).mUrl, apiUrl());
+        QCOMPARE(mHttp->call(2).mUrl, apiUrl(u"other"_s));
+        if (succeeds) {
+            QVERIFY(mHttp->succeed(2, apiResponse()));
+            QCOMPARE(mStore->onlineCalls().size(), 1);
+            QCOMPARE(mStore->onlineCalls().at(0).mId, u"other"_s);
+        } else {
+            QTest::ignoreMessage(QtWarningMsg, "Error retrieving info for other: timeout");
+            QVERIFY(mHttp->fail(2, u"timeout"_s));
+            QVERIFY(mStore->onlineCalls().isEmpty());
+        }
+        QCOMPARE(mFinished->count(), 0);
+        QVERIFY(mHttp->succeed(1, apiResponse()));
+        QTRY_COMPARE(mFinished->count(), 1);
+    }
+
+    void failedListRefreshesNothing() {
+        QVERIFY(scanWaitingForTheList());
+        mStore->add(vsmm::ModEntry{localInfo(u"other"_s, u"1.0.0"_s, QFileInfo{})});
+        mCache->setStaleIds({u"other"_s});
+
+        mCache->emitListStored(false);
+
+        QCOMPARE(mHttp->callCount(), 2);
+        QCOMPARE(mHttp->call(1).mUrl, apiUrl());
+    }
+
+    void waitingModIsLookedUpOnce() {
+        QVERIFY(scanWaitingForTheList());
+        mCache->setStaleIds({QString::fromLatin1(MOD_ID)});
+
+        mCache->emitListStored(true);
+
+        QCOMPARE(mCache->getCalls(), QStringList{QString::fromLatin1(MOD_ID)});
+        QCOMPARE(mHttp->callCount(), 2);
+        QVERIFY(mHttp->succeed(1, apiResponse()));
         QTRY_COMPARE(mFinished->count(), 1);
     }
 };

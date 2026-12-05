@@ -22,6 +22,7 @@
 
 #include <QFileInfo>
 #include <QLoggingCategory>
+#include <QSet>
 
 Q_STATIC_LOGGING_CATEGORY(cModFilesTracker, "modstore");
 
@@ -40,17 +41,24 @@ void ModFilesTracker::reset(const QList<QDir> &modsDirs) {
     }
     mKnownZips.clear();
     mDirChangeDelay.stop();
+    QSet<QString> watch;
     for (const QDir &modsDir : modsDirs) {
+        const QString dir = modsDir.absolutePath();
+        QHash<QString, KnownZip> &knownZips = mKnownZips[dir];
+        if (const QString parent = QFileInfo{dir}.absolutePath(); QFileInfo{parent}.isDir()) {
+            watch.insert(parent);
+        }
         if (!modsDir.exists()) {
             continue;
         }
-        QHash<QString, KnownZip> &knownZips = mKnownZips[modsDir.absolutePath()];
-        QStringList watch{modsDir.absolutePath()};
+        watch.insert(dir);
         for (const QFileInfo &zip : modsDir.entryInfoList({IModStore::MOD_FILE_PATTERN}, IModStore::MOD_FILE_TYPES)) {
-            knownZips.emplace(zip.absoluteFilePath(), zip.lastModified());
-            watch.append(zip.absoluteFilePath());
+            knownZips.emplace(zip.absoluteFilePath(), zip);
+            watch.insert(zip.absoluteFilePath());
         }
-        mWatcher.addPaths(watch);
+    }
+    if (!watch.isEmpty()) {
+        mWatcher.addPaths(watch.values());
     }
 }
 
@@ -61,7 +69,7 @@ void ModFilesTracker::refresh(const QString &path, const QString &modId) {
         return;
     }
     if (file.exists()) {
-        knownZips->emplace(file.absoluteFilePath(), file.lastModified(), modId);
+        knownZips->emplace(file.absoluteFilePath(), file, modId);
         mWatcher.addPath(file.absoluteFilePath());
     } else {
         knownZips->remove(file.absoluteFilePath());
@@ -93,26 +101,41 @@ void ModFilesTracker::onDirsChanged() {
     QStringList found;
     QStringList removed;
     for (auto [dir, knownZips] : mKnownZips.asKeyValueRange()) {
+        const bool exists = QFileInfo{dir}.isDir();
+        if (const bool watched = mWatcher.directories().contains(dir); exists && !watched) {
+            mWatcher.addPath(dir);
+        } else if (!exists && watched) {
+            mWatcher.removePath(dir);
+        }
         QHash<QString, KnownZip> current;
+        QSet<QString> unwatch;
         for (const QFileInfo &zip : QDir{dir}.entryInfoList({IModStore::MOD_FILE_PATTERN}, IModStore::MOD_FILE_TYPES)) {
             const QString path = zip.absoluteFilePath();
             const auto previous = knownZips.find(path);
-            if (previous != knownZips.end() && previous->mModified == zip.lastModified()) {
+            if (previous != knownZips.end() && previous->mModified == zip.lastModified() &&
+                previous->mSize == zip.size()) {
                 current.insert(path, std::move(*previous));
                 continue;
             }
+            if (previous != knownZips.end()) {
+                unwatch.insert(path);
+            }
             qCInfo(cModFilesTracker, "Mod file %s was %s", qUtf8Printable(path),
                    previous == knownZips.end() ? "added" : "changed");
-            current.emplace(path, zip.lastModified());
+            current.emplace(path, zip);
             found.append(path);
         }
         for (const QString &path : knownZips.keys()) {
             if (!current.contains(path)) {
+                unwatch.insert(path);
                 qCInfo(cModFilesTracker, "Mod file %s was removed", qUtf8Printable(path));
                 removed.append(path);
             }
         }
 
+        if (!unwatch.isEmpty()) {
+            mWatcher.removePaths(unwatch.values());
+        }
         if (!current.isEmpty()) {
             mWatcher.addPaths(current.keys());
         }

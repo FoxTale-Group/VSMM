@@ -38,6 +38,16 @@ namespace {
 using namespace Qt::StringLiterals;
 QUrl GetModUrlApi(const QUrl &apiUrl, QAnyStringView modId) { return u"%1mod/%2"_s.arg(apiUrl.toString(), modId); }
 QUrl GetModListUrlApi(const QUrl &apiUrl) { return u"%1mods"_s.arg(apiUrl.toString()); }
+
+[[nodiscard]] QString toApiSide(QStringView side) {
+    if (!side.compare("client"_L1, Qt::CaseInsensitive)) {
+        return u"client"_s;
+    }
+    if (!side.compare("server"_L1, Qt::CaseInsensitive)) {
+        return u"server"_s;
+    }
+    return u"both"_s;
+}
 } // namespace
 
 namespace vsmm {
@@ -282,35 +292,58 @@ void ModLoader::fetchOnlineInfo(const QString &modId) {
         mWaitingForList.append(modId);
         return;
     }
-    cachedOrRequestedInfo(modId);
+    cachedOrRequestedInfo(modId, Lookup::Counted);
 }
 
-void ModLoader::cachedOrRequestedInfo(const QString &modId) {
+void ModLoader::cachedOrRequestedInfo(const QString &modId, Lookup lookup) {
     // GCOVR_EXCL_START
     if (!mInfoCache) {
         qCFatal(cModLoader, "ModInfoCache is not set");
     }
     // GCOVR_EXCL_STOP
 
+    const auto finish = [this, lookup] {
+        if (lookup == Lookup::Counted) {
+            decrementModsLoadingInProgress();
+        }
+    };
+
+    if (mUnlisted.contains(modId)) {
+        finish();
+        return;
+    }
+
     if (auto cached = mInfoCache->getModInfo(modId); cached) {
         qCDebug(cModLoader, "Using cached info for %s", qUtf8Printable(modId));
         mStore->updateOnline(modId, std::move(*cached));
-        decrementModsLoadingInProgress();
+        finish();
         return;
     }
+
     mHttpClient->sendGet(
         GetModUrlApi(mApiUrl, modId), this, ONLINE_CONTENT_TYPE,
-        [this, modId](QByteArray &&data) mutable {
-            if (auto onlineInfo = createOnlineModEntry(data, modId); onlineInfo) {
+        [this, modId, finish](QByteArray &&data) mutable {
+            int statusCode{0};
+            auto response = parseResponse(data, statusCode);
+            if (!response.has_value()) {
+                if (statusCode == 404) {
+                    mUnlisted.insert(modId);
+                }
+                qCWarning(cModLoader, "Error retrieving info for %s: %s", qUtf8Printable(modId),
+                          qUtf8Printable(std::move(response).error()));
+                return finish();
+            }
+
+            if (auto onlineInfo = createOnlineModEntry(response.value(), modId); onlineInfo) {
                 mInfoCache->setModInfo(modId, *onlineInfo);
                 mStore->updateOnline(modId, std::move(*onlineInfo));
             }
-            decrementModsLoadingInProgress();
+            finish();
         },
-        [this, modId](QString error) {
+        [modId, finish](QString error) {
             qCWarning(cModLoader, "Error retrieving info for %s: %s", qUtf8Printable(modId),
                       qUtf8Printable(std::move(error)));
-            decrementModsLoadingInProgress();
+            finish();
         },
         [modId](const long long received, const long long total) {
             if (total < 0) {
@@ -328,7 +361,7 @@ void ModLoader::fetchModList() {
         [this](QByteArray &&data) { mInfoCache->storeModList(std::move(data)); },
         [this](QString error) {
             qCWarning(cModLoader, "Error retrieving the mod list: %s", qUtf8Printable(std::move(error)));
-            onModListStored();
+            onModListStored(false);
         },
         [](const long long received, const long long total) {
             if (total < 0) {
@@ -338,16 +371,29 @@ void ModLoader::fetchModList() {
         });
 }
 
-void ModLoader::onModListStored() {
+void ModLoader::onModListStored(bool stored) {
     mModListRefresher.start(LIST_MAX_AGE);
     mHoldLookups = false;
+    if (stored) {
+        mUnlisted.clear();
+    }
 
     for (const QString &modId : mWaitingForList) {
         // a reload during the wait removed it from the store
         if (mStore->find(modId)) {
-            cachedOrRequestedInfo(modId);
+            cachedOrRequestedInfo(modId, Lookup::Counted);
         } else {
             decrementModsLoadingInProgress();
+        }
+    }
+
+    if (stored) {
+        for (const QString &modId : mInfoCache->staleModIds()) {
+            if (!mStore->find(modId) || mWaitingForList.contains(modId)) {
+                continue;
+            }
+            qCDebug(cModLoader, "Refreshing changed details of %s", qUtf8Printable(modId));
+            cachedOrRequestedInfo(modId, Lookup::Background);
         }
     }
 
@@ -422,6 +468,8 @@ std::expected<ModLocalInfo, QString> ModLoader::parseLocalJson(const QByteArray 
         }
     }
 
+    info.mSide = toApiSide(info.mSide);
+
     if (info.mId.isEmpty() || info.mName.isEmpty()) {
         return std::unexpected{u"Failed to parse modinfo.json from zip file %1: missing or invalid modid or name"_s.arg(
             info.mFileInfo.absoluteFilePath())};
@@ -430,34 +478,36 @@ std::expected<ModLocalInfo, QString> ModLoader::parseLocalJson(const QByteArray 
     return info;
 }
 
-std::optional<ModOnlineInfo> ModLoader::createOnlineModEntry(const QByteArray &jsonByteArray, QAnyStringView modId) {
-    QJsonParseError parseError{.error = QJsonParseError::NoError};
-    auto responseJsonObj = QJsonDocument::fromJson(jsonByteArray, &parseError);
-    if (parseError.error != QJsonParseError::NoError) {
-        qCWarning(cModLoader, "Failed to parse online info for %s: %s at %d", qUtf8Printable(modId.toString()),
-                  qUtf8Printable(parseError.errorString()), parseError.offset);
+std::optional<ModOnlineInfo> ModLoader::createOnlineModEntry(const QJsonObject &jsonObject, const QString &modId) {
+    if (!jsonObject.value(ONLINE_JSON_ROOT_KEY).isObject()) {
+        qCWarning(cModLoader, "Retrieved invalid response for %s: no mod object", qUtf8Printable(modId));
         return {};
+    }
+
+    return ModOnlineInfo::fromJson(jsonObject.value(ONLINE_JSON_ROOT_KEY).toObject());
+}
+
+std::expected<QJsonObject, QString> ModLoader::parseResponse(const QByteArray &response, int &statusCode) {
+    QJsonParseError parseError{.error = QJsonParseError::NoError};
+    const auto responseJsonObj = QJsonDocument::fromJson(response, &parseError);
+    if (parseError.error != QJsonParseError::NoError) {
+        return std::unexpected{
+            u"Failed to parse response: %1 at %2"_s.arg(parseError.errorString(), QString::number(parseError.offset))};
     }
 
     if (!responseJsonObj.isObject()) {
-        qCWarning(cModLoader, "Retrieved invalid response for %s: not an object", qUtf8Printable(modId.toString()));
-        return {};
+        return std::unexpected{u"Retrieved invalid JSON object"_s};
     }
 
     auto responseObj = responseJsonObj.object();
+    statusCode = 200;
 
     // extra check for statuscode in json response
-    if (responseObj[ONLINE_STATUSCODE_JSON_KEY].toStringView() != "200"_L1) {
-        qCInfo(cModLoader, "Cannot retrieve online info for %s: status %s", qUtf8Printable(modId.toString()),
-               qUtf8Printable(responseObj[ONLINE_STATUSCODE_JSON_KEY].toString()));
-        return {};
+    if (responseObj.value(ONLINE_STATUSCODE_JSON_KEY).toStringView() != "200"_L1) {
+        statusCode = responseObj.value(ONLINE_STATUSCODE_JSON_KEY).toString().toInt();
+        return std::unexpected{u"Invalid status code (%1)"_s.arg(statusCode)};
     }
 
-    if (!responseObj[ONLINE_JSON_ROOT_KEY].isObject()) {
-        qCWarning(cModLoader, "Retrieved invalid response for %s: no mod object", qUtf8Printable(modId.toString()));
-        return {};
-    }
-
-    return ModOnlineInfo::fromJson(responseObj[ONLINE_JSON_ROOT_KEY].toObject());
+    return responseObj;
 }
 } // namespace vsmm

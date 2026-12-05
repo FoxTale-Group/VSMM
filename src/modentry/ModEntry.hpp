@@ -22,6 +22,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QJsonObject>
+#include <QStringList>
 #include <semver.hpp>
 
 namespace vsmm {
@@ -98,8 +99,9 @@ class MODENTRY_EXPORT ModEntry {
 
     [[nodiscard]] QStringView getId() const;
     [[nodiscard]] QStringView getName() const;
-    [[nodiscard]] QStringList getAuthors() const;
+    [[nodiscard]] const QStringList &getAuthors() const;
     [[nodiscard]] const semver::version<> &getVersion() const;
+    [[nodiscard]] QStringView getSide() const;
     [[nodiscard]] const QFileInfo &getFileInfo() const;
     [[nodiscard]] bool isMarkedForUpdate() const;
     [[nodiscard]] bool isFavorite() const;
@@ -107,26 +109,21 @@ class MODENTRY_EXPORT ModEntry {
     void setMarkedForUpdate(bool marked);
     void setFavorite(bool favorite);
 
-    void initOnlineInfo(ModOnlineInfo onlineInfo, const semver::version<> &gameVersion, bool cfgIncludePrerelease);
+    void initOnlineInfo(ModOnlineInfo &&onlineInfo, const semver::version<> &gameVersion, bool cfgIncludePrerelease);
 
     // Online
     [[nodiscard]] const QUrl &getUrl() const;
     [[nodiscard]] const ModRelease *getLatestVersion() const;
-    [[nodiscard]] const QStringList &getTags() const;
-    [[nodiscard]] QStringView getSide() const;
     [[nodiscard]] const QUrl &getLogoUrl() const;
 
   private:
-    [[nodiscard]] std::optional<ModRelease> findLatestRelease(const semver::version<> &gameVersion,
+    [[nodiscard]] std::optional<ModRelease> findLatestRelease(const QList<ModRelease> &releases,
+                                                              const semver::version<> &gameVersion,
                                                               bool cfgIncludePrerelease) const;
 
-    QString mName;
-    semver::version<> mVersion;
-    QStringList mAuthors;
-    QString mModId;
-    QFileInfo mFileInfo;
-    ModOnlineInfo mOnlineInfo;
+    ModLocalInfo mLocalInfo;
     QUrl mUrl;
+    QUrl mLogoUrl;
     bool mMarkedForUpdate{false};
     bool mFavorite{false};
     std::optional<ModRelease> mLatestVersion;

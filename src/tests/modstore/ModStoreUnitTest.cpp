@@ -367,8 +367,8 @@ class ModStoreUnitTest : public QObject {
         const vsmm::ModEntry *mod = mStore->find(modId());
         QVERIFY(mod->hasUpdate());
         QCOMPARE(str(mod->getLatestVersion()->mModVersion), u"1.1.0"_s);
-        // the online name replaces the one read out of the zip
-        QCOMPARE(mod->getName(), u"Carry On"_s);
+        // the name read out of the zip stays
+        QCOMPARE(mod->getName(), u"carryon (local)"_s);
         QCOMPARE(mStore->modUpdatesCount(), 1);
         QCOMPARE(mStore->property("updatesCount").toInt(), 1);
         QCOMPARE(updated, QStringList{modId()});
@@ -954,6 +954,33 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(str(mStore->find(modId())->getVersion()), u"0.9.0"_s);
     }
 
+    // only the size tells this zip apart, the new zip makes the rescan happen on windows too
+    void replacedZipWithTheSameMtimeIsAnnouncedAgain() {
+        const QFileInfo zip = writeStubZip(modsDir(), u"carryon.zip"_s);
+        const QDateTime modified = zip.lastModified();
+        watchModsDirs();
+        mStore->add(localInfo(modId(), u"1.0.0"_s, zip), vsmm::ModStore::ModLoadType::Init);
+        QVERIFY(finishScan());
+        QSignalSpy found{mStore.get(), &vsmm::ModStore::modFileFound};
+        const QString added = modsDir().absoluteFilePath(u"rivers-1.0.0.zip"_s);
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was changed"_s.arg(zip.absoluteFilePath())));
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was added"_s.arg(added)));
+        QTest::ignoreMessage(QtInfoMsg, "Mod carryon deleted");
+
+        QVERIFY(writeFile(zip.absoluteFilePath(), "a bigger stub than before"));
+        {
+            QFile file{zip.absoluteFilePath()};
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(modified, QFileDevice::FileModificationTime));
+        }
+        QCOMPARE(QFileInfo{zip.absoluteFilePath()}.lastModified(), modified);
+        QVERIFY(writeStubZip(modsDir(), u"rivers-1.0.0.zip"_s).exists());
+
+        const QStringList expected{zip.absoluteFilePath(), added};
+        QTRY_COMPARE(foundPaths(found), expected);
+        QVERIFY(!mStore->contains(modId()));
+    }
+
     void deletedZipDropsItsEntryWithoutALoad() {
         const QFileInfo zip = writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s);
         watchModsDirs();
@@ -1034,6 +1061,102 @@ class ModStoreUnitTest : public QObject {
 
         QVERIFY(mStore->contains(u"bees"_s));
         QVERIFY(later.exists(u"bees-1.0.0.zip"_s));
+    }
+
+    // the parent sees the dir appear, the second zip shows the dir got its own watch
+    void modsDirCreatedAfterTheReloadIsWatched() {
+        const QDir later{mTempDir->filePath(u"later"_s)};
+        mGameMngr->setModsDirs({later});
+        watchModsDirs();
+        QVERIFY(finishScan());
+        QSignalSpy found{mStore.get(), &vsmm::ModStore::modFileFound};
+        const QString first = later.absoluteFilePath(u"bees-1.0.0.zip"_s);
+        const QString second = later.absoluteFilePath(u"rivers-1.0.0.zip"_s);
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was added"_s.arg(first)));
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was added"_s.arg(second)));
+
+        QVERIFY(QDir{}.mkpath(later.absolutePath()));
+        QVERIFY(writeStubZip(later, u"bees-1.0.0.zip"_s).exists());
+        QTRY_COMPARE(foundPaths(found), QStringList{first});
+
+        QVERIFY(writeStubZip(later, u"rivers-1.0.0.zip"_s).exists());
+        const QStringList expected{first, second};
+        QTRY_COMPARE(foundPaths(found), expected);
+    }
+
+    void recreatedModsDirIsWatchedAgain_data() {
+        QTest::addColumn<bool>("moveAway");
+        QTest::newRow("deleted") << false;
+        // a file manager delete moves the dir to the trash, the old watches follow it there
+        QTest::newRow("moved-away") << true;
+    }
+
+    // the zip comes back under its old name, so its watch has to be a new one too
+    void recreatedModsDirIsWatchedAgain() {
+        QFETCH(bool, moveAway);
+        const QFileInfo zip = writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s);
+        watchModsDirs();
+        mStore->add(localInfo(modId(), u"1.0.0"_s, zip), vsmm::ModStore::ModLoadType::Init);
+        QVERIFY(finishScan());
+        QSignalSpy found{mStore.get(), &vsmm::ModStore::modFileFound};
+        const QString added = modsDir().absoluteFilePath(u"rivers-1.0.0.zip"_s);
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was removed"_s.arg(zip.absoluteFilePath())));
+        QTest::ignoreMessage(QtInfoMsg, "Mod carryon deleted");
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was added"_s.arg(zip.absoluteFilePath())));
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was added"_s.arg(added)));
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was changed"_s.arg(zip.absoluteFilePath())));
+
+        if (moveAway) {
+            QVERIFY(QDir{mTempDir->path()}.rename(u"mods"_s, u"staging/mods"_s));
+        } else {
+            QVERIFY(modsDir().removeRecursively());
+        }
+        QTRY_VERIFY(!mStore->contains(modId()));
+
+        QVERIFY(QDir{}.mkpath(modsDir().absolutePath()));
+        QVERIFY(writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s).exists());
+        QVERIFY(backdate(zip.absoluteFilePath()));
+        QTRY_COMPARE(foundPaths(found), QStringList{zip.absoluteFilePath()});
+
+        // only the new dir watch sees this one
+        QVERIFY(writeStubZip(modsDir(), u"rivers-1.0.0.zip"_s).exists());
+        QTRY_COMPARE(foundPaths(found), (QStringList{zip.absoluteFilePath(), added}));
+
+        // only the new zip watch sees this one
+        QVERIFY(writeFile(zip.absoluteFilePath(), "rewritten in place"));
+        QTRY_COMPARE(foundPaths(found), (QStringList{zip.absoluteFilePath(), added, zip.absoluteFilePath()}));
+    }
+
+    // a rescan of one dir must not drop the zip watches of the other
+    void rewrittenZipsInTwoModsDirsAreBothAnnounced() {
+        mGameMngr->setModsDirs({modsDir(), stagingDir()});
+        const QFileInfo first = writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s);
+        const QFileInfo second = writeStubZip(stagingDir(), u"bees-1.0.0.zip"_s);
+        QVERIFY(backdate(first.absoluteFilePath()));
+        QVERIFY(backdate(second.absoluteFilePath()));
+        watchModsDirs();
+        QVERIFY(finishScan());
+        QSignalSpy found{mStore.get(), &vsmm::ModStore::modFileFound};
+        const QString added = stagingDir().absoluteFilePath(u"rivers-1.0.0.zip"_s);
+        QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was added"_s.arg(added)));
+        for (const QFileInfo &zip : {first, second}) {
+            QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was changed"_s.arg(zip.absoluteFilePath())));
+            QTest::ignoreMessage(QtInfoMsg, qPrintable(u"Mod file %1 was changed"_s.arg(zip.absoluteFilePath())));
+        }
+
+        QVERIFY(writeStubZip(stagingDir(), u"rivers-1.0.0.zip"_s).exists());
+        QTRY_COMPARE(foundPaths(found), QStringList{added});
+
+        // one at a time, a rescan from one rewrite would also catch the other
+        QStringList expected{added};
+        for (const QFileInfo &zip : {first, second}) {
+            // the second rewrite needs the watch the first rescan put back
+            for (const QByteArray contents : {"rewritten in place", "rewritten in place again"}) {
+                QVERIFY(writeFile(zip.absoluteFilePath(), contents));
+                expected.append(zip.absoluteFilePath());
+                QTRY_COMPARE(foundPaths(found), expected);
+            }
+        }
     }
 
     void duplicateZipComesBackWhenTheNewerZipIsDeleted_data() {
