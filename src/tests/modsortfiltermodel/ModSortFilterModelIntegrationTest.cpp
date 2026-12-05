@@ -55,6 +55,13 @@ class ModSortFilterModelIntegrationTest : public QObject {
         }
     }
 
+    // a newer zip of an installed mod whose modinfo carries another name
+    void updateWithName(const QString &id, const QString &name) const {
+        auto info = localInfo(id, u"1.1.0"_s, writeStubZip(mApp->stagingDir(), u"%1-1.1.0.zip"_s.arg(id)));
+        info.mName = name;
+        store().add(std::move(info), vsmm::ModStore::ModLoadType::Update);
+    }
+
     // what the view would show, top to bottom
     [[nodiscard]] QStringList names() const {
         QStringList names;
@@ -106,24 +113,36 @@ class ModSortFilterModelIntegrationTest : public QObject {
         QCOMPARE(names(), QStringList({u"animalcages (local)"_s, u"carryon (local)"_s, u"zebrautils (local)"_s}));
     }
 
-    // online info renames a mod after the proxy placed it, the store to model to proxy chain has to move it
-    void onlineNameResortsTheRow() {
+    // an update renames a mod after the proxy placed it, the store to model to proxy chain has to move it
+    void updatedNameResortsTheRow() {
         addMods({u"ddd"_s, u"eee"_s, u"zzz"_s});
         QCOMPARE(names().last(), u"zzz (local)"_s);
 
-        store().updateOnline(u"zzz"_s, onlineInfo());
+        updateWithName(u"zzz"_s, u"Carry On"_s);
 
         QCOMPARE(names(), QStringList({u"Carry On"_s, u"ddd (local)"_s, u"eee (local)"_s}));
     }
 
-    void filterMatchesTheOnlineName() {
+    void filterMatchesTheUpdatedName() {
         addMods({u"ddd"_s, u"zzz"_s});
         mProxy->setFilterText(u"carry"_s);
         QVERIFY(names().isEmpty());
 
-        store().updateOnline(u"zzz"_s, onlineInfo());
+        updateWithName(u"zzz"_s, u"Carry On"_s);
 
         QCOMPARE(names(), QStringList{u"Carry On"_s});
+    }
+
+    // the online name is never shown, so it cannot move or filter a row
+    void onlineInfoKeepsTheLocalName() {
+        addMods({u"ddd"_s, u"zzz"_s});
+        mProxy->setFilterText(u"carry"_s);
+
+        store().updateOnline(u"zzz"_s, onlineInfo());
+
+        QVERIFY(names().isEmpty());
+        mProxy->setFilterText({});
+        QCOMPARE(names(), QStringList({u"ddd (local)"_s, u"zzz (local)"_s}));
     }
 
     // a scan running behind an already typed search must respect it

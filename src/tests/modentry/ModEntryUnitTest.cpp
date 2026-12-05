@@ -32,7 +32,8 @@ namespace {
 [[nodiscard]] vsmm::ModLocalInfo carryOnInfo(const QString &version = u"1.0.0"_s) {
     return {.mName = u"Carry On (local)"_s,
             .mId = u"carryon"_s,
-            .mAuthors = {u"local author"_s},
+            .mSide = u"client"_s,
+            .mAuthors = {u"local author"_s, u"Ghost"_s},
             .mVersion = ver(version),
             .mFileInfo = QFileInfo{u"/mods/CarryOn-1.0.0.zip"_s}};
 }
@@ -138,27 +139,18 @@ class ModEntryUnitTest : public QObject {
 
         QCOMPARE(entry.getId(), u"carryon"_s);
         QCOMPARE(entry.getName(), u"Carry On (local)"_s);
-        QCOMPARE(entry.getAuthors(), QStringList{u"local author"_s});
+        QCOMPARE(entry.getAuthors(), QStringList({u"local author"_s, u"Ghost"_s}));
+        QCOMPARE(entry.getSide(), u"client"_s);
         QCOMPARE(str(entry.getVersion()), u"1.0.0"_s);
         QCOMPARE(entry.getFileInfo().fileName(), u"CarryOn-1.0.0.zip"_s);
         QCOMPARE(entry.toString(), u"carryon@1.0.0"_s);
         QCOMPARE(static_cast<QString>(entry), u"carryon@1.0.0"_s);
     }
 
-    void allLocalAuthorsAreKept() {
-        auto info = carryOnInfo();
-        info.mAuthors = {u"NerdScurvy"_s, u"Ghost"_s};
-        const vsmm::ModEntry entry{std::move(info)};
-
-        QCOMPARE(entry.getAuthors(), QStringList({u"NerdScurvy"_s, u"Ghost"_s}));
-    }
-
     void onlineGettersAreEmptyBeforeInitOnlineInfo() {
         const vsmm::ModEntry entry{carryOnInfo()};
 
         QVERIFY(entry.getUrl().isEmpty());
-        QVERIFY(entry.getTags().isEmpty());
-        QVERIFY(entry.getSide().isEmpty());
         QVERIFY(entry.getLogoUrl().isEmpty());
         QVERIFY(!entry.hasUpdate());
         QVERIFY(!entry.getLatestVersion());
@@ -307,30 +299,27 @@ class ModEntryUnitTest : public QObject {
 
     // online phase
 
-    void onlineInfoOverridesNameAuthorAndTypeAndTags() {
+    // the list shows what is installed, online name, author and side never replace it
+    void onlineInfoLeavesTheLocalInfoAlone() {
         vsmm::ModEntry entry{carryOnInfo()};
 
         entry.initOnlineInfo(onlineInfo(), ver(GAME_VERSION), false);
 
-        QCOMPARE(entry.getName(), u"Carry On"_s);
-        QCOMPARE(entry.getAuthors(), QStringList{u"NerdScurvy"_s});
-        QCOMPARE(entry.getSide(), u"both"_s);
-        QCOMPARE(entry.getTags(), QStringList({u"Storage"_s, u"QoL"_s}));
-        // local version is what is installed, so online info must never touch it
+        QCOMPARE(entry.getName(), u"Carry On (local)"_s);
+        QCOMPARE(entry.getAuthors(), QStringList({u"local author"_s, u"Ghost"_s}));
+        QCOMPARE(entry.getSide(), u"client"_s);
         QCOMPARE(str(entry.getVersion()), u"1.0.0"_s);
         QCOMPARE(entry.getId(), u"carryon"_s);
     }
 
-    void emptyOnlineNameAndAuthorKeepTheLocalOnes() {
+    void onlineInfoSetsTheLogoUrl() {
         vsmm::ModEntry entry{carryOnInfo()};
         auto info = onlineInfo();
-        info.mName.clear();
-        info.mAuthor.clear();
+        info.mLogo = QUrl{u"https://moddbcdn.vintagestory.at/CarryOnLogo.png"_s};
 
         entry.initOnlineInfo(std::move(info), ver(GAME_VERSION), false);
 
-        QCOMPARE(entry.getName(), u"Carry On (local)"_s);
-        QCOMPARE(entry.getAuthors(), QStringList{u"local author"_s});
+        QCOMPARE(entry.getLogoUrl(), QUrl{u"https://moddbcdn.vintagestory.at/CarryOnLogo.png"_s});
     }
 
     void urlAliasWinsOverAssetId() {

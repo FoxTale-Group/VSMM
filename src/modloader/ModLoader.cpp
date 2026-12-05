@@ -38,6 +38,16 @@ namespace {
 using namespace Qt::StringLiterals;
 QUrl GetModUrlApi(const QUrl &apiUrl, QAnyStringView modId) { return u"%1mod/%2"_s.arg(apiUrl.toString(), modId); }
 QUrl GetModListUrlApi(const QUrl &apiUrl) { return u"%1mods"_s.arg(apiUrl.toString()); }
+
+[[nodiscard]] QString toApiSide(QStringView side) {
+    if (!side.compare("client"_L1, Qt::CaseInsensitive)) {
+        return u"client"_s;
+    }
+    if (!side.compare("server"_L1, Qt::CaseInsensitive)) {
+        return u"server"_s;
+    }
+    return u"both"_s;
+}
 } // namespace
 
 namespace vsmm {
@@ -421,6 +431,8 @@ std::expected<ModLocalInfo, QString> ModLoader::parseLocalJson(const QByteArray 
             }
         }
     }
+
+    info.mSide = toApiSide(info.mSide);
 
     if (info.mId.isEmpty() || info.mName.isEmpty()) {
         return std::unexpected{u"Failed to parse modinfo.json from zip file %1: missing or invalid modid or name"_s.arg(

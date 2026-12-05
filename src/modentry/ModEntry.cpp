@@ -27,7 +27,7 @@ Q_STATIC_LOGGING_CATEGORY(cModEntry, "modentry");
 
 namespace {
 using namespace Qt::StringLiterals;
-QUrl GetModUrlByAlias(QAnyStringView alias) { return u"https://mods.vintagestory.at/%1"_s.arg(alias); }
+QUrl GetModUrlByAlias(QStringView alias) { return u"https://mods.vintagestory.at/%1"_s.arg(alias); }
 QUrl GetModUrlByAssetId(qint64 assetId) { return u"https://mods.vintagestory.at/show/mod/%1"_s.arg(assetId); }
 } // namespace
 
@@ -132,56 +132,37 @@ ModOnlineInfo ModOnlineInfo::fromJson(const QJsonObject &mod) {
     return info;
 }
 
-ModEntry::ModEntry(ModLocalInfo info)
-    : mName{std::move(info.mName)}, mVersion{std::move(info.mVersion)}, mAuthors{std::move(info.mAuthors)},
-      mModId{std::move(info.mId)} {
-    mFileInfo = std::move(info.mFileInfo);
-}
-
-QString ModEntry::toString() const { return u"%1@%2"_s.arg(mModId).arg(QString::fromStdString(mVersion.to_string())); }
-
-QStringView ModEntry::getId() const { return mModId; }
-
-QStringView ModEntry::getName() const {
-    if (mOnlineInfo.mName.isEmpty()) {
-        return mName;
-    }
-    return mOnlineInfo.mName;
-}
-
-QStringList ModEntry::getAuthors() const {
-    if (mOnlineInfo.mAuthor.isEmpty()) {
-        return mAuthors;
-    }
-    return {mOnlineInfo.mAuthor};
-}
-
-const semver::version<> &ModEntry::getVersion() const { return mVersion; }
-const QFileInfo &ModEntry::getFileInfo() const { return mFileInfo; }
+ModEntry::ModEntry(ModLocalInfo info) : mLocalInfo{std::move(info)} {}
+QString ModEntry::toString() const { return mLocalInfo.toString(); }
+QStringView ModEntry::getId() const { return mLocalInfo.mId; }
+QStringView ModEntry::getName() const { return mLocalInfo.mName; }
+const QStringList &ModEntry::getAuthors() const { return mLocalInfo.mAuthors; }
+const semver::version<> &ModEntry::getVersion() const { return mLocalInfo.mVersion; }
+const QFileInfo &ModEntry::getFileInfo() const { return mLocalInfo.mFileInfo; }
 bool ModEntry::isMarkedForUpdate() const { return mMarkedForUpdate; }
 bool ModEntry::isFavorite() const { return mFavorite; }
 bool ModEntry::hasUpdate() const { return mLatestVersion.has_value(); }
 void ModEntry::setMarkedForUpdate(bool marked) { mMarkedForUpdate = marked; }
 void ModEntry::setFavorite(bool favorite) { mFavorite = favorite; }
 
-void ModEntry::initOnlineInfo(ModOnlineInfo onlineInfo, const semver::version<> &gameVersion,
+void ModEntry::initOnlineInfo(ModOnlineInfo &&onlineInfo, const semver::version<> &gameVersion,
                               bool cfgIncludePrerelease) {
-    mOnlineInfo = std::move(onlineInfo);
-    mUrl = !mOnlineInfo.mUrlAlias.isEmpty() ? GetModUrlByAlias(mOnlineInfo.mUrlAlias)
-                                            : GetModUrlByAssetId(mOnlineInfo.mAssetId);
+    mUrl = !onlineInfo.mUrlAlias.isEmpty() ? GetModUrlByAlias(onlineInfo.mUrlAlias)
+                                           : GetModUrlByAssetId(onlineInfo.mAssetId);
+    mLogoUrl = std::move(onlineInfo.mLogo);
 
-    mLatestVersion = findLatestRelease(gameVersion, cfgIncludePrerelease);
+    mLatestVersion = findLatestRelease(onlineInfo.mReleases, gameVersion, cfgIncludePrerelease);
 
-    qCDebug(cModEntry, "Retrieved mod info for %s", qUtf8Printable(mOnlineInfo.mName));
+    qCDebug(cModEntry, "Retrieved mod info for %s", qUtf8Printable(mLocalInfo.mName));
 }
 
 const QUrl &ModEntry::getUrl() const { return mUrl; }
 const ModRelease *ModEntry::getLatestVersion() const { return mLatestVersion ? &*mLatestVersion : nullptr; }
-const QStringList &ModEntry::getTags() const { return mOnlineInfo.mTags; }
-QStringView ModEntry::getSide() const { return mOnlineInfo.mSide; }
-const QUrl &ModEntry::getLogoUrl() const { return mOnlineInfo.mLogo; }
+QStringView ModEntry::getSide() const { return mLocalInfo.mSide; }
+const QUrl &ModEntry::getLogoUrl() const { return mLogoUrl; }
 
-std::optional<ModRelease> ModEntry::findLatestRelease(const semver::version<> &gameVersion,
+std::optional<ModRelease> ModEntry::findLatestRelease(const QList<ModRelease> &releases,
+                                                      const semver::version<> &gameVersion,
                                                       bool cfgIncludePrerelease) const {
     const auto supportsGameVersion = [&gameVersion](const QList<semver::version<>> &supportedVersions) {
         return std::ranges::any_of(supportedVersions, [&gameVersion](const auto &supportedVersion) {
@@ -190,10 +171,10 @@ std::optional<ModRelease> ModEntry::findLatestRelease(const semver::version<> &g
         });
     };
 
-    const bool includePrerelease = !mVersion.prerelease_tag().empty() || cfgIncludePrerelease;
+    const bool includePrerelease = !mLocalInfo.mVersion.prerelease_tag().empty() || cfgIncludePrerelease;
     std::optional<ModRelease> latest;
-    for (const auto &release : mOnlineInfo.mReleases) {
-        if (release.mModVersion <= mVersion) {
+    for (const auto &release : releases) {
+        if (release.mModVersion <= mLocalInfo.mVersion) {
             continue;
         }
 

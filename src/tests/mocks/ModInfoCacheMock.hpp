@@ -48,6 +48,7 @@ class ModInfoCacheMock final : public IModInfoCache {
         }
         return it.value();
     }
+    [[nodiscard]] QStringList getModTags(const QString &modId) const override { return mStored.value(modId).mTags; }
     void setModInfo(const QString &modId, const ModOnlineInfo &modInfo) override {
         mSetCalls.append({modId, modInfo});
         mStored.insert(modId, modInfo);

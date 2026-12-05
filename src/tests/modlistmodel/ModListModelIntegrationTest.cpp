@@ -17,10 +17,12 @@
  */
 
 #include <ModEntryTestUtils.hpp>
+#include <ModInfoCache.hpp>
 #include <ModListModel.hpp>
 #include <RealComponents.hpp>
 
 #include <QAbstractItemModelTester>
+#include <QFile>
 #include <QLoggingCategory>
 #include <QSettings>
 #include <QSignalSpy>
@@ -35,6 +37,14 @@ using Roles = vsmm::ModListModel::Roles;
 using LoadType = vsmm::ModStore::ModLoadType;
 
 namespace {
+// every test starts without stored details
+void removeDatabaseFiles() {
+    const QString db = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/modinfocache.db"_L1;
+    for (const auto suffix : {""_L1, "-wal"_L1, "-shm"_L1}) {
+        QFile::remove(db + suffix);
+    }
+}
+
 // first and last row of a rowsInserted/rowsRemoved emission, parent must be the root
 [[nodiscard]] QPair<int, int> rowRange(const QList<QVariant> &args) {
     QTest::qVerify(!args.at(0).value<QModelIndex>().isValid(), "parent is root", "", __FILE__, __LINE__);
@@ -56,6 +66,7 @@ class ModListModelIntegrationTest : public QObject {
     }
 
     std::unique_ptr<RealComponents> mApp;
+    std::unique_ptr<vsmm::ModInfoCache> mCache;
     std::unique_ptr<vsmm::ModListModel> mModel;
     std::unique_ptr<QAbstractItemModelTester> mTester;
 
@@ -100,8 +111,11 @@ class ModListModelIntegrationTest : public QObject {
 
         mApp = std::make_unique<RealComponents>();
         QVERIFY(mApp->start());
+        removeDatabaseFiles();
+        mCache = std::make_unique<vsmm::ModInfoCache>();
         mModel = std::make_unique<vsmm::ModListModel>();
         mModel->setStore(&store());
+        mModel->setInfoCache(mCache.get());
         // checks every insert, removal and data() call below against the QAbstractItemModel contract
         mTester = std::make_unique<QAbstractItemModelTester>(mModel.get(),
                                                              QAbstractItemModelTester::FailureReportingMode::QtTest);
@@ -110,6 +124,8 @@ class ModListModelIntegrationTest : public QObject {
     void cleanup() {
         mTester.reset();
         mModel.reset();
+        mCache.reset();
+        removeDatabaseFiles();
         mApp.reset();
     }
 
@@ -219,11 +235,16 @@ class ModListModelIntegrationTest : public QObject {
         addThree();
         const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
 
-        store().updateOnline(u"carryon"_s, onlineInfo({release(u"1.1.0"_s, {u"1.22.0"_s})}));
+        const vsmm::ModOnlineInfo info = onlineInfo({release(u"1.1.0"_s, {u"1.22.0"_s})});
+        // the loader stores the details before the store gets them
+        mCache->setModInfo(u"carryon"_s, info);
+        store().updateOnline(u"carryon"_s, info);
 
         QCOMPARE(changed.count(), 1);
         QCOMPARE(changedRows(changed.at(0)), qMakePair(0, 0));
-        QCOMPARE(role(0, Roles::NameRole).toString(), u"Carry On"_s);
+        QCOMPARE(role(0, Roles::NameRole).toString(), u"carryon (local)"_s);
+        QCOMPARE(role(0, Roles::TagsRole).toStringList(), QStringList({u"Storage"_s, u"QoL"_s}));
+        QVERIFY(role(1, Roles::TagsRole).toStringList().isEmpty());
         QCOMPARE(role(0, Roles::LatestVersionRole).toString(), u"1.1.0"_s);
         QCOMPARE(role(0, Roles::HasUpdateRole).toBool(), true);
         QCOMPARE(role(1, Roles::HasUpdateRole).toBool(), false);
@@ -245,6 +266,7 @@ class ModListModelIntegrationTest : public QObject {
         otherStore.setGameMngr(&mApp->gameMngr());
         vsmm::ModListModel model;
         model.setStore(&otherStore);
+        model.setInfoCache(mCache.get());
         const QAbstractItemModelTester tester{&model, QAbstractItemModelTester::FailureReportingMode::QtTest};
 
         for (const auto &id : {u"carryon"_s, u"betterruins"_s}) {

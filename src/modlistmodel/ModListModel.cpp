@@ -55,7 +55,7 @@ QVariant ModListModel::data(const QModelIndex &index, int role) const {
         }
         return QString::fromStdString(mod->getVersion().to_string());
     case TagsRole:
-        return mod->getTags();
+        return mInfoCache->getModTags(mod->getId().toString());
     case UrlRole:
         return mod->getUrl();
     case SideRole:
@@ -113,6 +113,21 @@ void ModListModel::setStore(IModStore *store) {
     connect(store, &IModStore::modUpdated, this, &ModListModel::onModUpdated);
     connect(store, &IModStore::modsReloading, this, &ModListModel::onModsReloading);
     connect(store, &IModStore::modRemoved, this, &ModListModel::onModRemoved);
+}
+
+void ModListModel::setInfoCache(IModInfoCache *infoCache) {
+    if (mInfoCache) {
+        qCWarning(cModListModel, "ModInfoCache already set");
+        return;
+    }
+    // GCOVR_EXCL_START
+    if (!infoCache) {
+        qCFatal(cModListModel, "ModInfoCache is null");
+        return;
+    }
+    // GCOVR_EXCL_STOP
+
+    mInfoCache = infoCache;
 }
 
 void ModListModel::onModAdded(QStringView modId) {
