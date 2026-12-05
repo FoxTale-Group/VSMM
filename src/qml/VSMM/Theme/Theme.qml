@@ -10,6 +10,8 @@ QtObject {
 
     property bool isDarkTheme: true
 
+    // region ICONS
+
     component IconSet: QtObject
     {
         readonly property string _iconsPath: "qrc:/qt/qml/VSMM/Assets/icons/"
@@ -45,16 +47,35 @@ QtObject {
     }
     readonly property IconSet icons: IconSet {}
 
+    //endregion
+
+    //region FONTS
+
+    readonly property FontLoader nunitoRegular: FontLoader {
+        source: "qrc:/qt/qml/VSMM/Assets/fonts/Nunito-Regular.ttf"
+    }
+    readonly property FontLoader nunitoBold: FontLoader {
+        source: "qrc:/qt/qml/VSMM/Assets/fonts/Nunito-Bold.ttf"
+    }
+    readonly property FontLoader loraBold: FontLoader {
+        source: "qrc:/qt/qml/VSMM/Assets/fonts/Lora-Bold.ttf"
+    }
+
     property real fontScale: 1.0          // seeded from system, overridable in Settings
     component FontSet: QtObject
     {
-        readonly property int headline: Math.round(22 * themeRoot.fontScale)
+        readonly property string content: themeRoot.nunitoRegular.name
+        readonly property string display: themeRoot.loraBold.name   // Bold only: set font.bold with it
+
+        readonly property int headline: Math.round(24 * themeRoot.fontScale)
         readonly property int title:    Math.round(18 * themeRoot.fontScale)
-        readonly property int label:    Math.round(14 * themeRoot.fontScale)
-        readonly property int body:     Math.round(12 * themeRoot.fontScale)
-        readonly property int meta:     Math.round(11 * themeRoot.fontScale)
+        readonly property int label:    Math.round(15 * themeRoot.fontScale)
+        readonly property int body:     Math.round(13 * themeRoot.fontScale)
+        readonly property int meta:     Math.round(12 * themeRoot.fontScale)
     }
     readonly property FontSet fonts: FontSet {}
+
+    //endregion
 
     component RadiusSet: QtObject
     {
@@ -68,6 +89,8 @@ QtObject {
         readonly property int indicator:  4  // CheckBox box
     }
     readonly property RadiusSet radius: RadiusSet {}
+
+    //region COLORS
 
     // Signed lightness offsets for a control's interaction states, applied to its base
     // colour by shade(). Negative darkens; a role whose states get lighter passes the
@@ -210,4 +233,6 @@ QtObject {
         readonly property StatusBadgesColors statusBadges: StatusBadgesColors {}
     }
     readonly property ColorSet colors: ColorSet {}
+
+    //endregion
 }

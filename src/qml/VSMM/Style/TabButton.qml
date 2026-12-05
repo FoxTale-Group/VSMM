@@ -10,6 +10,8 @@ T.TabButton {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
     padding: 6
+    font.pixelSize: Theme.fonts.label
+    font.bold: true
 
     property int borderThickness: 2
     property color borderColor: {
@@ -35,8 +37,7 @@ T.TabButton {
         text: control.text
         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         color: control.textColor
-        font.pixelSize: Theme.fonts.label
-        font.bold: true
+        font: control.font
     }
 
     // Main background rectangle with rounded corners

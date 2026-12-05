@@ -61,6 +61,7 @@ Item {
 
         Text {
             text: titleBar.windowTitleText
+            font.family: Theme.fonts.content
             font.pixelSize: Theme.fonts.body
             color: Theme.colors.textDim
             Layout.fillWidth: true

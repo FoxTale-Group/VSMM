@@ -61,22 +61,34 @@ macro(vsmm_package_linux target)
     )
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)  # Detect library dependencies automatically
 
-    # Install DEB package license file
-    install(FILES "${CMAKE_SOURCE_DIR}/packaging/license.txt" DESTINATION "share/doc/${CPACK_PACKAGE_NAME}" RENAME copyright)
+    # Install DEB package license file, with the font licenses appended
+    file(READ "${CMAKE_SOURCE_DIR}/packaging/license.txt" _vsmm_copyright)
+    foreach (_font_license IN LISTS VSMM_FONT_LICENSES)
+        file(READ "${_font_license}" _font_license_text)
+        string(APPEND _vsmm_copyright "\n\n--- Bundled font ---\n\n${_font_license_text}")
+    endforeach ()
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/copyright" "${_vsmm_copyright}")
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/copyright" DESTINATION "share/doc/${CPACK_PACKAGE_NAME}")
 
     # --- RPM-SPECIFIC ---
     set(CPACK_RPM_PACKAGE_ARCHITECTURE "x86_64")
     set(CPACK_RPM_PACKAGE_URL ${PACKAGE_HOMEPAGE})
     set(CPACK_RPM_PACKAGE_VENDOR "${CPACK_PACKAGE_VENDOR}")
 
-    # Ship the licence text, as distro policy expects. `rpm -qL` reads it.
-    install(FILES "${CMAKE_SOURCE_DIR}/packaging/license.txt" DESTINATION "share/licenses/${CPACK_PACKAGE_NAME}")
+    # Ship the licence texts, as distro policy expects. `rpm -qL` reads them.
+    # Arch and the AppImage also take them from here.
+    install(FILES "${CMAKE_SOURCE_DIR}/packaging/license.txt" ${VSMM_FONT_LICENSES}
+            DESTINATION "share/licenses/${CPACK_PACKAGE_NAME}")
     set(CPACK_RPM_USER_FILELIST "%license /usr/share/licenses/${CPACK_PACKAGE_NAME}/license.txt")
+    foreach (_font_license IN LISTS VSMM_FONT_LICENSES)
+        cmake_path(GET _font_license FILENAME _font_license_name)
+        list(APPEND CPACK_RPM_USER_FILELIST "%license /usr/share/licenses/${CPACK_PACKAGE_NAME}/${_font_license_name}")
+    endforeach ()
 
     # Require libQt6Svg by soname, so SVGs display on any RPM distribution
     set(CPACK_RPM_PACKAGE_REQUIRES "libQt6Svg.so.6()(64bit)")
     set(CPACK_RPM_PACKAGE_AUTOREQPROV "yes") # Detect library dependencies automatically
-    set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
+    set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later AND OFL-1.1")
 
     # Keep the bundled libvsmm-* libraries out of the automatic Provides/Requires
     set(CPACK_RPM_SPEC_MORE_DEFINE [=[

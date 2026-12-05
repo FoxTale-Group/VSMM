@@ -6,6 +6,7 @@ macro(vsmm_package_windows target)
     install(TARGETS ${target} RUNTIME DESTINATION bin)
     # Bundle runtime DLLs from vcpkg (libzip and its dependencies)
     install(FILES "$<TARGET_RUNTIME_DLLS:${target}>" DESTINATION bin)
+    install(FILES "${CMAKE_SOURCE_DIR}/packaging/license.txt" ${VSMM_FONT_LICENSES} DESTINATION licenses)
 
     # Inno Setup for the install wizard, ZIP for the portable package
     set(CPACK_GENERATOR "INNOSETUP;ZIP")

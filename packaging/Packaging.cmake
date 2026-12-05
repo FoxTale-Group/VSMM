@@ -22,6 +22,11 @@ function(vsmm_setup_packaging)
     set(CPACK_PACKAGE_CONTACT "FoxTale Group <contact@foxtale.org>")
     set(PACKAGE_HOMEPAGE "https://github.com/FoxTale-Group/VSMM")
 
+    # OFL texts of the fonts compiled into the app. OFL-1.1 requires one beside every copy.
+    set(VSMM_FONT_LICENSES
+            "${CMAKE_SOURCE_DIR}/src/qml/VSMM/Assets/fonts/Nunito-OFL.txt"
+            "${CMAKE_SOURCE_DIR}/src/qml/VSMM/Assets/fonts/Lora-OFL.txt")
+
     # CPACK CONFIGURATION
     set(CPACK_PACKAGE_DIRECTORY "${PROJECT_BINARY_DIR}/pkg")
     set(CPACK_THREADS 6)
