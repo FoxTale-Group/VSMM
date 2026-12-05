@@ -55,7 +55,6 @@ class GAMEMNGR_EXPORT GameMngr : public IGameMngr {
     [[nodiscard]] QStringList getDisabledModsQML() const override;
 
   private:
-    void initGameVersion();
     bool setupProcess(QProcess &process, const QStringList &arguments) const;
     bool beginVersionRead();
     void killVersionProcess();

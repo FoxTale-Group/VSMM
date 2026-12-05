@@ -92,10 +92,6 @@ void App::initQmlEngine() {
     modSortFilterModel->setSourceModel(modListModel);
 
     gameMngr->setConfig(config);
-    if (!gameMngr->getGameVersion()) {
-        qCCritical(cApp, "Game version unknown, update detection is disabled");
-    }
-
     modStore->setConfig(config);
     modStore->setGameMngr(gameMngr);
 

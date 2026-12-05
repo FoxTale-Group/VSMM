@@ -72,7 +72,7 @@ void GameMngr::setConfig(IConfig *config) {
     connect(mConfig, &IConfig::gameConfigPathChanged, this, [this] { parseClientCfg(true); });
     connect(mConfig, &IConfig::gameExePathChanged, this, &GameMngr::refreshGameVersion);
 
-    initGameVersion();
+    refreshGameVersion();
 }
 
 const QList<QDir> &GameMngr::getModsDirs() const { return mModsDirs; }
@@ -322,6 +322,10 @@ bool GameMngr::writeDisabledMods(const QJsonArray &disabledMods) {
 }
 
 void GameMngr::finishVersionRead(std::optional<semver::version<>> version) {
+    if (!version) {
+        qCCritical(cGameMngr, "Game version unknown, update detection is disabled");
+    }
+
     const bool versionChanged = mGameVersion != version;
     // check if version changed and emit signal for QML
     if (versionChanged) {
@@ -358,18 +362,6 @@ bool GameMngr::beginVersionRead() {
     return true;
 }
 
-void GameMngr::initGameVersion() {
-    if (!beginVersionRead()) {
-        return;
-    }
-
-    if (!mVersionProcess.waitForFinished(VERSION_READ_TIMEOUT_MS)) {
-        if (mVersionProcess.error() == QProcess::Timedout) {
-            onVersionReadTimeout();
-        }
-    }
-}
-
 void GameMngr::refreshGameVersion() {
     if (!beginVersionRead()) {
         return;
@@ -382,7 +374,6 @@ void GameMngr::onVersionProcessFinished(int errCode [[maybe_unused]], QProcess::
     mVersionTimeout.stop();
 
     if (exitStatus != QProcess::NormalExit) {
-        finishVersionRead();
         return;
     }
 
