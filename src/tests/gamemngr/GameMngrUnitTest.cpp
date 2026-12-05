@@ -22,6 +22,7 @@
 #include <GameMngr.hpp>
 
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QScopeGuard>
@@ -460,23 +461,38 @@ class GameMngrUnitTest : public QObject {
         LoadedGameMngr game;
         QVERIFY(game.load({u"carryon@1.2.3"_s}));
         QSignalSpy spy{&game.gameMngr, &vsmm::GameMngr::disabledModsChanged};
+        // load backdated the file, a rewrite would move the time
+        const QDateTime modifiedBefore = QFileInfo{game.settingsPath()}.lastModified();
 
         game.gameMngr.addDisabledMod(u"carryon"_s, u"1.2.3"_s);
 
         QCOMPARE(disabledModsOnDisk(game.dir()), QJsonArray{u"carryon@1.2.3"_s});
+        QCOMPARE(QFileInfo{game.settingsPath()}.lastModified(), modifiedBefore);
         QCOMPARE(spy.count(), 0);
     }
 
-    void aNewVersionOfADisabledModIsAddedNextToTheOldOne() {
+    void aNewVersionOfADisabledModReplacesTheOldOne() {
         LoadedGameMngr game;
         QVERIFY(game.load({u"carryon@1.0.0"_s}));
         QSignalSpy spy{&game.gameMngr, &vsmm::GameMngr::disabledModsChanged};
 
         game.gameMngr.addDisabledMod(u"carryon"_s, u"1.2.3"_s);
 
-        QCOMPARE(disabledModsOnDisk(game.dir()), (QJsonArray{u"carryon@1.0.0"_s, u"carryon@1.2.3"_s}));
+        QCOMPARE(disabledModsOnDisk(game.dir()), QJsonArray{u"carryon@1.2.3"_s});
         QVERIFY(game.gameMngr.getDisabledMods().contains(u"carryon"_s));
         // it was disabled already
+        QCOMPARE(spy.count(), 0);
+    }
+
+    // the added version is there already, only the old one is removed
+    void anOldVersionNextToTheAddedOneIsRemoved() {
+        LoadedGameMngr game;
+        QVERIFY(game.load({u"carryon@1.0.0"_s, u"carryon@1.2.3"_s}));
+        QSignalSpy spy{&game.gameMngr, &vsmm::GameMngr::disabledModsChanged};
+
+        game.gameMngr.addDisabledMod(u"carryon"_s, u"1.2.3"_s);
+
+        QCOMPARE(disabledModsOnDisk(game.dir()), QJsonArray{u"carryon@1.2.3"_s});
         QCOMPARE(spy.count(), 0);
     }
 
