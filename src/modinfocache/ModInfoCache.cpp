@@ -290,124 +290,16 @@ std::optional<ModOnlineInfo> ModInfoCache::getModInfo(const QString &modId) cons
     return info;
 }
 
-void ModInfoCache::setModInfo(const QString &modId, const ModOnlineInfo &modInfo) {
-    if (!getQuery(QueryType::InsertDetails)) {
+void ModInfoCache::storeModsDetails(QHash<QString, ModOnlineInfo> onlineModInfos) {
+    if (!getQuery(QueryType::Details)) {
         return;
     }
 
-    const auto fail = [this, &modId](const QSqlQuery &failed) {
-        qCWarning(cModInfoCache, "Cannot store details of %s: %s", qUtf8Printable(modId),
-                  qUtf8Printable(failed.lastError().text()));
-        mDatabase.rollback();
-    };
-
-    // GCOVR_EXCL_START
-    if (!mDatabase.transaction()) {
-        qCWarning(cModInfoCache, "Cannot start storing %s: %s", qUtf8Printable(modId),
-                  qUtf8Printable(mDatabase.lastError().text()));
-        return;
-    }
-    // GCOVR_EXCL_STOP
-
-    QSqlQuery &deleteDetails = *getQuery(QueryType::DeleteDetails);
-    deleteDetails.bindValue(u":mod_id"_s, modId);
-    if (!deleteDetails.exec()) {
-        return fail(deleteDetails);
-    }
-
-    QSqlQuery &details = *getQuery(QueryType::InsertDetails);
-    details.bindValue(u":mod_id"_s, modId);
-    details.bindValue(u":modid"_s, modInfo.mModId);
-    details.bindValue(u":assetid"_s, modInfo.mAssetId);
-    details.bindValue(u":name"_s, modInfo.mName);
-    details.bindValue(u":author"_s, modInfo.mAuthor);
-    details.bindValue(u":urlalias"_s, modInfo.mUrlAlias);
-    details.bindValue(u":side"_s, modInfo.mSide);
-    details.bindValue(u":type"_s, modInfo.mType);
-    details.bindValue(u":text"_s, modInfo.mText);
-    details.bindValue(u":logofile"_s, modInfo.mLogo.toString());
-    details.bindValue(u":homepageurl"_s, modInfo.mHomepage.toString());
-    details.bindValue(u":sourcecodeurl"_s, modInfo.mSourceCode.toString());
-    details.bindValue(u":issuetrackerurl"_s, modInfo.mIssueTracker.toString());
-    details.bindValue(u":wikiurl"_s, modInfo.mWiki.toString());
-    details.bindValue(u":trailervideourl"_s, modInfo.mTrailerVideo.toString());
-    details.bindValue(u":downloads"_s, modInfo.mDownloads);
-    details.bindValue(u":follows"_s, modInfo.mFollows);
-    details.bindValue(u":comments"_s, modInfo.mComments);
-    details.bindValue(u":trendingpoints"_s, modInfo.mTrendingPoints);
-    details.bindValue(u":created"_s, epochOrNull(modInfo.mCreated));
-    details.bindValue(u":lastmodified"_s, epochOrNull(modInfo.mLastModified));
-    details.bindValue(u":lastreleased"_s, epochOrNull(modInfo.mLastReleased));
-    details.bindValue(u":fetched_at"_s, QDateTime::currentSecsSinceEpoch());
-    if (!details.exec()) {
-        return fail(details);
-    }
-
-    QSqlQuery &tag = *getQuery(QueryType::InsertTag);
-    for (qsizetype position = 0; position < modInfo.mTags.size(); ++position) {
-        tag.bindValue(u":mod_id"_s, modId);
-        tag.bindValue(u":position"_s, position);
-        tag.bindValue(u":tag"_s, modInfo.mTags.at(position));
-        if (!tag.exec()) {
-            return fail(tag);
+    mWriter.start([this, dbPath = mDbLocation, onlineModInfos = std::move(onlineModInfos)] {
+        if (QSet<QString> storedModsDetails = writeModsDetails(dbPath, onlineModInfos); !storedModsDetails.isEmpty()) {
+            emit modsDetailsStored(std::move(storedModsDetails));
         }
-    }
-
-    QSqlQuery &screenshot = *getQuery(QueryType::InsertScreenshot);
-    for (qsizetype position = 0; position < modInfo.mScreenshots.size(); ++position) {
-        const ModScreenshot &shot = modInfo.mScreenshots.at(position);
-        screenshot.bindValue(u":mod_id"_s, modId);
-        screenshot.bindValue(u":position"_s, position);
-        screenshot.bindValue(u":fileid"_s, shot.mFileId);
-        screenshot.bindValue(u":mainfile"_s, shot.mMainFile.toString());
-        screenshot.bindValue(u":filename"_s, shot.mFileName);
-        screenshot.bindValue(u":thumbnailfilename"_s, shot.mThumbnail.toString());
-        screenshot.bindValue(u":created"_s, epochOrNull(shot.mCreated));
-        if (!screenshot.exec()) {
-            return fail(screenshot);
-        }
-    }
-
-    QSqlQuery &release = *getQuery(QueryType::InsertRelease);
-    QSqlQuery &releaseVersion = *getQuery(QueryType::InsertReleaseVersion);
-    for (qsizetype position = 0; position < modInfo.mReleases.size(); ++position) {
-        const ModRelease &modRelease = modInfo.mReleases.at(position);
-        release.bindValue(u":mod_id"_s, modId);
-        release.bindValue(u":position"_s, position);
-        release.bindValue(u":releaseid"_s, modRelease.mReleaseId);
-        release.bindValue(u":modidstr"_s, modRelease.mModIdStr);
-        release.bindValue(u":modversion"_s, versionText(modRelease.mModVersion));
-        release.bindValue(u":filename"_s, modRelease.mFileName);
-        release.bindValue(u":mainfile"_s, modRelease.mMainFile.toString());
-        release.bindValue(u":fileid"_s, modRelease.mFileId);
-        release.bindValue(u":downloads"_s, modRelease.mDownloads);
-        release.bindValue(u":created"_s, epochOrNull(modRelease.mCreated));
-        release.bindValue(u":changelog"_s, modRelease.mChangelog);
-        if (!release.exec()) {
-            return fail(release);
-        }
-
-        for (qsizetype versionPosition = 0; versionPosition < modRelease.mGameVersions.size(); ++versionPosition) {
-            releaseVersion.bindValue(u":mod_id"_s, modId);
-            releaseVersion.bindValue(u":release_position"_s, position);
-            releaseVersion.bindValue(u":position"_s, versionPosition);
-            releaseVersion.bindValue(u":gameversion"_s, versionText(modRelease.mGameVersions.at(versionPosition)));
-            if (!releaseVersion.exec()) {
-                return fail(releaseVersion);
-            }
-        }
-    }
-
-    // GCOVR_EXCL_START
-    if (!mDatabase.commit()) {
-        qCWarning(cModInfoCache, "Cannot commit details of %s: %s", qUtf8Printable(modId),
-                  qUtf8Printable(mDatabase.lastError().text()));
-        mDatabase.rollback();
-        return;
-    }
-    // GCOVR_EXCL_STOP
-    qCDebug(cModInfoCache, "Stored details of %s with %lld releases", qUtf8Printable(modId),
-            static_cast<long long>(modInfo.mReleases.size()));
+    });
 }
 
 void ModInfoCache::storeModList(QByteArray modList) {
@@ -418,8 +310,7 @@ void ModInfoCache::storeModList(QByteArray modList) {
 
     mWriter.start([this, dbPath = mDbLocation, modList = std::move(modList)] {
         const auto entries = parseModList(modList);
-        const bool stored = entries && writeModList(WORKER_CONNECTION_NAME, dbPath, *entries);
-        QSqlDatabase::removeDatabase(WORKER_CONNECTION_NAME);
+        const bool stored = entries && writeModList(dbPath, *entries);
         emit modListStored(stored);
     });
 }
@@ -530,11 +421,11 @@ bool ModInfoCache::resetSchema(QSqlQuery &query) {
 }
 
 bool ModInfoCache::createStatements() {
-    static_assert(QUERIES.size() == std::to_underlying(QueryType::Count));
+    static_assert(READ_QUERIES.size() == std::to_underlying(QueryType::Count));
 
     for (std::size_t i = 0; i < mStatements.size(); i++) {
         mStatements[i] = std::make_unique<QSqlQuery>(mDatabase);
-        if (!mStatements[i]->prepare(QUERIES[i])) {
+        if (!mStatements[i]->prepare(READ_QUERIES[i])) {
             qCWarning(cModInfoCache, "Cannot prepare query %zu: %s", i,
                       qUtf8Printable(mStatements[i]->lastError().text()));
             mStatements = {};

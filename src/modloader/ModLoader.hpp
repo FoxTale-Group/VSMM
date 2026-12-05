@@ -27,6 +27,7 @@
 #include <ModLoaderExport.hpp>
 
 #include <QDir>
+#include <QHash>
 #include <QJsonObject>
 #include <QSet>
 #include <QStringList>
@@ -121,5 +122,7 @@ class MODLOADER_EXPORT ModLoader : public QObject {
 
     // mods that returned statuscode 404 from API, clears on every stored modlist
     QSet<QString> mUnlisted;
+    // queue to db
+    QHash<QString, ModOnlineInfo> mOnlineModInfoToDb;
 };
 } // namespace vsmm

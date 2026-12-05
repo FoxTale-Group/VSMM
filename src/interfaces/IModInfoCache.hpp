@@ -22,7 +22,9 @@
 #include <ModEntry.hpp>
 #include <QByteArray>
 #include <QDateTime>
+#include <QHash>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -36,7 +38,7 @@ class INTERFACES_EXPORT IModInfoCache : public QObject {
     explicit IModInfoCache(QObject *parent = nullptr) : QObject{parent} {}
     ~IModInfoCache() override;
     [[nodiscard]] virtual std::optional<ModOnlineInfo> getModInfo(const QString &modId) const = 0;
-    virtual void setModInfo(const QString &modId, const ModOnlineInfo &modInfo) = 0;
+    virtual void storeModsDetails(QHash<QString, ModOnlineInfo> onlineModInfos) = 0;
     virtual void storeModList(QByteArray modList) = 0;
     [[nodiscard]] virtual QStringList getModTags(const QString &modId) const = 0;
     // ids of stored details whose lastreleased differs from the stored list
@@ -47,5 +49,8 @@ class INTERFACES_EXPORT IModInfoCache : public QObject {
   signals:
     // every storeModList call, stored is false when nothing was written
     void modListStored(bool stored);
+
+    // ids whose details the writer stored, sent from the writer thread
+    void modsDetailsStored(QSet<QString> stored);
 };
 } // namespace vsmm

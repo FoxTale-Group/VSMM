@@ -55,6 +55,11 @@ ModLoader::ModLoader(QObject *parent) : QObject{parent} {
     mThreadPoolExtractZips.setMaxThreadCount(std::min(4, QThread::idealThreadCount()));
 
     connect(&mModListRefresher, &QTimer::timeout, this, &ModLoader::fetchModList);
+    connect(this, &ModLoader::allModsReloaded, this, [this] {
+        if (!mOnlineModInfoToDb.isEmpty()) {
+            mInfoCache->storeModsDetails(std::move(mOnlineModInfoToDb));
+        }
+    });
 }
 
 bool ModLoader::initModsList() {
@@ -322,7 +327,7 @@ void ModLoader::cachedOrRequestedInfo(const QString &modId, Lookup lookup) {
 
     mHttpClient->sendGet(
         GetModUrlApi(mApiUrl, modId), this, ONLINE_CONTENT_TYPE,
-        [this, modId, finish](QByteArray &&data) mutable {
+        [this, modId, finish, lookup](QByteArray &&data) mutable {
             int statusCode{0};
             auto response = parseResponse(data, statusCode);
             if (!response.has_value()) {
@@ -335,7 +340,11 @@ void ModLoader::cachedOrRequestedInfo(const QString &modId, Lookup lookup) {
             }
 
             if (auto onlineInfo = createOnlineModEntry(response.value(), modId); onlineInfo) {
-                mInfoCache->setModInfo(modId, *onlineInfo);
+                if (lookup == Lookup::Background) {
+                    mInfoCache->storeModsDetails({{modId, *onlineInfo}});
+                } else {
+                    mOnlineModInfoToDb.emplace(modId, *onlineInfo);
+                }
                 mStore->updateOnline(modId, std::move(*onlineInfo));
             }
             finish();

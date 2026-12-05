@@ -35,11 +35,6 @@ namespace vsmm {
 // keeps details in memory and never parses the list, tests send modListStored themselves
 class ModInfoCacheMock final : public IModInfoCache {
   public:
-    struct SetCall {
-        QString mId;
-        ModOnlineInfo mInfo;
-    };
-
     [[nodiscard]] std::optional<ModOnlineInfo> getModInfo(const QString &modId) const override {
         mGetCalls.append(modId);
         const auto it = mStored.constFind(modId);
@@ -49,9 +44,9 @@ class ModInfoCacheMock final : public IModInfoCache {
         return it.value();
     }
     [[nodiscard]] QStringList getModTags(const QString &modId) const override { return mStored.value(modId).mTags; }
-    void setModInfo(const QString &modId, const ModOnlineInfo &modInfo) override {
-        mSetCalls.append({modId, modInfo});
-        mStored.insert(modId, modInfo);
+    void storeModsDetails(QHash<QString, ModOnlineInfo> onlineModInfos) override {
+        mStored.insert(onlineModInfos);
+        mStoredBatches.append(std::move(onlineModInfos));
     }
     void storeModList(QByteArray modList) override { mStoredLists.append(std::move(modList)); }
     [[nodiscard]] QStringList staleModIds() const override { return mStaleIds; }
@@ -72,14 +67,14 @@ class ModInfoCacheMock final : public IModInfoCache {
     }
 
     [[nodiscard]] const QStringList &getCalls() const { return mGetCalls; }
-    [[nodiscard]] const QList<SetCall> &setCalls() const { return mSetCalls; }
+    [[nodiscard]] const QList<QHash<QString, ModOnlineInfo>> &storedBatches() const { return mStoredBatches; }
     [[nodiscard]] const QList<QByteArray> &storedLists() const { return mStoredLists; }
 
   private:
     QHash<QString, ModOnlineInfo> mStored;
     // getModInfo is const in the interface, the calls are still worth checking
     mutable QStringList mGetCalls;
-    QList<SetCall> mSetCalls;
+    QList<QHash<QString, ModOnlineInfo>> mStoredBatches;
     QList<QByteArray> mStoredLists;
     QDateTime mListStoredAt;
     QStringList mStaleIds;

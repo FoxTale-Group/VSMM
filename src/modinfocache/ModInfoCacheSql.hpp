@@ -74,7 +74,7 @@ inline constexpr std::array SCHEMA{
     " PRIMARY KEY (modid, position)) WITHOUT ROWID"_L1,
 };
 
-inline constexpr std::array QUERIES{
+inline constexpr std::array READ_QUERIES{
     // Details
     "SELECT d.modid, d.assetid, d.name, d.author, d.urlalias, d.side, d.type, d.text, d.logofile,"
     " d.homepageurl, d.sourcecodeurl, d.issuetrackerurl, d.wikiurl, d.trailervideourl,"
@@ -97,33 +97,29 @@ inline constexpr std::array QUERIES{
 
     // Release versions
     "SELECT release_position, gameversion"
-    " FROM mod_release_versions WHERE mod_id = :mod_id ORDER BY release_position, position"_L1,
+    " FROM mod_release_versions WHERE mod_id = :mod_id ORDER BY release_position, position"_L1};
 
-    // Delete details
-    "DELETE FROM mod_details WHERE mod_id = :mod_id"_L1,
-
-    // Insert details
+// Writer queries, created on separate thread
+inline constexpr auto QUERY_DELETE_DETAILS = "DELETE FROM mod_details WHERE mod_id = :mod_id"_L1;
+inline constexpr auto QUERY_INSERT_DETAILS =
     "INSERT INTO mod_details (mod_id, modid, assetid, name, author, urlalias, side, type, text, logofile,"
     " homepageurl, sourcecodeurl, issuetrackerurl, wikiurl, trailervideourl,"
     " downloads, follows, comments, trendingpoints, created, lastmodified, lastreleased, fetched_at)"
     " VALUES (:mod_id, :modid, :assetid, :name, :author, :urlalias, :side, :type, :text, :logofile,"
     " :homepageurl, :sourcecodeurl, :issuetrackerurl, :wikiurl, :trailervideourl,"
-    " :downloads, :follows, :comments, :trendingpoints, :created, :lastmodified, :lastreleased, :fetched_at)"_L1,
-
-    // Insert tags
-    "INSERT INTO mod_detail_tags (mod_id, position, tag) VALUES (:mod_id, :position, :tag)"_L1,
-
-    // Insert screenshot
+    " :downloads, :follows, :comments, :trendingpoints, :created, :lastmodified, :lastreleased, :fetched_at)"_L1;
+inline constexpr auto QUERY_INSERT_TAG =
+    "INSERT INTO mod_detail_tags (mod_id, position, tag) VALUES (:mod_id, :position, :tag)"_L1;
+inline constexpr auto QUERY_INSERT_SCREENSHOT =
     "INSERT INTO mod_screenshots (mod_id, position, fileid, mainfile, filename, thumbnailfilename, created)"
-    " VALUES (:mod_id, :position, :fileid, :mainfile, :filename, :thumbnailfilename, :created)"_L1,
-
-    // Insert release
+    " VALUES (:mod_id, :position, :fileid, :mainfile, :filename, :thumbnailfilename, :created)"_L1;
+inline constexpr auto QUERY_INSERT_RELEASE =
     "INSERT INTO mod_releases (mod_id, position, releaseid, modidstr, modversion, filename, mainfile,"
     " fileid, downloads, created, changelog)"
     " VALUES (:mod_id, :position, :releaseid, :modidstr, :modversion, :filename, :mainfile,"
-    " :fileid, :downloads, :created, :changelog)"_L1,
-
-    // Insert release version
+    " :fileid, :downloads, :created, :changelog)"_L1;
+inline constexpr auto QUERY_INSERT_RELEASE_VERSION =
     "INSERT INTO mod_release_versions (mod_id, release_position, position, gameversion)"
-    " VALUES (:mod_id, :release_position, :position, :gameversion)"_L1};
+    " VALUES (:mod_id, :release_position, :position, :gameversion)"_L1;
+
 } // namespace vsmm::modinfocache

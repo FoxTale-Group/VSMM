@@ -328,6 +328,25 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(mStore->onlineCalls().size(), 2);
     }
 
+    // one cache write for the whole scan, once the last mod is done
+    void fetchedDetailsAreStoredOnceAfterTheLastMod() {
+        QVERIFY(!writeMod().isEmpty());
+        QVERIFY(!writeMod(u"betterruins.zip"_s, toJson(modInfo(u"betterruins"_s))).isEmpty());
+
+        QTest::ignoreMessage(QtInfoMsg, "Scan started for 2 mods across 1 dirs");
+        QVERIFY(mLoader->initModsList());
+        QTRY_COMPARE(mHttp->callCount(), 2);
+
+        QVERIFY(mHttp->succeed(0, apiResponse()));
+        QVERIFY(mCache->storedBatches().isEmpty());
+
+        QVERIFY(mHttp->succeed(1, apiResponse()));
+        QTRY_COMPARE(mFinished->count(), 1);
+        const QHash<QString, vsmm::ModOnlineInfo> fetched{{u"betterruins"_s, onlineInfo()},
+                                                          {u"carryon"_s, onlineInfo()}};
+        QCOMPARE(mCache->storedBatches(), QList{fetched});
+    }
+
     void validZipIsAddedWithItsLocalInfo() {
         const QString zip = writeMod();
         QVERIFY(!zip.isEmpty());
@@ -944,9 +963,8 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(mHttp->callCount(), 2);
         QCOMPARE(mHttp->call(1).mUrl, apiUrl());
         QVERIFY(mHttp->succeed(1, apiResponse()));
-        QCOMPARE(mCache->setCalls().size(), 1);
-        QCOMPARE(mCache->setCalls().at(0).mId, QString::fromLatin1(MOD_ID));
-        QCOMPARE(mCache->setCalls().at(0).mInfo, onlineInfo());
+        const QHash<QString, vsmm::ModOnlineInfo> fetched{{QString::fromLatin1(MOD_ID), onlineInfo()}};
+        QCOMPARE(mCache->storedBatches(), QList{fetched});
         QCOMPARE(mStore->onlineCalls().size(), 1);
         QTRY_COMPARE(mFinished->count(), 1);
     }
@@ -960,7 +978,7 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(mStore->onlineCalls().size(), 1);
         QCOMPARE(mStore->onlineCalls().at(0).mOnlineInfo, onlineInfo());
         QCOMPARE(mHttp->callCount(), 1);
-        QVERIFY(mCache->setCalls().isEmpty());
+        QVERIFY(mCache->storedBatches().isEmpty());
         QTRY_COMPARE(mFinished->count(), 1);
     }
 
@@ -1067,18 +1085,24 @@ class ModLoaderUnitTest : public QObject {
         QCOMPARE(mHttp->callCount(), 3);
         QCOMPARE(mHttp->call(1).mUrl, apiUrl());
         QCOMPARE(mHttp->call(2).mUrl, apiUrl(u"other"_s));
+        QList<QHash<QString, vsmm::ModOnlineInfo>> batches;
         if (succeeds) {
             QVERIFY(mHttp->succeed(2, apiResponse()));
             QCOMPARE(mStore->onlineCalls().size(), 1);
             QCOMPARE(mStore->onlineCalls().at(0).mId, u"other"_s);
+            // no allModsReloaded follows a background refresh, so it is stored at once
+            batches.append({{u"other"_s, onlineInfo()}});
         } else {
             QTest::ignoreMessage(QtWarningMsg, "Error retrieving info for other: timeout");
             QVERIFY(mHttp->fail(2, u"timeout"_s));
             QVERIFY(mStore->onlineCalls().isEmpty());
         }
+        QCOMPARE(mCache->storedBatches(), batches);
         QCOMPARE(mFinished->count(), 0);
         QVERIFY(mHttp->succeed(1, apiResponse()));
         QTRY_COMPARE(mFinished->count(), 1);
+        batches.append({{QString::fromLatin1(MOD_ID), onlineInfo()}});
+        QCOMPARE(mCache->storedBatches(), batches);
     }
 
     void failedListRefreshesNothing() {
