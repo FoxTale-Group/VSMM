@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <LocalModListModel.hpp>
 #include <ModEntryTestUtils.hpp>
 #include <ModInfoCacheMock.hpp>
-#include <LocalModListModel.hpp>
 #include <ModStoreMock.hpp>
 
 #include <QAbstractItemModelTester>
@@ -432,6 +432,33 @@ class LocalModListModelUnitTest : public QObject {
 
         QCOMPARE(changed.count(), 1);
         QCOMPARE(role(0, Roles::MarkedForUpdateRole).toBool(), true);
+    }
+
+    // the enable switch in the delegate binds to this role
+    void disabledStateChangeRefreshesOnlyItsRow() {
+        addThree();
+        QCOMPARE(role(1, Roles::DisabledRole).toBool(), false);
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        mStore->entry(u"betterruins"_s).setDisabled(true);
+        emit mStore->modDisabledStateChanged(u"betterruins"_s);
+
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{Roles::DisabledRole});
+        QCOMPARE(role(1, Roles::DisabledRole).toBool(), true);
+        QCOMPARE(role(0, Roles::DisabledRole).toBool(), false);
+    }
+
+    void disabledStateChangeOutsideTheModelIsIgnored() {
+        mStore->add(mod(u"carryon"_s));
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        enableModelTracing();
+        QTest::ignoreMessage(QtDebugMsg, "Disabled state changed for mod ghost outside the model");
+        emit mStore->modDisabledStateChanged(u"ghost"_s);
+
+        QCOMPARE(changed.count(), 0);
     }
 
     void unknownRoleIsInvalid() {

@@ -162,16 +162,21 @@ class ModEntryUnitTest : public QObject {
         vsmm::ModEntry entry{carryOnInfo()};
         QVERIFY(!entry.isMarkedForUpdate());
         QVERIFY(!entry.isFavorite());
+        QVERIFY(!entry.isDisabled());
 
         entry.setMarkedForUpdate(true);
         entry.setFavorite(true);
+        entry.setDisabled(true);
         QVERIFY(entry.isMarkedForUpdate());
         QVERIFY(entry.isFavorite());
+        QVERIFY(entry.isDisabled());
 
         entry.setMarkedForUpdate(false);
         entry.setFavorite(false);
+        entry.setDisabled(false);
         QVERIFY(!entry.isMarkedForUpdate());
         QVERIFY(!entry.isFavorite());
+        QVERIFY(!entry.isDisabled());
     }
 
     // api reply parsing

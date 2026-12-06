@@ -912,6 +912,93 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(mStore->property("enabledModsCount").toInt(), 0);
     }
 
+    void newModDisabledInTheGameStartsDisabled_data() {
+        QTest::addColumn<int>("loadType");
+
+        QTest::newRow("init") << static_cast<int>(vsmm::ModStore::ModLoadType::Init);
+        QTest::newRow("gui") << static_cast<int>(vsmm::ModStore::ModLoadType::GUI);
+    }
+
+    void newModDisabledInTheGameStartsDisabled() {
+        QFETCH(const int, loadType);
+        mGameMngr->setDisabledMods({modId()});
+        setComponents();
+
+        addMod(stagingDir(), modId(), u"1.0.0"_s, static_cast<vsmm::ModStore::ModLoadType>(loadType));
+        addMod(stagingDir(), u"bees"_s, u"1.0.0"_s, static_cast<vsmm::ModStore::ModLoadType>(loadType));
+
+        QVERIFY(mStore->find(modId())->isDisabled());
+        QVERIFY(!mStore->find(u"bees"_s)->isDisabled());
+    }
+
+    void replacedModKeepsItsDisabledState_data() {
+        QTest::addColumn<int>("loadType");
+
+        QTest::newRow("init") << static_cast<int>(vsmm::ModStore::ModLoadType::Init);
+        QTest::newRow("gui") << static_cast<int>(vsmm::ModStore::ModLoadType::GUI);
+        QTest::newRow("update") << static_cast<int>(vsmm::ModStore::ModLoadType::Update);
+    }
+
+    // every path builds a fresh entry, so the state is read from the game again
+    void replacedModKeepsItsDisabledState() {
+        QFETCH(const int, loadType);
+        // the trash path is the config's call, and a test must not depend on the host having a trash
+        vsmm::GeneralSettings general;
+        general.deleteOldModVersion = false;
+        mConfig->setGeneral(general);
+        mGameMngr->setDisabledMods({modId()});
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+
+        QTest::ignoreMessage(QtInfoMsg, "Got newer version of mod carryon@1.1.0, replacing");
+        addMod(stagingDir(), modId(), u"1.1.0"_s, static_cast<vsmm::ModStore::ModLoadType>(loadType));
+
+        const vsmm::ModEntry *mod = mStore->find(modId());
+        QCOMPARE(str(mod->getVersion()), u"1.1.0"_s);
+        QVERIFY(mod->isDisabled());
+    }
+
+    // only mods whose state flips are announced, the count once for the whole change
+    void disabledModsChangeAnnouncesOnlyTheFlippedMods() {
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        addMod(modsDir(), u"bees"_s, u"1.0.0"_s);
+        addMod(modsDir(), u"rivers"_s, u"1.0.0"_s);
+        mGameMngr->setDisabledMods({modId()});
+        const QSignalSpy flipped{mStore.get(), &vsmm::ModStore::modDisabledStateChanged};
+        const QSignalSpy counted{mStore.get(), &vsmm::ModStore::enabledModsCountChanged};
+
+        mGameMngr->setDisabledMods({u"bees"_s});
+
+        QStringList ids;
+        for (const QList<QVariant> &args : flipped) {
+            ids.append(args.at(0).toString());
+        }
+        // the store has no fixed order
+        ids.sort();
+        QCOMPARE(ids, (QStringList{u"bees"_s, modId()}));
+        QCOMPARE(counted.count(), 1);
+        QVERIFY(!mStore->find(modId())->isDisabled());
+        QVERIFY(mStore->find(u"bees"_s)->isDisabled());
+        QVERIFY(!mStore->find(u"rivers"_s)->isDisabled());
+        QCOMPARE(mStore->property("enabledModsCount").toInt(), 2);
+    }
+
+    // the game rewrote its list without flipping an installed mod
+    void disabledModsChangeWithoutAFlipStaysQuiet() {
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        mGameMngr->setDisabledMods({modId()});
+        const QSignalSpy flipped{mStore.get(), &vsmm::ModStore::modDisabledStateChanged};
+        const QSignalSpy counted{mStore.get(), &vsmm::ModStore::enabledModsCountChanged};
+
+        mGameMngr->setDisabledMods({modId(), u"ghost"_s});
+
+        QCOMPARE(flipped.count(), 0);
+        QCOMPARE(counted.count(), 0);
+        QVERIFY(mStore->find(modId())->isDisabled());
+    }
+
     // only the new zip goes to the loader, known zips and other files stay quiet
     void newZipInAWatchedDirIsAnnounced() {
         const QFileInfo known = writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s);
