@@ -465,15 +465,12 @@
     \brief One installed mod, its local zip info and its online info.
 
     The constructor of ModEntry takes the \l vsmm::ModLocalInfo of a mod zip.
-    The entry keeps the id, name, version, authors and file of the zip. It
-    does not keep the description, side, dependencies and error of the local
-    info.
+    The entry keeps the local id, name, version, authors, description, side,
+    dependencies and file info of the zip.
 
-    initOnlineInfo() adds the \l vsmm::ModOnlineInfo from the mod API: the
-    online name and author, tags, side, mod page URL, logo URL and the
-    latest compatible release. After initOnlineInfo() sets the online info,
-    getName() and getAuthors() return the online values instead of the local
-    ones.
+    initOnlineInfo() reads the \l vsmm::ModOnlineInfo from the mod API and
+    stores the mod page URL, logo URL and latest compatible release. The local
+    fields stay unchanged.
 
     \l vsmm::ModStore owns the entries. Other classes get read access through
     \l vsmm::IModStore::find().
@@ -507,15 +504,13 @@
 /*!
     \fn QStringView vsmm::ModEntry::getName() const
 
-    Returns the online name, or the name from \c modinfo.json when the online
-    name is empty.
+    Returns the display name from \c modinfo.json.
 */
 
 /*!
-    \fn QStringList vsmm::ModEntry::getAuthors() const
+    \fn const QStringList &vsmm::ModEntry::getAuthors() const
 
-    Returns the online author as a one-item list, or the authors from
-    \c modinfo.json when the online author is empty.
+    Returns the authors from \c modinfo.json.
 */
 
 /*!
@@ -528,6 +523,20 @@
     \fn const QFileInfo &vsmm::ModEntry::getFileInfo() const
 
     Returns the file info of the installed zip.
+*/
+
+/*!
+    \fn QStringView vsmm::ModEntry::getDescription() const
+
+    Returns the description from \c modinfo.json, or an empty view when the
+    mod has none.
+*/
+
+/*!
+    \fn const QStringList &vsmm::ModEntry::getDependencies() const
+
+    Returns the dependencies from \c modinfo.json as \c {modId@version}, or
+    an empty list when the mod has none.
 */
 
 /*!
@@ -563,10 +572,10 @@
 */
 
 /*!
-    \fn void vsmm::ModEntry::initOnlineInfo(vsmm::ModOnlineInfo onlineInfo, const semver::version<> &gameVersion, bool cfgIncludePrerelease)
+    \fn void vsmm::ModEntry::initOnlineInfo(vsmm::ModOnlineInfo &&onlineInfo, const semver::version<> &gameVersion, bool cfgIncludePrerelease)
 
-    Stores \a onlineInfo in place of any earlier online info. Then builds the
-    mod page URL from it.
+    Builds the mod page URL, stores the logo URL and picks the latest update
+    from \a onlineInfo, replacing any earlier online info.
 
     The latest version is the newest release that is newer than the installed
     version. This release must also have a tag with the same major and minor
@@ -596,16 +605,10 @@
 */
 
 /*!
-    \fn const QStringList &vsmm::ModEntry::getTags() const
-
-    Returns the online tags of the mod.
-*/
-
-/*!
     \fn QStringView vsmm::ModEntry::getSide() const
 
-    Returns the online side the mod runs on. It is empty until
-    initOnlineInfo() is called.
+    Returns the side the mod runs on from \c modinfo.json, normalized to
+    \c client, \c server or \c both.
 */
 
 /*!
@@ -903,9 +906,11 @@
     Q_GADGET. QML gets it as the \c localModInfo value type from
     \l {vsmm::ModLoader::readLocalInfo()}{ModLoader::readLocalInfo()}.
 
-    Fields missing from \c modinfo.json keep their defaults: \c None for the
-    description, \c Unknown for the side and a list with \c Unknown for the
-    authors. If the loader cannot read the zip, it sets only \l mError.
+    Fields missing from \c modinfo.json keep their defaults: empty for the
+    description and side, an empty list for the dependencies and a list with
+    \c Unknown for the authors. \l vsmm::ModLoader normalizes the side of a
+    parsed zip to \c client, \c server or \c both. If the loader cannot read
+    the zip, it sets only \l mError.
 */
 
 /*!
@@ -965,13 +970,13 @@
 /*!
     \variable vsmm::ModLocalInfo::mDescription
 
-    Description, \c None by default.
+    Description, trimmed, empty by default.
 */
 
 /*!
     \variable vsmm::ModLocalInfo::mSide
 
-    Side the mod runs on, \c Unknown by default.
+    Side the mod runs on, empty by default.
 */
 
 /*!

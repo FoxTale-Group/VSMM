@@ -73,6 +73,10 @@ QVariant ModListModel::data(const QModelIndex &index, int role) const {
         return mod->isFavorite();
     case MarkedForUpdateRole:
         return mod->isMarkedForUpdate();
+    case DescriptionRole:
+        return mod->getDescription().toString();
+    case DependenciesRole:
+        return mod->getDependencies();
     default:
         return {};
     }
@@ -93,6 +97,8 @@ QHash<int, QByteArray> ModListModel::roleNames() const {
     names.insert(IdRole, "modId"_ba);
     names.insert(FavoriteRole, "isFavoriteMod"_ba);
     names.insert(MarkedForUpdateRole, "isMarkedForUpdate"_ba);
+    names.insert(DescriptionRole, "modDescription"_ba);
+    names.insert(DependenciesRole, "modDependencies"_ba);
     return names;
 }
 

@@ -35,7 +35,8 @@
            is the installed version.
     \value TagsRole (\c modTags) Tags from the online info.
     \value UrlRole (\c modUrl) Page of the mod on the mod database.
-    \value SideRole (\c modSide) The \c side field of the online info, for example \c both.
+    \value SideRole (\c modSide) The side from \c modinfo.json, normalized to
+           \c client, \c server or \c both.
     \value HasUpdateRole (\c modHasUpdate) \c true when an update is
            available.
     \value IconRole (\c modThumbnail) \c image://modicon URL of the mod
@@ -48,6 +49,11 @@
            favorite.
     \value MarkedForUpdateRole (\c isMarkedForUpdate) \c true when the mod
            is marked for update.
+    \value DescriptionRole (\c modDescription) Description from
+           \c modinfo.json, trimmed. Empty when the mod has none.
+    \value DependenciesRole (\c modDependencies) Dependencies from
+           \c modinfo.json as \c {modId@version}, with \c * for any version.
+           Empty when the mod has none.
 */
 
 /*!
