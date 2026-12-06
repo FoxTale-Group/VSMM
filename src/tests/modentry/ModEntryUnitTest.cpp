@@ -155,8 +155,7 @@ class ModEntryUnitTest : public QObject {
 
         QVERIFY(entry.getUrl().isEmpty());
         QVERIFY(entry.getLogoUrl().isEmpty());
-        QVERIFY(!entry.hasUpdate());
-        QVERIFY(!entry.getLatestVersion());
+        QVERIFY(!entry.getUpdate());
     }
 
     void flagsDefaultToFalseAndToggle() {
@@ -362,8 +361,7 @@ class ModEntryUnitTest : public QObject {
 
         entry.initOnlineInfo(onlineInfo({release(u"1.1.0"_s, {u"1.22.0"_s})}), ver(GAME_VERSION), false);
 
-        QVERIFY(entry.hasUpdate());
-        const vsmm::ModRelease *latest = entry.getLatestVersion();
+        const vsmm::ModRelease *latest = entry.getUpdate();
         QVERIFY(latest);
         QCOMPARE(str(latest->mModVersion), u"1.1.0"_s);
         QCOMPARE(latest->mFileName, u"CarryOn_v1.1.0.zip"_s);
@@ -410,8 +408,8 @@ class ModEntryUnitTest : public QObject {
 
         entry.initOnlineInfo(onlineInfo(releases), ver(GAME_VERSION), false);
 
-        QVERIFY(entry.hasUpdate());
-        QCOMPARE(str(entry.getLatestVersion()->mModVersion), expectedVersion);
+        QVERIFY(entry.getUpdate());
+        QCOMPARE(str(entry.getUpdate()->mModVersion), expectedVersion);
     }
 
     void nothingNewerIsNotAnUpdate_data() {
@@ -427,8 +425,7 @@ class ModEntryUnitTest : public QObject {
 
         entry.initOnlineInfo(onlineInfo(releases), ver(GAME_VERSION), false);
 
-        QVERIFY(!entry.hasUpdate());
-        QVERIFY(!entry.getLatestVersion());
+        QVERIFY(!entry.getUpdate());
     }
 
     void incompatibleGameVersionIsNotAnUpdate_data() {
@@ -453,7 +450,7 @@ class ModEntryUnitTest : public QObject {
         }
         entry.initOnlineInfo(onlineInfo({release(u"1.1.0"_s, gameVersions)}), ver(GAME_VERSION), false);
 
-        QVERIFY(!entry.hasUpdate());
+        QVERIFY(!entry.getUpdate());
     }
 
     void anyMatchingGameVersionTagIsEnough() {
@@ -462,7 +459,7 @@ class ModEntryUnitTest : public QObject {
 
         entry.initOnlineInfo(onlineInfo({release(u"1.1.0"_s, gameVersions)}), ver(GAME_VERSION), false);
 
-        QVERIFY(entry.hasUpdate());
+        QVERIFY(entry.getUpdate());
     }
 
     // a prerelease is eligible only when the installed version is one too, or the user opted in
@@ -485,8 +482,8 @@ class ModEntryUnitTest : public QObject {
 
         entry.initOnlineInfo(onlineInfo(releases), ver(GAME_VERSION), includePrerelease);
 
-        QVERIFY(entry.hasUpdate());
-        QCOMPARE(str(entry.getLatestVersion()->mModVersion), expectedVersion);
+        QVERIFY(entry.getUpdate());
+        QCOMPARE(str(entry.getUpdate()->mModVersion), expectedVersion);
     }
 
     void releaseWithBadVersionIsDroppedButScanContinues_data() {
@@ -511,23 +508,22 @@ class ModEntryUnitTest : public QObject {
         QCOMPARE(info.mReleases.size(), 1);
         entry.initOnlineInfo(std::move(info), ver(GAME_VERSION), false);
 
-        QVERIFY(entry.hasUpdate());
-        QCOMPARE(str(entry.getLatestVersion()->mModVersion), u"1.1.0"_s);
+        QVERIFY(entry.getUpdate());
+        QCOMPARE(str(entry.getUpdate()->mModVersion), u"1.1.0"_s);
     }
 
     void secondInitOnlineInfoRefreshesTheEntry() {
         vsmm::ModEntry entry{carryOnInfo()};
         entry.initOnlineInfo(onlineInfo({release(u"1.1.0"_s, {u"1.22.0"_s})}), ver(GAME_VERSION), false);
-        QVERIFY(entry.hasUpdate());
+        QVERIFY(entry.getUpdate());
 
         entry.initOnlineInfo(onlineInfo({release(u"1.2.0"_s, {u"1.22.0"_s})}), ver(GAME_VERSION), false);
-        QCOMPARE(str(entry.getLatestVersion()->mModVersion), u"1.2.0"_s);
-        QCOMPARE(entry.getLatestVersion()->mFileName, u"CarryOn_v1.2.0.zip"_s);
+        QCOMPARE(str(entry.getUpdate()->mModVersion), u"1.2.0"_s);
+        QCOMPARE(entry.getUpdate()->mFileName, u"CarryOn_v1.2.0.zip"_s);
 
         // an update that went away must not stick
         entry.initOnlineInfo(onlineInfo(), ver(GAME_VERSION), false);
-        QVERIFY(!entry.hasUpdate());
-        QVERIFY(!entry.getLatestVersion());
+        QVERIFY(!entry.getUpdate());
     }
 };
 

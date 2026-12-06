@@ -138,13 +138,13 @@ void ModStore::update(UpdateType updateType, const QString &modId) {
     QStringList modsToUpdate;
     if (updateType != UpdateType::One) {
         for (const auto &mod : mMods) {
-            if (!mod.hasUpdate() || (updateType == UpdateType::Selected && !mod.isMarkedForUpdate())) {
+            if (!mod.getUpdate() || (updateType == UpdateType::Selected && !mod.isMarkedForUpdate())) {
                 continue;
             }
             modsToUpdate.append(mod.getId().toString());
         }
     } else {
-        if (const auto iter = mMods.constFind(modId); iter != mMods.constEnd() && iter->hasUpdate()) {
+        if (const auto iter = mMods.constFind(modId); iter != mMods.constEnd() && iter->getUpdate()) {
             modsToUpdate.append(modId);
         } else {
             qCWarning(cModStore, "Mod %s is not available for update", qUtf8Printable(modId));
@@ -248,7 +248,7 @@ const ModEntry *ModStore::find(const QString &id) const {
 int ModStore::modsCount() const { return static_cast<int>(mMods.size()); }
 
 int ModStore::modUpdatesCount() const {
-    return static_cast<int>(std::ranges::count_if(mMods, [](const auto &mod) { return mod.hasUpdate(); }));
+    return static_cast<int>(std::ranges::count_if(mMods, [](const auto &mod) { return mod.getUpdate() != nullptr; }));
 }
 bool ModStore::isWorkPending() const { return mWorkPending; }
 

@@ -107,7 +107,6 @@ class MODENTRY_EXPORT ModEntry {
     [[nodiscard]] const QStringList &getDependencies() const;
     [[nodiscard]] bool isMarkedForUpdate() const;
     [[nodiscard]] bool isFavorite() const;
-    [[nodiscard]] bool hasUpdate() const;
     void setMarkedForUpdate(bool marked);
     void setFavorite(bool favorite);
 
@@ -115,7 +114,7 @@ class MODENTRY_EXPORT ModEntry {
 
     // Online
     [[nodiscard]] const QUrl &getUrl() const;
-    [[nodiscard]] const ModRelease *getLatestVersion() const;
+    [[nodiscard]] const ModRelease *getUpdate() const;
     [[nodiscard]] const QUrl &getLogoUrl() const;
 
   private:

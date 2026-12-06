@@ -61,7 +61,7 @@ class ModStoreIntegrationTest : public QObject {
 
     [[nodiscard]] bool hasUpdate(const QString &id) const {
         const vsmm::ModEntry *mod = store().find(id);
-        return mod && mod->hasUpdate();
+        return mod && mod->getUpdate();
     }
 
   private slots:

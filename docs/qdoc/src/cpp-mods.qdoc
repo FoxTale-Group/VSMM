@@ -581,9 +581,9 @@
     version. This release must also have a tag with the same major and minor
     version as \a gameVersion. Prerelease versions count only when the
     installed version is a prerelease or \a cfgIncludePrerelease is \c true.
-    When such a release exists, hasUpdate() returns \c true.
+    When such a release exists, getUpdate() returns it.
 
-    \sa getLatestVersion()
+    \sa getUpdate()
 */
 
 /*!
@@ -595,13 +595,14 @@
 */
 
 /*!
-    \fn const vsmm::ModRelease *vsmm::ModEntry::getLatestVersion() const
+    \fn const vsmm::ModRelease *vsmm::ModEntry::getUpdate() const
 
     Returns the latest release that can update the installed version, or
-    \c nullptr when there is none. The pointer stays valid until the next
-    initOnlineInfo() call.
+    \c nullptr when there is none. A non-null pointer means that an update
+    is available. The pointer stays valid until the next initOnlineInfo()
+    call.
 
-    \sa hasUpdate(), initOnlineInfo()
+    \sa initOnlineInfo()
 */
 
 /*!
@@ -609,14 +610,6 @@
 
     Returns the side the mod runs on from \c modinfo.json, normalized to
     \c client, \c server or \c both.
-*/
-
-/*!
-    \fn bool vsmm::ModEntry::hasUpdate() const
-
-    Returns \c true when initOnlineInfo() found a newer compatible release.
-
-    \sa getLatestVersion()
 */
 
 /*!
@@ -785,7 +778,7 @@
     \inmodule VSMM
     \brief One release of a mod, from the \c releases array of the mod API.
 
-    \l {vsmm::ModEntry::getLatestVersion()}{ModEntry::getLatestVersion()}
+    \l {vsmm::ModEntry::getUpdate()}{ModEntry::getUpdate()}
     returns the release that an update downloads.
 */
 

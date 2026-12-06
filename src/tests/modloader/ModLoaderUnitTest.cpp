@@ -783,8 +783,8 @@ class ModLoaderUnitTest : public QObject {
         mStore->requestUpdate({QString::fromLatin1(MOD_ID), u"betterruins"_s});
 
         QCOMPARE(mHttp->callCount(), 2);
-        QCOMPARE(mHttp->call(0).mUrl, first.getLatestVersion()->mMainFile);
-        QCOMPARE(mHttp->call(1).mUrl, second.getLatestVersion()->mMainFile);
+        QCOMPARE(mHttp->call(0).mUrl, first.getUpdate()->mMainFile);
+        QCOMPARE(mHttp->call(1).mUrl, second.getUpdate()->mMainFile);
         for (qsizetype i = 0; i < mHttp->callCount(); ++i) {
             QCOMPARE(mHttp->call(i).mContentType, u"application/zip"_s);
             QCOMPARE(mHttp->call(i).mContext, mLoader.get());
