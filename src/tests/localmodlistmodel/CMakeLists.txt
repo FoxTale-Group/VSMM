@@ -22,9 +22,9 @@ target_link_libraries(LocalModSortFilterModelUnitTest PUBLIC Qt6::Test LocalModL
 qt_add_executable(LocalModSortFilterModelIntegrationTest LocalModSortFilterModelIntegrationTest.cpp)
 add_test(NAME LocalModSortFilterModelIntegrationTest COMMAND LocalModSortFilterModelIntegrationTest
         -o -,txt -o ${CMAKE_CURRENT_BINARY_DIR}/LocalModSortFilterModelIntegrationTest.junit.xml,junitxml)
-add_dependencies(LocalModSortFilterModelIntegrationTest LocalModListModel ModStore Config GameMngr TestUtils)
+add_dependencies(LocalModSortFilterModelIntegrationTest LocalModListModel ModInfoCache ModStore Config GameMngr TestUtils)
 target_link_libraries(LocalModSortFilterModelIntegrationTest PUBLIC
-        Qt6::Test LocalModListModel ModStore Config GameMngr TestUtils)
+        Qt6::Test Qt6::Sql LocalModListModel ModInfoCache ModStore Config GameMngr TestUtils)
 
 set_target_properties(LocalModListModelUnitTest LocalModListModelIntegrationTest
         LocalModSortFilterModelUnitTest LocalModSortFilterModelIntegrationTest PROPERTIES

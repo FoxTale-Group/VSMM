@@ -20,6 +20,7 @@
 
 #include "LocalModListModel.hpp"
 #include <QSortFilterProxyModel>
+#include <memory>
 #include <qqmlintegration.h>
 
 namespace vsmm {
@@ -30,5 +31,12 @@ class LOCALMODLISTMODEL_EXPORT LocalModSortFilterModel : public QSortFilterProxy
 
   public:
     explicit LocalModSortFilterModel(QObject *parent = nullptr);
+    ~LocalModSortFilterModel() override;
+
+    void setStore(IModStore *store) const;
+    void setInfoCache(IModInfoCache *infoCache) const;
+
+  private:
+    std::unique_ptr<LocalModListModel> mLocalModListModel;
 };
 } // namespace vsmm

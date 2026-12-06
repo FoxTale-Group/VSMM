@@ -26,13 +26,10 @@
 #include <QAbstractListModel>
 #include <QHash>
 #include <QList>
-#include <qqmlintegration.h>
 
 namespace vsmm {
 class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
     Q_OBJECT
-    QML_NAMED_ELEMENT(LocalModListModel)
-    QML_SINGLETON
 
   public:
     enum Roles {

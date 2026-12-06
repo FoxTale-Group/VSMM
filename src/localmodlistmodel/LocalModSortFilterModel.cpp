@@ -19,15 +19,26 @@
 #include "LocalModSortFilterModel.hpp"
 #include <QLoggingCategory>
 
-Q_STATIC_LOGGING_CATEGORY(cLocalModSortFilterModel, "localmodsortfiltermodel");
+// not used for now
+// Q_STATIC_LOGGING_CATEGORY(cLocalModSortFilterModel, "localmodsortfiltermodel");
 
 namespace vsmm {
-LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent) : QSortFilterProxyModel{parent} {
+LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent)
+    : QSortFilterProxyModel{parent}, mLocalModListModel{std::make_unique<LocalModListModel>()} {
     setDynamicSortFilter(true);
     QSortFilterProxyModel::sort(0);
     setSortRole(LocalModListModel::NameRole);
     setSortCaseSensitivity(Qt::CaseInsensitive);
     setFilterRole(LocalModListModel::NameRole);
     setFilterCaseSensitivity(Qt::CaseInsensitive);
+
+    QSortFilterProxyModel::setSourceModel(mLocalModListModel.get());
+}
+
+LocalModSortFilterModel::~LocalModSortFilterModel() { QSortFilterProxyModel::setSourceModel(nullptr); }
+
+void LocalModSortFilterModel::setStore(IModStore *store) const { mLocalModListModel->setStore(store); }
+void LocalModSortFilterModel::setInfoCache(IModInfoCache *infoCache) const {
+    mLocalModListModel->setInfoCache(infoCache);
 }
 } // namespace vsmm

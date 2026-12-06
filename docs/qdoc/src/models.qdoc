@@ -1,18 +1,17 @@
 /*!
     \qmlmodule VSMM.LocalModListModel
     \title VSMM.LocalModListModel QML Module
-    \brief Source model and sorted and filtered model of the installed mods.
+    \brief Sorted and filtered model of the installed mods.
 */
 
 /*!
-    \qmltype LocalModListModel
-    \nativetype vsmm::LocalModListModel
+    \qmltype LocalModSortFilterModel
+    \nativetype vsmm::LocalModSortFilterModel
     \inqmlmodule VSMM.LocalModListModel
-    \brief List model with one row per installed mod.
+    \brief Sorted and filtered list model of the installed mods.
 
-    \l [QML] {LocalModSortFilterModel} sorts and filters this model. LocalModListModel
-    has no properties or methods of its own. It defines the roles of each
-    row:
+    The model sorts the rows by \c modName, in ascending order and case
+    insensitive. Each row exposes these roles:
 
     \table
     \header \li Role \li Type \li Description
@@ -41,16 +40,6 @@
     \qml
     Rectangle { visible: modHasUpdate }
     \endqml
-*/
-
-/*!
-    \qmltype LocalModSortFilterModel
-    \nativetype vsmm::LocalModSortFilterModel
-    \inqmlmodule VSMM.LocalModListModel
-    \brief Sorted and filtered proxy over \l [QML] {LocalModListModel}.
-
-    It has the same roles as \l [QML] {LocalModListModel}. The model sorts the
-    rows by \c modName, in ascending order and case insensitive.
 
     \qml
     ListView {

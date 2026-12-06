@@ -27,7 +27,6 @@
 #include <qqmlcontext.h>
 
 #include <GameMngr.hpp>
-#include <LocalModListModel.hpp>
 #include <LocalModSortFilterModel.hpp>
 #include <ModLoader.hpp>
 #include <ModStore.hpp>
@@ -76,22 +75,17 @@ void App::initQmlEngine() {
     auto localModSortFilterModel =
         mQmlEngine.singletonInstance<LocalModSortFilterModel *>("VSMM.LocalModListModel", "LocalModSortFilterModel");
     auto modStore = mQmlEngine.singletonInstance<ModStore *>("VSMM.ModStore", "ModStore");
-    auto localModListModel =
-        mQmlEngine.singletonInstance<LocalModListModel *>("VSMM.LocalModListModel", "LocalModListModel");
     auto modUpdateModel = mQmlEngine.singletonInstance<ModUpdateModel *>("VSMM.ModUpdateModel", "ModUpdateModel");
 
     // GCOVR_EXCL_START
-    if (!config || !gameMngr || !modLoader || !localModSortFilterModel || !modStore || !localModListModel ||
-        !modUpdateModel) {
+    if (!config || !gameMngr || !modLoader || !localModSortFilterModel || !modStore || !modUpdateModel) {
         qCFatal(cApp, "QML singleton lookup failed");
     }
     // GCOVR_EXCL_STOP
 
-    localModListModel->setStore(modStore);
-    localModListModel->setInfoCache(mModInfoCache.get());
+    localModSortFilterModel->setStore(modStore);
+    localModSortFilterModel->setInfoCache(mModInfoCache.get());
     modUpdateModel->setStore(modStore);
-
-    localModSortFilterModel->setSourceModel(localModListModel);
 
     gameMngr->setConfig(config);
     modStore->setConfig(config);

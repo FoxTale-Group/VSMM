@@ -16,14 +16,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <LocalModListModel.hpp>
 #include <LocalModSortFilterModel.hpp>
 #include <ModEntryTestUtils.hpp>
+#include <ModInfoCache.hpp>
 #include <RealComponents.hpp>
 
 #include <QAbstractItemModelTester>
+#include <QFile>
 #include <QLoggingCategory>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
 
@@ -32,6 +34,16 @@
 using namespace Qt::StringLiterals;
 using namespace vsmm::test;
 
+namespace {
+// every test starts without stored details
+void removeDatabaseFiles() {
+    const QString db = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/modinfocache.db"_L1;
+    for (const auto suffix : {""_L1, "-wal"_L1, "-shm"_L1}) {
+        QFile::remove(db + suffix);
+    }
+}
+} // namespace
+
 class LocalModSortFilterModelIntegrationTest : public QObject {
     Q_OBJECT
 
@@ -39,9 +51,8 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
     static void silenceLogs() { QLoggingCategory::setFilterRules(u"*=false"_s); }
 
     std::unique_ptr<RealComponents> mApp;
-    std::unique_ptr<vsmm::LocalModListModel> mModel;
+    std::unique_ptr<vsmm::ModInfoCache> mCache;
     std::unique_ptr<vsmm::LocalModSortFilterModel> mProxy;
-    std::unique_ptr<QAbstractItemModelTester> mModelTester;
     std::unique_ptr<QAbstractItemModelTester> mProxyTester;
 
     [[nodiscard]] vsmm::ModStore &store() const { return mApp->store(); }
@@ -85,22 +96,21 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
 
         mApp = std::make_unique<RealComponents>();
         QVERIFY(mApp->start());
+        removeDatabaseFiles();
+        mCache = std::make_unique<vsmm::ModInfoCache>();
         // connected the way App does it
-        mModel = std::make_unique<vsmm::LocalModListModel>();
-        mModel->setStore(&store());
         mProxy = std::make_unique<vsmm::LocalModSortFilterModel>();
-        mProxy->setSourceModel(mModel.get());
-        mModelTester = std::make_unique<QAbstractItemModelTester>(
-            mModel.get(), QAbstractItemModelTester::FailureReportingMode::QtTest);
+        mProxy->setStore(&store());
+        mProxy->setInfoCache(mCache.get());
         mProxyTester = std::make_unique<QAbstractItemModelTester>(
             mProxy.get(), QAbstractItemModelTester::FailureReportingMode::QtTest);
     }
 
     void cleanup() {
         mProxyTester.reset();
-        mModelTester.reset();
         mProxy.reset();
-        mModel.reset();
+        mCache.reset();
+        removeDatabaseFiles();
         mApp.reset();
     }
 
@@ -170,6 +180,18 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
         QVERIFY(names().isEmpty());
         addMods({u"moreruins"_s, u"carryon"_s, u"betterruins"_s});
         QCOMPARE(names(), QStringList({u"betterruins (local)"_s, u"moreruins (local)"_s}));
+    }
+
+    // setInfoCache() passes the cache to the internal source model so stored tags reach the proxy
+    void tagsFromInfoCacheReachTheProxy() {
+        addMods({u"zebrautils"_s, u"carryon"_s});
+        const QSignalSpy changed{mProxy.get(), &QAbstractItemModel::dataChanged};
+
+        mCache->storeModsDetails({{u"carryon"_s, onlineInfo()}});
+
+        QTRY_COMPARE(changed.count(), 1);
+        QCOMPARE(mProxy->data(mProxy->index(0, 0), vsmm::LocalModListModel::TagsRole).toStringList(),
+                 QStringList({u"Storage"_s, u"QoL"_s}));
     }
 };
 

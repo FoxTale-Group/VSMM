@@ -7,16 +7,15 @@
     Each row holds only a mod id. On every call, data() gets the mod from the
     store. As a result, the model never keeps its own copy of mod data.
 
-    The model is a QML singleton. \l vsmm::App passes the
-    \l vsmm::ModStore to setStore(). \l vsmm::App also sets the model as the
-    source model of \l vsmm::LocalModSortFilterModel. After that, the model reacts
+    \l vsmm::LocalModSortFilterModel owns this model as its source model and
+    forwards setStore() and setInfoCache() to it. After that, the model reacts
     to the store signals. On \c modAdded, the model appends a row at the end.
     On \c modUpdated, the model emits \c dataChanged() for the row of that
     mod. On \c modRemoved, the model removes the row of that mod. On
     \c modsReloading, the model removes every row.
 
-    QML reads the rows through the role names listed in \l Roles. See the
-    \l [QML] {LocalModListModel} QML type for the role table seen from QML.
+    QML reads the rows through \l [QML] {LocalModSortFilterModel} using the
+    role names listed in \l Roles.
 
     \sa vsmm::LocalModSortFilterModel, vsmm::IModStore
 */
@@ -102,9 +101,10 @@
     \inmodule VSMM
     \brief Sorted and filtered proxy over vsmm::LocalModListModel.
 
-    LocalModSortFilterModel sorts and filters \l vsmm::LocalModListModel. It is a QML
-    singleton. \l vsmm::App sets the \l vsmm::LocalModListModel
-    singleton as the source model of this proxy.
+    LocalModSortFilterModel owns a \l vsmm::LocalModListModel as its source
+    model and sorts and filters its rows. It is a QML singleton. \l vsmm::App
+    passes \l vsmm::ModStore and \l vsmm::ModInfoCache through setStore() and
+    setInfoCache().
 
     The proxy sorts the rows by mod name, in ascending order and case
     insensitive. Sorting and filtering are dynamic. When the source data
@@ -123,10 +123,30 @@
 /*!
     \fn vsmm::LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent)
 
-    Creates the proxy with the given \a parent. Enables dynamic sorting and
-    filtering. Sorts column \c 0 in ascending order. Sets the sort role and
-    the filter role to \l {vsmm::LocalModListModel::Roles}{NameRole}. Makes
-    sorting and filtering case insensitive.
+    Creates the proxy with the given \a parent and an internal
+    \l vsmm::LocalModListModel as its source model. Enables dynamic sorting
+    and filtering. Sorts column \c 0 in ascending order. Sets the sort role
+    and the filter role to \l {vsmm::LocalModListModel::Roles}{NameRole}.
+    Makes sorting and filtering case insensitive.
+*/
+
+/*!
+    \fn vsmm::LocalModSortFilterModel::~LocalModSortFilterModel()
+
+    Detaches the source model before destroying the internal
+    \l vsmm::LocalModListModel.
+*/
+
+/*!
+    \fn void vsmm::LocalModSortFilterModel::setStore(vsmm::IModStore *store) const
+
+    Forwards \a store to \l {vsmm::LocalModListModel::setStore()}{LocalModListModel::setStore()}.
+*/
+
+/*!
+    \fn void vsmm::LocalModSortFilterModel::setInfoCache(vsmm::IModInfoCache *infoCache) const
+
+    Forwards \a infoCache to the internal \l vsmm::LocalModListModel.
 */
 
 /*!
