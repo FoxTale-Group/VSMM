@@ -45,7 +45,7 @@ using namespace Qt::StringLiterals;
     return bytes;
 }
 
-// the id ModListModel::IconRole builds minus the image://modicon/ prefix, modKey is the mod id plus @version
+// the id LocalModListModel::IconRole builds minus the image://modicon/ prefix, modKey is the mod id plus @version
 [[nodiscard]] inline QString iconId(const QString &modKey, const QString &logoUrl, const QString &zipPath = {}) {
     return u"%1?file=%2&url=%3"_s.arg(modKey, QString::fromLatin1(QUrl::toPercentEncoding(zipPath)),
                                       QString::fromLatin1(QUrl::toPercentEncoding(logoUrl)));

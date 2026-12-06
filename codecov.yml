@@ -34,15 +34,12 @@ component_management:
     - component_id: modentry
       name: ModEntry
       paths: [src/modentry/**]
-    - component_id: modlistmodel
-      name: ModListModel
-      paths: [src/modlistmodel/**]
+    - component_id: localmodlistmodel
+      name: LocalModListModel
+      paths: [src/localmodlistmodel/**]
     - component_id: modloader
       name: ModLoader
       paths: [src/modloader/**]
-    - component_id: modsortfiltermodel
-      name: ModSortFilterModel
-      paths: [src/modsortfiltermodel/**]
     - component_id: modupdatemodel
       name: ModUpdateModel
       paths: [src/modupdatemodel/**]

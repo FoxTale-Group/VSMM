@@ -18,7 +18,7 @@
 
 #include <ModEntryTestUtils.hpp>
 #include <ModInfoCacheMock.hpp>
-#include <ModListModel.hpp>
+#include <LocalModListModel.hpp>
 #include <ModStoreMock.hpp>
 
 #include <QAbstractItemModelTester>
@@ -33,7 +33,7 @@
 
 using namespace Qt::StringLiterals;
 using namespace vsmm::test;
-using Roles = vsmm::ModListModel::Roles;
+using Roles = vsmm::LocalModListModel::Roles;
 
 namespace {
 constexpr auto GAME_VERSION = "1.22.5";
@@ -55,18 +55,18 @@ constexpr auto GAME_VERSION = "1.22.5";
 }
 } // namespace
 
-class ModListModelUnitTest : public QObject {
+class LocalModListModelUnitTest : public QObject {
     Q_OBJECT
 
     // only this component logs, and no tracing unless a test asks for it
     static void onlyModelLogs() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodlistmodel=true\nmodlistmodel.debug=false"_s);
+        QLoggingCategory::setFilterRules(u"*=false\nlocalmodlistmodel=true\nlocalmodlistmodel.debug=false"_s);
     }
-    static void enableModelTracing() { QLoggingCategory::setFilterRules(u"*=false\nmodlistmodel=true"_s); }
+    static void enableModelTracing() { QLoggingCategory::setFilterRules(u"*=false\nlocalmodlistmodel=true"_s); }
 
     std::unique_ptr<vsmm::ModStoreMock> mStore;
     std::unique_ptr<vsmm::ModInfoCacheMock> mCache;
-    std::unique_ptr<vsmm::ModListModel> mModel;
+    std::unique_ptr<vsmm::LocalModListModel> mModel;
     std::unique_ptr<QAbstractItemModelTester> mTester;
 
     [[nodiscard]] QVariant role(int row, int role) const { return mModel->data(mModel->index(row), role); }
@@ -99,7 +99,7 @@ class ModListModelUnitTest : public QObject {
 
         mStore = std::make_unique<vsmm::ModStoreMock>();
         mCache = std::make_unique<vsmm::ModInfoCacheMock>();
-        mModel = std::make_unique<vsmm::ModListModel>();
+        mModel = std::make_unique<vsmm::LocalModListModel>();
         mModel->setStore(mStore.get());
         mModel->setInfoCache(mCache.get());
         // checks every insert, removal and data() call below against the QAbstractItemModel contract
@@ -125,7 +125,7 @@ class ModListModelUnitTest : public QObject {
     }
 
     void modelWithoutAStoreReturnsNothing() {
-        const vsmm::ModListModel model;
+        const vsmm::LocalModListModel model;
 
         QCOMPARE(model.rowCount(QModelIndex{}), 0);
         QVERIFY(!model.data(QModelIndex{}, Roles::NameRole).isValid());
@@ -513,5 +513,5 @@ class ModListModelUnitTest : public QObject {
     }
 };
 
-QTEST_GUILESS_MAIN(ModListModelUnitTest)
-#include "ModListModelUnitTest.moc"
+QTEST_GUILESS_MAIN(LocalModListModelUnitTest)
+#include "LocalModListModelUnitTest.moc"

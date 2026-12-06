@@ -26,9 +26,8 @@ add_subdirectory(zip)
 add_subdirectory(modentry)
 add_subdirectory(modstore ModStore)
 add_subdirectory(imgprovider)
-add_subdirectory(modlistmodel ModListModel)
+add_subdirectory(localmodlistmodel LocalModListModel)
 add_subdirectory(modloader ModLoader)
-add_subdirectory(modsortfiltermodel ModSortFilterModel)
 add_subdirectory(modupdatemodel ModUpdateModel)
 add_subdirectory(gamemngr GameMngr)
 add_subdirectory(modinfocache ModInfoCache)
@@ -54,9 +53,8 @@ set(PROJECT_DEPENDENCIES_AND_LIBRARIES
         ZipArchive
         ModStore
         ImgProvider
-        ModListModel
+        LocalModListModel
         ModLoader
-        ModSortFilterModel
         ModUpdateModel
         HttpClient
         GameMngr
@@ -78,9 +76,8 @@ qt_add_qml_module(${PROJECT_NAME}
         IMPORTS
             VSMM.Config
             VSMM.ModStore
-            VSMM.ModListModel
+            VSMM.LocalModListModel
             VSMM.ModLoader
-            VSMM.ModSortFilterModel
             VSMM.ModUpdateModel
             VSMM.GameMngr)
 

@@ -250,8 +250,7 @@
 
     The backend objects are QML singletons: \l vsmm::Config,
     \l vsmm::GameMngr, \l vsmm::ModStore, \l vsmm::ModLoader,
-    \l vsmm::ModListModel, \l vsmm::ModSortFilterModel and
-    \l vsmm::ModUpdateModel. App takes them from the QML engine and connects
+    \l vsmm::LocalModSortFilterModel and \l vsmm::ModUpdateModel. App takes them from the QML engine and connects
     them to each other. App also owns the \l vsmm::HttpClient used by
     \l vsmm::ModLoader and by the \l vsmm::ModImageProvider registered as
     \c {image://modicon}.

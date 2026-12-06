@@ -26,8 +26,7 @@
     \header \li Singleton \li QML module \li Use it for
     \row \li \l [QML] {Config} \li Config \li User settings (read and write).
     \row \li \l [QML] {ModStore} \li ModStore \li Mod counts, selection, updates and removal.
-    \row \li \l [QML] {ModSortFilterModel} \li ModSortFilterModel \li Sorted and filtered model of the installed mods.
-    \row \li \l [QML] {ModListModel} \li ModListModel \li Source model. It defines the roles of each mod row.
+    \row \li \l [QML] {LocalModSortFilterModel} \li LocalModListModel \li Sorted and filtered model of the installed mods.
     \row \li \l [QML] {ModUpdateModel} \li ModUpdateModel \li Progress of the current update batch.
     \row \li \l [QML] {GameMngr} \li GameMngr \li Game launch, game version, disabled mods.
     \row \li \l [QML] {ModLoader} \li ModLoader \li A mod zip from a file (read and install).
@@ -42,7 +41,7 @@
     image://modicon/<modId>@<version>?file=<percent-encoded zip path>&url=<percent-encoded logo url>
     \endcode
 
-    Bind to the \c modThumbnail role of \l [QML] {ModListModel}. Do not build
+    Bind to the \c modThumbnail role of \l [QML] {LocalModSortFilterModel}. Do not build
     the URL yourself. The model encodes the nested values. The provider uses
     the \c modicon.png file inside the mod zip. When the zip has no icon, the
     provider uses the logo from the mod database:
@@ -79,8 +78,7 @@
 
     \generatelist qmltypesbymodule Config
     \generatelist qmltypesbymodule ModStore
-    \generatelist qmltypesbymodule ModSortFilterModel
-    \generatelist qmltypesbymodule ModListModel
+    \generatelist qmltypesbymodule LocalModListModel
     \generatelist qmltypesbymodule ModUpdateModel
     \generatelist qmltypesbymodule GameMngr
     \generatelist qmltypesbymodule ModLoader

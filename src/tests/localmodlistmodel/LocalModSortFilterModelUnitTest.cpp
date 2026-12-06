@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "ModSortFilterModelTestUtils.hpp"
+#include "LocalModSortFilterModelTestUtils.hpp"
 
-#include <ModSortFilterModel.hpp>
+#include <LocalModSortFilterModel.hpp>
 
 #include <QLoggingCategory>
 #include <QTest>
@@ -33,22 +33,15 @@ namespace {
 }
 } // namespace
 
-class ModSortFilterModelUnitTest : public QObject {
+class LocalModSortFilterModelUnitTest : public QObject {
     Q_OBJECT
 
-    // only this component logs, and no tracing unless a test asks for it
-    static void onlyProxyLogs() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodsortfiltermodel=true\nmodsortfiltermodel.debug=false"_s);
-    }
-    static void enableProxyTracing() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodsortfiltermodel=true\nmodsortfiltermodel.debug=true"_s);
-    }
-
   private slots:
-    void init() { onlyProxyLogs(); }
+    // the proxy has no logs, keep the rest quiet
+    void init() { QLoggingCategory::setFilterRules(u"*=false"_s); }
 
     void freshProxyIsEmptyAndUnfiltered() {
-        const vsmm::ModSortFilterModel proxy;
+        const vsmm::LocalModSortFilterModel proxy;
 
         QVERIFY(proxy.filterRegularExpression().pattern().isEmpty());
         QCOMPARE(proxy.rowCount(QModelIndex{}), 0);
@@ -56,17 +49,13 @@ class ModSortFilterModelUnitTest : public QObject {
 
     // the filter can be typed before the first scan hands the view a source model
     void filterSetBeforeTheSourceModelSurvives() {
-        vsmm::ModSortFilterModel proxy;
-        enableProxyTracing();
-        // the source row count comes from a null-guarded sourceModel(), so this is the guard's test
-        QTest::ignoreMessage(QtDebugMsg, "Filter set to 'carry', 0 of 0 rows visible");
+        vsmm::LocalModSortFilterModel proxy;
 
-        proxy.setFilterText(u"carry"_s);
+        proxy.setFilterFixedString(u"carry"_s);
 
         QCOMPARE(proxy.rowCount(QModelIndex{}), 0);
 
         // and it applies to the model attached afterwards
-        onlyProxyLogs();
         SourceModelStub source{unsortedNames()};
         proxy.setSourceModel(&source);
 
@@ -93,7 +82,7 @@ class ModSortFilterModelUnitTest : public QObject {
         QFETCH(const QStringList, expected);
 
         SourceModelStub source{names};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         QCOMPARE(visibleNames(proxy), expected);
@@ -102,7 +91,7 @@ class ModSortFilterModelUnitTest : public QObject {
     // a mod scanned later must not land at the bottom, dynamic sorting is what puts it in place
     void rowAddedLaterLandsSorted() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         source.append(u"Bees"_s);
@@ -114,7 +103,7 @@ class ModSortFilterModelUnitTest : public QObject {
     // the online info replaces the zip name, so a row can be renamed after it was placed
     void renamedRowIsResorted() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         source.rename(0, u"aaa Utils"_s); // "zebra Utils" moves from last to first
@@ -125,7 +114,7 @@ class ModSortFilterModelUnitTest : public QObject {
 
     void removedRowLeavesTheProxy() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         source.removeAt(1); // "Carry On"
@@ -158,22 +147,22 @@ class ModSortFilterModelUnitTest : public QObject {
         QFETCH(const QStringList, expected);
 
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
-        proxy.setFilterText(filterText);
+        proxy.setFilterFixedString(filterText);
 
         QCOMPARE(visibleNames(proxy), expected);
     }
 
     void clearingTheFilterRestoresEveryRow() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
-        proxy.setFilterText(u"carry"_s);
+        proxy.setFilterFixedString(u"carry"_s);
         QCOMPARE(proxy.rowCount(QModelIndex{}), 1);
 
-        proxy.setFilterText(QString{});
+        proxy.setFilterFixedString(QString{});
 
         QCOMPARE(visibleNames(proxy),
                  QStringList({u"animal Cages"_s, u"Better Ruins"_s, u"Carry On"_s, u"zebra Utils"_s}));
@@ -182,9 +171,9 @@ class ModSortFilterModelUnitTest : public QObject {
     // a scan running behind an already typed search must respect it
     void filterAppliesToRowsAddedAfterwards() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
-        proxy.setFilterText(u"ruins"_s);
+        proxy.setFilterFixedString(u"ruins"_s);
 
         source.append(u"More Ruins"_s);
         source.append(u"Carry On Too"_s);
@@ -195,9 +184,9 @@ class ModSortFilterModelUnitTest : public QObject {
     // renaming into and out of the filter has to move the row in and out of the view
     void renamedRowIsRefiltered() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
-        proxy.setFilterText(u"ruins"_s);
+        proxy.setFilterFixedString(u"ruins"_s);
         QCOMPARE(visibleNames(proxy), QStringList({u"Better Ruins"_s}));
 
         source.rename(1, u"Carry On Ruins"_s);
@@ -208,27 +197,16 @@ class ModSortFilterModelUnitTest : public QObject {
     }
 
     // the search field calls this by name, so the metaobject entry is part of the contract
-    void setFilterTextIsInvokable() {
+    void setFilterFixedStringIsInvokable() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
-        QVERIFY(QMetaObject::invokeMethod(&proxy, "setFilterText", Q_ARG(QString, u"carry"_s)));
+        QVERIFY(QMetaObject::invokeMethod(&proxy, "setFilterFixedString", Q_ARG(QString, u"carry"_s)));
 
         QCOMPARE(visibleNames(proxy), QStringList({u"Carry On"_s}));
     }
-
-    void tracingReportsVisibleAndTotalRows() {
-        SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
-        proxy.setSourceModel(&source);
-
-        enableProxyTracing();
-        QTest::ignoreMessage(QtDebugMsg, "Filter set to 'a', 3 of 4 rows visible");
-
-        proxy.setFilterText(u"a"_s);
-    }
 };
 
-QTEST_GUILESS_MAIN(ModSortFilterModelUnitTest)
-#include "ModSortFilterModelUnitTest.moc"
+QTEST_GUILESS_MAIN(LocalModSortFilterModelUnitTest)
+#include "LocalModSortFilterModelUnitTest.moc"

@@ -1,18 +1,17 @@
 /*!
-    \qmlmodule VSMM.ModListModel
-    \title VSMM.ModListModel QML Module
-    \brief Source list model of the installed mods.
+    \qmlmodule VSMM.LocalModListModel
+    \title VSMM.LocalModListModel QML Module
+    \brief Sorted and filtered model of the installed mods.
 */
 
 /*!
-    \qmltype ModListModel
-    \nativetype vsmm::ModListModel
-    \inqmlmodule VSMM.ModListModel
-    \brief List model with one row per installed mod.
+    \qmltype LocalModSortFilterModel
+    \nativetype vsmm::LocalModSortFilterModel
+    \inqmlmodule VSMM.LocalModListModel
+    \brief Sorted and filtered list model of the installed mods.
 
-    \l [QML] {ModSortFilterModel} sorts and filters this model. ModListModel
-    has no properties or methods of its own. It defines the roles of each
-    row:
+    The model sorts the rows by \c modName, in ascending order and case
+    insensitive. Each row exposes these roles:
 
     \table
     \header \li Role \li Type \li Description
@@ -41,38 +40,22 @@
     \qml
     Rectangle { visible: modHasUpdate }
     \endqml
-*/
-
-/*!
-    \qmlmodule VSMM.ModSortFilterModel
-    \title VSMM.ModSortFilterModel QML Module
-    \brief Sorted and filtered model of the installed mods.
-*/
-
-/*!
-    \qmltype ModSortFilterModel
-    \nativetype vsmm::ModSortFilterModel
-    \inqmlmodule VSMM.ModSortFilterModel
-    \brief Sorted and filtered proxy over \l [QML] {ModListModel}.
-
-    It has the same roles as \l [QML] {ModListModel}. The model sorts the
-    rows by \c modName, in ascending order and case insensitive.
 
     \qml
     ListView {
-        model: ModSortFilterModel
+        model: LocalModSortFilterModel
     }
     \endqml
 
     \qml
     TextField {
-        onTextChanged: ModSortFilterModel.setFilterText(text)
+        onTextChanged: LocalModSortFilterModel.setFilterFixedString(text)
     }
     \endqml
 */
 
 /*!
-    \qmlmethod void ModSortFilterModel::setFilterText(string text)
+    \qmlmethod void LocalModSortFilterModel::setFilterFixedString(string text)
     Keeps only the rows whose \c modName contains \a text. The match is case
     insensitive. The filter does not search the author, the tags or the id.
     The filter matches the text literally. Thus regular expression
