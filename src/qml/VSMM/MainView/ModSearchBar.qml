@@ -15,5 +15,5 @@ TextField {
     iconSource: Theme.icons.searchIcon
     placeholderText: qsTr("Search installed mods...")
 
-    onTextChanged: LocalModSortFilterModel.setFilterText(searchInput.text)
+    onTextChanged: LocalModSortFilterModel.setFilterFixedString(searchInput.text)
 }

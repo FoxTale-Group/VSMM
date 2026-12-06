@@ -30,11 +30,4 @@ LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent) : QSortFilterP
     setFilterRole(LocalModListModel::NameRole);
     setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
-
-void LocalModSortFilterModel::setFilterText(const QString &filterText) {
-    setFilterFixedString(filterText);
-
-    qCDebug(cLocalModSortFilterModel, "Filter set to '%s', %d of %d rows visible", qUtf8Printable(filterText),
-            rowCount(), sourceModel() ? sourceModel()->rowCount() : 0);
-}
 } // namespace vsmm

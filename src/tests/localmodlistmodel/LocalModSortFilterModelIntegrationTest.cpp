@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <ModEntryTestUtils.hpp>
 #include <LocalModListModel.hpp>
 #include <LocalModSortFilterModel.hpp>
+#include <ModEntryTestUtils.hpp>
 #include <RealComponents.hpp>
 
 #include <QAbstractItemModelTester>
@@ -35,10 +35,8 @@ using namespace vsmm::test;
 class LocalModSortFilterModelIntegrationTest : public QObject {
     Q_OBJECT
 
-    // only the proxy logs, the rest is pinned by the other suites
-    static void onlyProxyLogs() {
-        QLoggingCategory::setFilterRules(u"*=false\nlocalmodsortfiltermodel=true\nlocalmodsortfiltermodel.debug=false"_s);
-    }
+    // the proxy has no logs, the rest is pinned by the other suites
+    static void silenceLogs() { QLoggingCategory::setFilterRules(u"*=false"_s); }
 
     std::unique_ptr<RealComponents> mApp;
     std::unique_ptr<vsmm::LocalModListModel> mModel;
@@ -83,7 +81,7 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
     void cleanupTestCase() { QStandardPaths::setTestModeEnabled(false); }
 
     void init() {
-        onlyProxyLogs();
+        silenceLogs();
 
         mApp = std::make_unique<RealComponents>();
         QVERIFY(mApp->start());
@@ -125,7 +123,7 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
 
     void filterMatchesTheUpdatedName() {
         addMods({u"ddd"_s, u"zzz"_s});
-        mProxy->setFilterText(u"carry"_s);
+        mProxy->setFilterFixedString(u"carry"_s);
         QVERIFY(names().isEmpty());
 
         updateWithName(u"zzz"_s, u"Carry On"_s);
@@ -136,18 +134,18 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
     // the online name is never shown, so it cannot move or filter a row
     void onlineInfoKeepsTheLocalName() {
         addMods({u"ddd"_s, u"zzz"_s});
-        mProxy->setFilterText(u"carry"_s);
+        mProxy->setFilterFixedString(u"carry"_s);
 
         store().updateOnline(u"zzz"_s, onlineInfo());
 
         QVERIFY(names().isEmpty());
-        mProxy->setFilterText({});
+        mProxy->setFilterFixedString({});
         QCOMPARE(names(), QStringList({u"ddd (local)"_s, u"zzz (local)"_s}));
     }
 
     // a scan running behind an already typed search must respect it
     void filterAppliesToModsScannedLater() {
-        mProxy->setFilterText(u"ruins"_s);
+        mProxy->setFilterFixedString(u"ruins"_s);
 
         addMods({u"moreruins"_s, u"carryon"_s, u"betterruins"_s});
 
@@ -164,7 +162,7 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
 
     // the search field keeps its text across a rescan, so the refilled list must honor it
     void filterSurvivesAReloadAndRescan() {
-        mProxy->setFilterText(u"ruins"_s);
+        mProxy->setFilterFixedString(u"ruins"_s);
         addMods({u"moreruins"_s, u"carryon"_s, u"betterruins"_s});
 
         emit mApp->gameMngr().modsDirsChanged();
