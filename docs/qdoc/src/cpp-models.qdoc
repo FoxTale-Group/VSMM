@@ -120,6 +120,10 @@
     QSortFilterProxyModel. The constructor sets both roles to
     \l {vsmm::LocalModListModel::Roles}{NameRole}.
 
+    setFilterStatus() adds a second filter on the state of each mod. A row
+    stays visible only when it matches the text filter and the status
+    filter.
+
     See the \l [QML] {LocalModSortFilterModel} QML type for the QML side.
 
     \sa vsmm::LocalModListModel
@@ -152,6 +156,39 @@
     \fn void vsmm::LocalModSortFilterModel::setInfoCache(vsmm::IModInfoCache *infoCache) const
 
     Forwards \a infoCache to the internal \l vsmm::LocalModListModel.
+*/
+
+/*!
+    \enum vsmm::LocalModSortFilterModel::FilterStatus
+
+    The status filters of setFilterStatus(). Each value except \c All and
+    \c Enabled has the same number as the role that it tests.
+
+    \value All Accepts every row.
+    \value Enabled Accepts the rows whose
+           \l {vsmm::LocalModListModel::Roles}{DisabledRole} is \c false.
+    \value Updates Accepts the rows whose
+           \l {vsmm::LocalModListModel::Roles}{HasUpdateRole} is \c true.
+    \value Disabled Accepts the rows whose
+           \l {vsmm::LocalModListModel::Roles}{DisabledRole} is \c true.
+    \value Favorite Accepts the rows whose
+           \l {vsmm::LocalModListModel::Roles}{FavoriteRole} is \c true.
+*/
+
+/*!
+    \fn void vsmm::LocalModSortFilterModel::setFilterStatus(vsmm::LocalModSortFilterModel::FilterStatus status)
+
+    Sets the status filter to \a status and filters the rows again. When
+    \a status is the current filter, does nothing. This function is
+    invokable from QML.
+*/
+
+/*!
+    \fn bool vsmm::LocalModSortFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
+    \reimp
+
+    Returns \c true when the row \a sourceRow of \a sourceParent matches
+    the status filter and the text filter.
 */
 
 /*!
