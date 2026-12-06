@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <LocalModListModel.hpp>
 #include <ModEntryTestUtils.hpp>
 #include <ModInfoCache.hpp>
-#include <LocalModListModel.hpp>
 #include <RealComponents.hpp>
 
 #include <QAbstractItemModelTester>
@@ -310,6 +310,24 @@ class LocalModListModelIntegrationTest : public QObject {
 
         QCOMPARE(role(2, Roles::VersionRole).toString(), u"1.1.0"_s);
         QCOMPARE(role(2, Roles::FavoriteRole).toBool(), true);
+    }
+
+    // GameMngr writes clientsettings and the store passes the flip on to the row
+    void modDisabledInTheGameRefreshesItsRow() {
+        addThree();
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        mApp->gameMngr().addDisabledMod(u"betterruins"_s, u"1.0.0"_s);
+
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
+        QCOMPARE(role(1, Roles::DisabledRole).toBool(), true);
+        QCOMPARE(store().enabledModsCount(), 2);
+
+        mApp->gameMngr().removeDisabledMod(u"betterruins"_s);
+
+        QCOMPARE(changed.count(), 2);
+        QCOMPARE(role(1, Roles::DisabledRole).toBool(), false);
     }
 
     // the store announces before erasing, so the view can still read the row it is dropping
