@@ -41,7 +41,6 @@ class GameMngrMock final : public IGameMngr {
     }
     void removeDisabledMod(const QString &modId) override { mDisabledMods.remove(modId); }
     [[nodiscard]] const QSet<QString> &getDisabledMods() const override { return mDisabledMods; }
-    [[nodiscard]] QStringList getDisabledModsQML() const override { return mDisabledMods.values(); }
 
     void setModsDirs(QList<QDir> modsDirs) {
         mModsDirs = std::move(modsDirs);

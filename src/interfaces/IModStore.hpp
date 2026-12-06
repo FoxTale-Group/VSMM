@@ -56,8 +56,9 @@ class INTERFACES_EXPORT IModStore : public QObject {
     void modUpdateInstalling(QStringView modId);                              // used by modupdatemodel
     void modUpdateFinished(QStringView modId);                                // used by modupdatemodel
     void modUpdateFailed(QStringView modId, QString reason);                  // used by modupdatemodel
-    void modsLoaded();                      // loader has nothing left in progress, used by modupdatemodel
-    void modFileFound(const QString &path); // a zip in a mods dir to load, used by modloader
+    void modsLoaded();                                  // loader has nothing left in progress, used by modupdatemodel
+    void modFileFound(const QString &path);             // a zip in a mods dir to load, used by modloader
+    void modDisabledStateChanged(const QString &modId); // used by localmodlistmodel
 
   public slots:
     virtual void onModsReloaded() = 0;

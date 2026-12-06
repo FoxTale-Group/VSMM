@@ -47,6 +47,7 @@ class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
         MarkedForUpdateRole,
         DescriptionRole,
         DependenciesRole,
+        DisabledRole,
     };
 
     explicit LocalModListModel(QObject *parent = nullptr);
@@ -63,6 +64,7 @@ class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
     void onModsReloading();
     void onModRemoved(QStringView modId);
     void onModsDetailsStored(QSet<QString> storedModsDetails);
+    void onModDisabledStateChanged(const QString &modId);
 
   private:
     IModStore *mStore{nullptr};

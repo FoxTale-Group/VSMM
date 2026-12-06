@@ -29,6 +29,7 @@
     \row \li \c isMarkedForUpdate \li bool \li The mod is marked with \l {ModStore::markForUpdate()}{ModStore.markForUpdate()}.
     \row \li \c modDescription \li string \li Description from \c modinfo.json, trimmed. Empty when the mod has none.
     \row \li \c modDependencies \li list<string> \li Dependencies from \c modinfo.json as \c {modId@version}, with \c * for any version. Empty when the mod has none.
+    \row \li \c isModDisabled \li bool \li The mod is disabled in the game's \c clientsettings.json.
     \endtable
 
     A delegate can read the roles unqualified:

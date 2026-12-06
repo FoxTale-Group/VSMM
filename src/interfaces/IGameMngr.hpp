@@ -34,7 +34,6 @@ class INTERFACES_EXPORT IGameMngr : public QObject {
     Q_OBJECT
     // empty if the version is unknown
     Q_PROPERTY(QString gameVersion READ getGameVersionString NOTIFY gameVersionChanged)
-    Q_PROPERTY(QStringList disabledMods READ getDisabledModsQML NOTIFY disabledModsChanged)
 
   public:
     ~IGameMngr() override;
@@ -50,11 +49,10 @@ class INTERFACES_EXPORT IGameMngr : public QObject {
     Q_INVOKABLE virtual void addDisabledMod(const QString &modId, const QString &version) = 0;
     Q_INVOKABLE virtual void removeDisabledMod(const QString &modId) = 0;
     [[nodiscard]] virtual const QSet<QString> &getDisabledMods() const = 0;
-    [[nodiscard]] virtual QStringList getDisabledModsQML() const = 0;
 
   signals:
     void modsDirsChanged();     // used by modstore
-    void disabledModsChanged(); // used by qml & modstore
+    void disabledModsChanged(); // used by modstore
     void gameVersionChanged();  // used by qml
 };
 } // namespace vsmm

@@ -37,7 +37,7 @@ Rectangle {
             thumbInset: 3
             ringWidth: 4
 
-            checked: !GameMngr.disabledMods.includes(modId)
+            checked: !isModDisabled
             onToggled: {
                 if (checked) {
                     GameMngr.removeDisabledMod(modId)
@@ -46,7 +46,7 @@ Rectangle {
                 }
 
                 // in case disabling/enabling fails, keep real state
-                checked = Qt.binding(() => !GameMngr.disabledMods.includes(modId))
+                checked = Qt.binding(() => !isModDisabled)
             }
         }
 
