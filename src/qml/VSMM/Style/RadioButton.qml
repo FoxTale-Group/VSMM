@@ -52,7 +52,7 @@ T.RadioButton {
             radius: width / 2
             color: "transparent"
             border.width: control.ringWidth
-            border.color: control.checked ? Theme.colors.radioRing : Theme.colors.radioRingHover
+            border.color: control.checked ? Theme.colors.text : Theme.colors.control
 
             opacity: control.checked ? 1.0 : (control.hovered ? 1.0 : 0.0)
             scale: control.checked ? 1.0 : 0.86
@@ -86,15 +86,15 @@ T.RadioButton {
             visible: !control.isSwatch
             color: "transparent"
             border.width: 2
-            border.color: control.hovered ? Theme.colors.checkBoxBorderHover
-                                          : Theme.colors.checkBoxBorder
+            border.color: control.hovered ? Theme.colors.text
+                                          : Theme.colors.borderStrong
 
             Rectangle {
                 anchors.centerIn: parent
                 width: parent.width * 0.5
                 height: width
                 radius: width / 2
-                color: Theme.colors.checkBoxChecked
+                color: Theme.colors.accent
                 opacity: control.checked ? 1.0 : 0.0
                 scale: control.checked ? 1.0 : 0.6
 
@@ -120,7 +120,7 @@ T.RadioButton {
 
         text: control.text
         font: control.font
-        color: Theme.colors.label
+        color: Theme.colors.text
         opacity: control.enabled ? 1.0 : 0.5
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

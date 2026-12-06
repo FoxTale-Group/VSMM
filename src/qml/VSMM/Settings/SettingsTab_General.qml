@@ -71,7 +71,7 @@ TabPanel {
                     Layout.preferredWidth: 0
 
                     font.pixelSize: Theme.fonts.body
-                    color: Theme.colors.labelAlt
+                    color: Theme.colors.textDim
                     wrapMode: Text.WordWrap
                 }
             }
@@ -112,7 +112,7 @@ TabPanel {
                     Layout.preferredWidth: 0
 
                     font.pixelSize: Theme.fonts.body
-                    color: Theme.colors.labelAlt
+                    color: Theme.colors.textDim
                     wrapMode: Text.WordWrap
                 }
             }

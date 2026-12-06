@@ -8,5 +8,5 @@ Rectangle {
     Layout.preferredHeight: 1
     Layout.topMargin: 10
     Layout.bottomMargin: 10
-    color: Theme.colors.divider
+    color: Theme.colors.border
 }

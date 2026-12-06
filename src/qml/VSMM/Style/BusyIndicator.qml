@@ -53,7 +53,7 @@ T.BusyIndicator {
                 height: spinner.size * 0.2
                 radius: width / 2
 
-                color: Theme.colors.busyIndicator
+                color: Theme.colors.accent
                 opacity: lag >= control.tailLength
                          ? control.restOpacity
                          : 1 - (1 - control.restOpacity) * lag / control.tailLength

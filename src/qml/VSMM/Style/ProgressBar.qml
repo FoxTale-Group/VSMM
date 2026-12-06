@@ -22,8 +22,8 @@ T.ProgressBar {
         implicitWidth: 200
         implicitHeight: control.thickness
         radius: height / 2
-        color: Theme.colors.progressBarTrack
-        border.color: Theme.colors.progressBarBorder
+        color: Theme.colors.surfaceRaised
+        border.color: Theme.colors.border
         border.width: control.borderWidth
     }
 
@@ -42,7 +42,7 @@ T.ProgressBar {
             width: parent.shownPosition * parent.width
             height: parent.height
             radius: height / 2
-            color: Theme.colors.progressBarFill
+            color: Theme.colors.accent
         }
 
         // Indeterminate: a short pill sweeping end to end.
@@ -53,7 +53,7 @@ T.ProgressBar {
             width: parent.width * 0.3
             height: parent.height
             radius: height / 2
-            color: Theme.colors.progressBarFill
+            color: Theme.colors.accent
 
             SequentialAnimation on x {
                 running: control.indeterminate && control.visible

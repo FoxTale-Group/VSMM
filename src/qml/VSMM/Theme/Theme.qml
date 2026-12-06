@@ -87,22 +87,35 @@ QtObject {
 
     property int accentIndex: 0
 
-    component StatusBadgesColors: QtObject {
-        readonly property color queued:      "#333333"
-        readonly property color downloading: '#808822'
-        readonly property color installing:  '#216c6a'
-        readonly property color done:        '#187918'
-        readonly property color failed:      '#5d2525'
+    // Copy of `color` with its alpha replaced.
+    function alpha(color, a) {
+        return Qt.rgba(color.r, color.g, color.b, a);
     }
 
-    component ColorSet: QtObject
+    // The only color values in the app. Color roles below map onto these, and app QML reads
+    // the roles, never the palette.
+    // Colors from the Apollo palette: https://lospec.com/palette-list/apollo
+    component PaletteSet: QtObject
     {
-        // Window colors
-        readonly property color windowBackground: "#1e1e1e"
-        readonly property color windowBorder:     "#555555"
-        readonly property color windowTitle:      "#7e7e7e"
+        readonly property color background:    "#10141f"
+        readonly property color surface:       "#202e37"
+        readonly property color surfaceRaised: "#394a50"
+        readonly property color control:       "#577277"
+        readonly property color borderStrong:  "#819796"
 
-        // Accent Colors Set
+        readonly property color text:          "#ebede9"
+        readonly property color textDim:       "#a8b5b2"
+
+        readonly property color primary:       "#c09473"
+        readonly property color primaryDeep:   "#ad7757"
+
+        readonly property color success:       "#75a743"
+        readonly property color warning:       "#de9e41"
+        readonly property color error:         "#a53030"
+        readonly property color errorText:     "#cf573c"
+        readonly property color info:          "#4f8fba"
+
+        // Choices for the user's accent.
         readonly property list<color> accents: ["#3584e4",
                                                 "#3c5e8b", // Apollo Color Palette
                                                 "#1D9E75",
@@ -117,140 +130,84 @@ QtObject {
                                                 '#9a4da1',
                                                 "#7a367b"] // Apollo Color Palette
 
+        // Data visualization only (storage chart), never UI state.
+        readonly property color chart1: "#73bed3"
+        readonly property color chart2: "#df84a5"
+        readonly property color chart3: "#e8c170"
+        readonly property color chart4: "#a8ca58"
+        readonly property color chart5: "#a23e8c"
+    }
+    readonly property PaletteSet palette: PaletteSet {}
+
+    component StatusBadgesColors: QtObject {
+        readonly property color queued:          themeRoot.palette.surfaceRaised
+        readonly property color queuedText:      themeRoot.colors.textDim
+        readonly property color downloading:     themeRoot.palette.info
+        readonly property color downloadingText: themeRoot.colors.textDark
+        readonly property color installing:      themeRoot.palette.info
+        readonly property color installingText:  themeRoot.palette.background
+        readonly property color done:            themeRoot.palette.success
+        readonly property color doneText:        themeRoot.palette.background
+        readonly property color failed:          themeRoot.palette.error
+        readonly property color failedText:      themeRoot.palette.text
+    }
+
+    component ColorSet: QtObject
+    {
+        readonly property PaletteSet p: themeRoot.palette
+
+        // Surfaces, from the window back to raised elements
+        readonly property color background:    p.background
+        readonly property color surface:       p.surface
+        readonly property color surfaceRaised: p.surfaceRaised
+        readonly property color control:       p.control
+
+        readonly property color border:       p.surfaceRaised
+        readonly property color borderStrong: p.borderStrong
+
+        // Text and icons. `textDark` goes on light fills: primary, info, success, warning.
+        readonly property color text:     p.text
+        // Lightened just enough to reach 4.5:1 on surfaceRaised (chips, fields).
+        readonly property color textDim:  themeRoot.shade(p.textDim, 0.03)
+        readonly property color textDark: p.background
+        // Text on `control` fills, lightened just enough to reach 4.5:1.
+        readonly property color controlText: themeRoot.shade(p.text, 0.04)
+
+        // Brand: main action buttons, mod icon placeholder
+        readonly property color primary: p.primary
+
+        // The user's accent: selection, checked and progress states. The only color that
+        // changes at runtime.
+        readonly property list<color> accents: p.accents
         readonly property color accent: accents[Math.min(Math.max(themeRoot.accentIndex, 0), accents.length - 1)]
 
-        // Default text, labels and icons
-        readonly property color icon:              "white"
-        readonly property color text:              "white"
-        readonly property color textSelection:     accent
-        readonly property color textSelected:      "black"
-        readonly property color textWarning:       "yellow"
-        readonly property color textError:         "red"
-        readonly property color link:            "#1da7d5"
+        // Status. Info also colors updates. Text colors are lightened to reach 4.5:1 on
+        // background and surface.
+        readonly property color info:      p.info
+        readonly property color success:   p.success
+        readonly property color warning:   p.warning
+        readonly property color error:     p.error
+        readonly property color errorText: themeRoot.shade(p.errorText, 0.02)
+        readonly property color link:      themeRoot.shade(p.info, 0.08)
 
-        readonly property color label:            "white"
-        readonly property color labelAlt:       "#999999"
-        readonly property color labelVersion:   "#888888"
-        readonly property color labelHighlight: "green"
-        
-        // Divider
-        readonly property color divider: "#333333"
+        // Tints over a surface
+        readonly property color accentTint:  themeRoot.alpha(accent, 0.15)
+        readonly property color infoTint:    themeRoot.alpha(p.info, 0.15)
+        readonly property color dangerHover: themeRoot.alpha(p.error, 0.25)
+        readonly property color dangerPress: themeRoot.alpha(p.error, 0.4)
 
-        // Window buttons
-        readonly property color winButtonCloseHover:     "#e81123"
-        readonly property color winButtonCloseText:      "#cccccc"
-        readonly property color winButtonCloseTextHover: "white"
+        // Lightens on hover and press, unlike buttons, so it is not derived by shade().
+        readonly property color scrollBarHandle:      p.control
+        readonly property color scrollBarHandleHover: p.borderStrong
+        readonly property color scrollBarHandlePress: p.textDim
 
-        // Scrollbar colors
-        readonly property color scrollBarHandleDefault: "#444444"
-        readonly property color scrollBarHandleHover:   "#555555"
-        readonly property color scrollBarHandlePress:   "#666666"
-
-        // TabBar colors
-        readonly property color tabButtonInactive:       "#323232"
-        readonly property color tabButtonHover:          "#424242"
-        readonly property color tabPanelBackground:      "#262626"
-        readonly property color tabPanelBorder:          "#3a3a3a"
-        readonly property color tabButtonInactiveBorder: tabButtonInactive
-        readonly property color tabButtonHoverBorder:    tabButtonHover
-
-        // Default button colors. Hover and press are derived via Theme.shade().
-        readonly property color buttonInactive: "#323232"
-        readonly property color buttonDefault: "#595959"
-        readonly property color buttonIcon:    "#ffffff"
-        readonly property color buttonText:    "#ffffff"
-
-        // Flat (icon-only) button colors: mod rows, panel actions, footer, title bar
-        readonly property color flatButtonDefault: "transparent"
-        readonly property color flatButtonHover:   "#444444"
-        readonly property color flatButtonPress:   "#333333"
-
-        // Radio button (accent swatches). Fixed colours: the ring is drawn against the
-        // panel, not against the swatch it surrounds.
-        readonly property color radioRing:      "#ffffff"
-        readonly property color radioRingHover: "#5c5c5c"
-
-        // Checkbox colors
-        readonly property color checkBoxBorder:      "#595959"
-        readonly property color checkBoxBorderHover: "#ffffff"
-        readonly property color checkBoxChecked:     accent
-        readonly property color checkBoxMark:        "#ffffff"
-        readonly property color modIconCheckedFill:  "#333333"
-
-        // Switch colors
-        readonly property color switchTrackOff: "#525252"
-        readonly property color switchTrackOn:  accent
-        readonly property color switchThumb:    "#ffffff"
-
-        // Progress bar colors.
-        readonly property color progressBarTrack:  "#1e1e1e"
-        readonly property color progressBarBorder: "#4a4a4a"
-        readonly property color progressBarFill:   accent
-
-        // Busy indicator color.
-        readonly property color busyIndicator: accent
-
-        // Button role colors.
-        readonly property color highlightButton: accent
-        readonly property color buttonLaunch:    accent
-        readonly property color buttonUpdate:    "#a6842e"
-
-        readonly property color buttonUpdateLabel: "#e0a23a"
-
-        // Stat cards colors
-        readonly property color statCardInstalledBg:    "#2a2a2a"
-        readonly property color statCardInstalledText:  "#e0e0e0"
-        readonly property color statCardUpdatesBg:      "#3a2f12"
-        readonly property color statCardUpdatesText:    "#e0a23a"
-
-        // Search bar colors
-        readonly property color searchBarBg:        "#3e3e3e"
-        readonly property color searchBarDefault:   "#888888"
-        readonly property color searchBarIcon:      "#ffffff"
         // Icon and floating label once the field is unfocused and holds text.
-        readonly property color searchBarAccent:    themeRoot.shade(accent, 0.25)
+        readonly property color searchBarAccent: themeRoot.shade(accent, 0.25)
 
-        // Pane colors
-        readonly property color panelBg:      "#262626"
-        readonly property color panelBorder:  "#3a3a3a"
+        // Behind the placeholder glyph of a mod with no icon
+        readonly property color modIconPlaceholder: themeRoot.alpha(p.primaryDeep, 0.3)
 
-        // Mod entry colors
-        readonly property color modTagText:         "#888780"
-        readonly property color modTagBg:           "#333333"
-        readonly property color modIconBorder:      accent
-        readonly property color modIconBgDefault:   accent
-        readonly property color modIconBg:          "#000000"
-
-        // Mod entry update badges colors
-        readonly property color modUpdateBadgeBg:   "#3a2f12"
-        readonly property color modUpdateBadgeText: "#e0a23a"
-        readonly property color modLatestBadgeBg:   "#05552f"
-        readonly property color modLatestBadgeText: "#00ff00"
-
-        // Mod side badges colors
-        readonly property color modSideClientBg: '#06350e'
-        readonly property color modSideClientFg: '#a2e6c7'
-        readonly property color modSideServerBg: '#433b0a'
-        readonly property color modSideServerFg: '#d0c893'
-        readonly property color modSideBothBg:   '#18304b'
-        readonly property color modSideBothFg:   '#759ac3'
-
-        // Mod entry action buttons colors
-        readonly property color modFavButton:       accent
-        readonly property color modDelButtonIcon:   "#dd1919"
-        readonly property color modDelButtonHover:  "#572525"
-        readonly property color modDelButtonPress:  "#291313"
-
-
-        // Drag and Drop Area colors
-        readonly property color dropAreaBg:     "#2b2b2b"
-        readonly property color dropAreaDragBg: "#2a3d4d"
-        readonly property color dropAreaBorder: "#555555"
-        readonly property color dropAreaIcon:   "#aaaaaa"
-        readonly property color dropAreaDragFg: accent
-
-        readonly property StatusBadgesColors statusBadges: StatusBadgesColors{}
-
+        readonly property StatusBadgesColors statusBadges: StatusBadgesColors {}
     }
     readonly property ColorSet colors: ColorSet {}
 }

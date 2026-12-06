@@ -11,13 +11,14 @@ T.Button {
     // Set `defaultColor` alone: hover and press are derived from it, so a call site needs
     // one colour per button. Both remain assignable for roles that are not a lightness
     // ramp -- the flat variant among them, whose transparent base has nothing to shade.
-    property color defaultColor: flat ? Theme.colors.flatButtonDefault : Theme.colors.buttonDefault
-    property color hoverColor:   flat ? Theme.colors.flatButtonHover
+    property color defaultColor: flat ? "transparent" : Theme.colors.control
+    property color hoverColor:   flat ? Theme.colors.surfaceRaised
                                      : Theme.shade(rootButton.defaultColor, Theme.hoverShade)
-    property color pressColor:   flat ? Theme.colors.flatButtonPress
+    property color pressColor:   flat ? Theme.colors.surface
                                      : Theme.shade(rootButton.defaultColor, Theme.pressShade)
-    property color inactiveColor: flat ? Theme.colors.flatButtonDefault : Theme.colors.buttonInactive
-    property color iconColor:    flat ? Theme.colors.icon              : Theme.colors.buttonIcon
+    property color inactiveColor: flat ? "transparent" : Theme.colors.surface
+    property color iconColor:    flat ? Theme.colors.text              : Theme.colors.controlText
+    property color textColor:    Theme.colors.controlText
     property int   radius:       Theme.radius.button
     property string tooltipText: ""
 
@@ -36,7 +37,7 @@ T.Button {
     font.bold: true
     icon.width:  flat ? 20 : 30
     icon.height: flat ? 20 : 30
-    icon.color:  iconColor
+    icon.color:  enabled ? iconColor : Theme.colors.textDim
     display:     flat ? T.AbstractButton.IconOnly : T.AbstractButton.TextBesideIcon
 
     scale: rootButton.down ? 0.95 : 1.0
@@ -55,7 +56,7 @@ T.Button {
         icon: rootButton.icon
         text: rootButton.text
         font: rootButton.font
-        color: Theme.colors.buttonText
+        color: rootButton.enabled ? rootButton.textColor : Theme.colors.textDim
     }
 
     background: Rectangle {

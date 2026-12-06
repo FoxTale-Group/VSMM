@@ -7,5 +7,5 @@ Rectangle {
     Layout.preferredWidth: 1
     Layout.leftMargin: 10
     Layout.rightMargin: 10
-    color: Theme.colors.divider
+    color: Theme.colors.border
 }

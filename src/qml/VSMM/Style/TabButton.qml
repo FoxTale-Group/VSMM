@@ -13,22 +13,22 @@ T.TabButton {
 
     property int borderThickness: 2
     property color borderColor: {
-        control.checked ? Theme.colors.tabPanelBorder :
-            control.hovered ? Theme.colors.tabButtonHoverBorder : Theme.colors.tabButtonInactiveBorder
+        control.checked ? Theme.colors.border :
+            control.hovered ? Theme.colors.surfaceRaised : Theme.colors.background
     }
 
     property color bottomBorder: {
-        control.checked ? Theme.colors.tabPanelBackground : Theme.colors.tabPanelBorder
+        control.checked ? Theme.colors.surface : Theme.colors.border
     }
 
     property color backgroundColor: {
-        control.checked ? Theme.colors.tabPanelBackground :
-            control.hovered ? Theme.colors.tabButtonHover : Theme.colors.tabButtonInactive
+        control.checked ? Theme.colors.surface :
+            control.hovered ? Theme.colors.surfaceRaised : Theme.colors.background
     }
 
     property color textColor: {
-        control.checked ? Theme.colors.label :
-            control.hovered ? Theme.colors.label : Theme.colors.labelAlt
+        control.checked ? Theme.colors.text :
+            control.hovered ? Theme.colors.text : Theme.colors.textDim
     }
 
     contentItem: Text {

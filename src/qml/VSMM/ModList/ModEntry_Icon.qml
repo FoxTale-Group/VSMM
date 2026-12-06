@@ -19,8 +19,7 @@ CheckBox {
     boxSize: 40
     boxRadius: Theme.radius.card
     showOutline: false
-    checkedColor: Qt.rgba(Theme.colors.modIconCheckedFill.r, Theme.colors.modIconCheckedFill.g,
-                      Theme.colors.modIconCheckedFill.b, checkedFillOpacity)
+    checkedColor: Theme.alpha(Theme.colors.surface, checkedFillOpacity)
 
     property string coverUrl: modThumbnail
     property bool modEnabled: true
@@ -37,7 +36,7 @@ CheckBox {
             id: iconBackground
             anchors.fill: parent
             radius: modIcon.boxRadius
-            color: Theme.colors.modIconBg
+            color: Theme.colors.background
         }
 
         // Fallback icon with background
@@ -45,13 +44,13 @@ CheckBox {
             id: background
             anchors.fill: parent
             radius: modIcon.boxRadius
-            color: Theme.colors.modIconBgDefault
+            color: Theme.colors.modIconPlaceholder
             visible: mainImage.status !== Image.Ready
 
             IconImage {
                 id: fallbackIcon
                 source: Theme.icons.extensionIcon
-                color: Theme.colors.icon
+                color: Theme.colors.primary
                 anchors.fill: parent
                 anchors.margins: 4
                 sourceSize.width: modIcon.width
@@ -110,7 +109,7 @@ CheckBox {
             anchors.fill: parent
             radius: modIcon.boxRadius * 625E-3 // Convert border radius to 62.5% of background radius
             border.width: 1
-            border.color: modIcon.hovered ? Theme.colors.checkBoxBorderHover : Theme.colors.modIconBorder
+            border.color: modIcon.hovered ? Theme.colors.text : Theme.colors.accent
 
             Behavior on border.color { ColorAnimation { duration: modIcon.strokeDuration } }
         }

@@ -12,7 +12,7 @@ T.CheckBox {
     // keeps a same-sized tick centred in it. A box smaller than this shrinks the tick to fit.
     property int markSize: 22
     property bool showOutline: true
-    property color checkedColor: Theme.colors.checkBoxChecked
+    property color checkedColor: Theme.colors.accent
 
     // CSS `ease`, cubic-bezier(0.25, 0.1, 0.25, 1.0).
     readonly property var easeCurve: [0.25, 0.1, 0.25, 1.0, 1.0, 1.0]
@@ -88,8 +88,8 @@ T.CheckBox {
                 radius: control.checked ? 0 : control.boxRadius
                 color: "transparent"
                 border.width: morph.markExtent * 0.077
-                border.color: control.hovered ? Theme.colors.checkBoxBorderHover
-                                              : Theme.colors.checkBoxBorder
+                border.color: control.hovered ? Theme.colors.text
+                                              : Theme.colors.borderStrong
                 opacity: control.checked || !control.showOutline ? 0.0 : 1.0
 
                 Behavior on opacity { NumberAnimation { duration: control.strokeDuration } }
@@ -102,7 +102,7 @@ T.CheckBox {
                 anchors.right: parent.right
                 width: morph.legWidth
                 height: parent.height
-                color: Theme.colors.checkBoxMark
+                color: Theme.colors.text
                 opacity: control.checked ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: control.strokeDuration } }
             }
@@ -110,7 +110,7 @@ T.CheckBox {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: morph.legWidth
-                color: Theme.colors.checkBoxMark
+                color: Theme.colors.text
                 opacity: control.checked ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: control.strokeDuration } }
             }
@@ -123,7 +123,7 @@ T.CheckBox {
 
         text: control.text
         font: control.font
-        color: Theme.colors.label
+        color: Theme.colors.text
         opacity: control.enabled ? 1.0 : 0.5
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

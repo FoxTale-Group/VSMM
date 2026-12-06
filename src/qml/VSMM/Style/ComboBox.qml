@@ -26,9 +26,9 @@ T.ComboBox {
     background: Rectangle {
         implicitHeight: 34
         radius: control.radius
-        color: control.enabled ? Theme.colors.searchBarBg : Theme.colors.buttonInactive
+        color: control.enabled ? Theme.colors.surfaceRaised : Theme.colors.surface
         border.width: control.activeFocus || control.popup.visible ? 1 : 0
-        border.color: Theme.colors.searchBarIcon
+        border.color: Theme.colors.text
 
         Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
     }
@@ -39,7 +39,7 @@ T.ComboBox {
 
         text: control.displayText
         font: control.font
-        color: control.enabled ? Theme.colors.text : Theme.colors.labelVersion
+        color: control.enabled ? Theme.colors.text : Theme.colors.textDim
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignLeft
         elide: Text.ElideRight
@@ -60,8 +60,8 @@ T.ComboBox {
             id: chevron
             anchors.fill: parent
 
-            readonly property color stroke: control.enabled ? Theme.colors.searchBarDefault
-                                                            : Theme.colors.buttonInactive
+            readonly property color stroke: control.enabled ? Theme.colors.textDim
+                                                            : Theme.colors.surface
             onStrokeChanged: requestPaint()
             onVisibleChanged: if (visible) requestPaint()
 
@@ -103,7 +103,7 @@ T.ComboBox {
             font: option.font
             // The selected entry keeps the accent so it stays findable while
             // the hover highlight moves around it.
-            color: control.currentIndex === option.index ? Theme.colors.highlightButton
+            color: control.currentIndex === option.index ? Theme.colors.accent
                                                          : Theme.colors.text
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
@@ -114,7 +114,7 @@ T.ComboBox {
             // Lightens the popup's own surface, so the row rises toward the cursor rather
             // than darkening against the panel behind it.
             color: option.highlighted || option.hovered
-                   ? Theme.shade(Theme.colors.tabPanelBackground, -Theme.hoverShade)
+                   ? Theme.shade(Theme.colors.surface, -Theme.hoverShade)
                    : "transparent"
 
             Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -139,9 +139,9 @@ T.ComboBox {
 
         background: Rectangle {
             radius: Theme.radius.card
-            color: Theme.colors.tabPanelBackground
+            color: Theme.colors.surface
             border.width: 1
-            border.color: Theme.colors.tabPanelBorder
+            border.color: Theme.colors.border
         }
 
         enter: Transition {

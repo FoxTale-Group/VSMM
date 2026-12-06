@@ -39,8 +39,8 @@ VsmmWindow {
             Layout.fillWidth: true; Layout.fillHeight: true
             radius: Theme.radius.panel; border.width: 2
 
-            color: dropArea.containsDrag ? Theme.colors.dropAreaDragBg : Theme.colors.dropAreaBg
-            border.color: dropArea.containsDrag ? Theme.colors.dropAreaDragFg : Theme.colors.dropAreaBorder
+            color: dropArea.containsDrag ? Theme.colors.accentTint : Theme.colors.surface
+            border.color: dropArea.containsDrag ? Theme.colors.accent : Theme.colors.borderStrong
 
 
             ColumnLayout {
@@ -48,7 +48,7 @@ VsmmWindow {
 
                 IconImage {
                     source: Theme.icons.dropItemIcon
-                    color: dropArea.containsDrag ? Theme.colors.dropAreaDragFg : Theme.colors.dropAreaIcon
+                    color: dropArea.containsDrag ? Theme.colors.accent : Theme.colors.textDim
                     sourceSize: Qt.size(64, 64)
                     Layout.alignment: Qt.AlignHCenter
                 }
@@ -70,7 +70,7 @@ VsmmWindow {
                     if (drop.hasUrls) {
                         addModWindow.modPath = drop.urls[0].toString()
                         modPathLabel.text = qsTr("Selected mod: ") + StringHelpers.getFileName(addModWindow.modPath)
-                        modPathLabel.color = Theme.colors.label
+                        modPathLabel.color = Theme.colors.text
                     }
                 }
             }
@@ -119,13 +119,13 @@ VsmmWindow {
         Component.onCompleted: {
             addModWindow.modPath = ""
             modPathLabel.text = qsTr("Selected mod: ")
-            modPathLabel.color = Theme.colors.label
+            modPathLabel.color = Theme.colors.text
         }
 
         Component.onDestruction: {
             addModWindow.modPath = ""
             modPathLabel.text = qsTr("Selected mod: ")
-            modPathLabel.color = Theme.colors.label
+            modPathLabel.color = Theme.colors.text
         }
     }
 
@@ -140,7 +140,7 @@ VsmmWindow {
         onAccepted: {
             addModWindow.modPath = systemFilePicker.selectedFile.toString()
             modPathLabel.text = qsTr("Selected mod: ") + StringHelpers.getFileName(addModWindow.modPath)
-            modPathLabel.color = Theme.colors.label
+            modPathLabel.color = Theme.colors.text
         }
     }
 
@@ -157,10 +157,10 @@ VsmmWindow {
         } else {
             if(StringHelpers.isNullOrWhitespace(path)){
                 modPathLabel.text = qsTr("No file is selected")
-                modPathLabel.color = Theme.colors.textWarning
+                modPathLabel.color = Theme.colors.warning
             }
             modPathLabel.text = qsTr("Only .zip files are allowed!")
-            modPathLabel.color = Theme.colors.textError
+            modPathLabel.color = Theme.colors.errorText
         }
     }
 }
