@@ -165,6 +165,14 @@
 */
 
 /*!
+    \fn void vsmm::IModStore::modDisabledStateChanged(const QString &modId)
+
+    The store emits this signal when the mod \a modId changes from enabled
+    to disabled, or from disabled to enabled. It does not emit the signal
+    for mods whose state stays the same.
+*/
+
+/*!
     \fn void vsmm::IModStore::onModsReloaded()
 
     The loader calls this slot when it has no loads or downloads left in
@@ -237,11 +245,10 @@
     \property vsmm::ModStore::enabledModsCount
     \brief The number of installed mods that are not disabled in the game.
 
-    The store checks the mods against
-    \l {vsmm::IGameMngr::getDisabledMods()}{getDisabledMods()} of the game
-    manager. The value changes when the store adds or removes mods. It also
-    changes when the game manager emits
-    \l {vsmm::IGameMngr::disabledModsChanged()}{disabledModsChanged()}.
+    The store counts the mods for which
+    \l {vsmm::ModEntry::isDisabled()}{ModEntry::isDisabled()} returns
+    \c false. The value changes when the store adds or removes mods. It also
+    changes when the game manager changes the disabled state of a mod.
 */
 
 /*!
@@ -277,10 +284,10 @@
     \fn void vsmm::ModStore::setGameMngr(vsmm::IGameMngr *gameMngr)
 
     Sets the game manager to \a gameMngr. The store reloads its mods whenever
-    the mods folders of the game manager change. It emits
-    \l enabledModsCountChanged() whenever the disabled mods of the game
-    manager change. A second call only logs a warning. A null \a gameMngr is
-    a fatal error.
+    the mods folders of the game manager change. When the disabled mods of
+    the game manager change, the store updates the disabled state of each
+    mod. A second call only logs a warning. A null \a gameMngr is a fatal
+    error.
 */
 
 /*!
@@ -288,7 +295,8 @@
     \reimp
 
     Ignores \a localModInfo when its id is empty. Otherwise, handles
-    \a localModInfo according to \a loadType.
+    \a localModInfo according to \a loadType. The new entry is disabled
+    when the game manager lists its id in the disabled mods.
 */
 
 /*!
@@ -380,8 +388,7 @@
 /*!
     \fn int vsmm::ModStore::enabledModsCount() const
 
-    Returns the number of installed mods whose id is not in the disabled mods
-    of the game manager.
+    Returns the number of installed mods that are not disabled.
 */
 
 /*!
@@ -460,6 +467,16 @@
 */
 
 /*!
+    \fn void vsmm::ModStore::onDisabledModChanged()
+    \internal
+
+    Compares each mod with the disabled mods of the game manager. For each
+    mod whose state changes, sets the new state and emits
+    modDisabledStateChanged(). When at least one state changes, emits
+    enabledModsCountChanged() one time.
+*/
+
+/*!
     \class vsmm::ModEntry
     \inmodule VSMM
     \brief One installed mod, its local zip info and its online info.
@@ -480,7 +497,8 @@
     \fn vsmm::ModEntry::ModEntry(vsmm::ModLocalInfo info)
 
     Constructs an entry from the local zip info \a info. The entry has no
-    online info. It is not marked for update and is not a favorite.
+    online info. It is not marked for update, not a favorite and not
+    disabled.
 */
 
 /*!
@@ -556,6 +574,15 @@
 */
 
 /*!
+    \fn bool vsmm::ModEntry::isDisabled() const
+
+    Returns \c true when the mod is disabled in the game's
+    \c clientsettings.json.
+
+    \sa setDisabled()
+*/
+
+/*!
     \fn void vsmm::ModEntry::setMarkedForUpdate(bool marked)
 
     Marks or unmarks the mod for update, depending on \a marked.
@@ -569,6 +596,15 @@
     Sets whether the mod is a favorite, depending on \a favorite.
 
     \sa isFavorite()
+*/
+
+/*!
+    \fn void vsmm::ModEntry::setDisabled(bool disabled)
+
+    Sets whether the mod is disabled, depending on \a disabled. The entry
+    does not change \c clientsettings.json.
+
+    \sa isDisabled()
 */
 
 /*!

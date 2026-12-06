@@ -45,12 +45,6 @@
 */
 
 /*!
-    \qmlproperty list<string> GameMngr::disabledMods
-    \readonly
-    Ids of the mods disabled in the game's \c clientsettings.json.
-*/
-
-/*!
     \qmlmethod void GameMngr::launchGame()
     Starts the executable from \l {pathSettings::gameExe}{Config.paths.gameExe}
     as a detached process.

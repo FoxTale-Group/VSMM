@@ -13,7 +13,9 @@
     to the store signals. On \c modAdded, the model appends a row at the end.
     On \c modUpdated, the model emits \c dataChanged() for the row of that
     mod. On \c modRemoved, the model removes the row of that mod. On
-    \c modsReloading, the model removes every row.
+    \c modsReloading, the model removes every row. On
+    \c modDisabledStateChanged, the model emits \c dataChanged() with
+    \c DisabledRole for the row of that mod.
 
     QML reads the rows through the role names listed in \l Roles. See the
     \l [QML] {LocalModListModel} QML type for the role table seen from QML.
@@ -54,6 +56,8 @@
     \value DependenciesRole (\c modDependencies) Dependencies from
            \c modinfo.json as \c {modId@version}, with \c * for any version.
            Empty when the mod has none.
+    \value DisabledRole (\c isModDisabled) \c true when the mod is
+           disabled in the game's \c clientsettings.json.
 */
 
 /*!
@@ -90,7 +94,8 @@
     \fn void vsmm::LocalModListModel::setStore(vsmm::IModStore *store)
 
     Sets \a store as the source of the mods. Connects to the \c modAdded,
-    \c modUpdated, \c modsReloading and \c modRemoved signals of the store.
+    \c modUpdated, \c modsReloading, \c modRemoved and
+    \c modDisabledStateChanged signals of the store.
 
     The store can be set only once. A second call logs a warning and does
     nothing. A null \a store is a fatal error. data() reads from the store,
@@ -483,6 +488,14 @@
     \internal
 
     Removes the row of \a modId.
+*/
+
+/*!
+    \fn void vsmm::LocalModListModel::onModDisabledStateChanged(const QString &modId)
+    \internal
+
+    Emits \c dataChanged() with \c DisabledRole for the row of \a modId.
+    When the model has no row for this mod, does nothing.
 */
 
 /*!

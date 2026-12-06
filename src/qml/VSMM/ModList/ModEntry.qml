@@ -37,7 +37,7 @@ Rectangle {
             thumbInset: 3
             ringWidth: 4
 
-            checked: !GameMngr.disabledMods.includes(modId)
+            checked: !isModDisabled
             onToggled: {
                 if (checked) {
                     GameMngr.removeDisabledMod(modId)
@@ -45,8 +45,8 @@ Rectangle {
                     GameMngr.addDisabledMod(modId, modVersion)
                 }
 
-                // in case disabling/enabling fails, keep real state
-                checked = Qt.binding(() => !GameMngr.disabledMods.includes(modId))
+                // toggling breaks the binding, restore it so the switch follows the model
+                checked = Qt.binding(() => !isModDisabled)
             }
         }
 

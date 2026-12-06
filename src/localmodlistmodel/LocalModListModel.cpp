@@ -77,6 +77,8 @@ QVariant LocalModListModel::data(const QModelIndex &index, int role) const {
         return mod->getDescription().toString();
     case DependenciesRole:
         return mod->getDependencies();
+    case DisabledRole:
+        return mod->isDisabled();
     default:
         return {};
     }
@@ -99,6 +101,7 @@ QHash<int, QByteArray> LocalModListModel::roleNames() const {
     names.insert(MarkedForUpdateRole, "isMarkedForUpdate"_ba);
     names.insert(DescriptionRole, "modDescription"_ba);
     names.insert(DependenciesRole, "modDependencies"_ba);
+    names.insert(DisabledRole, "isModDisabled"_ba);
     return names;
 }
 
@@ -119,6 +122,7 @@ void LocalModListModel::setStore(IModStore *store) {
     connect(store, &IModStore::modUpdated, this, &LocalModListModel::onModUpdated);
     connect(store, &IModStore::modsReloading, this, &LocalModListModel::onModsReloading);
     connect(store, &IModStore::modRemoved, this, &LocalModListModel::onModRemoved);
+    connect(store, &IModStore::modDisabledStateChanged, this, &LocalModListModel::onModDisabledStateChanged);
 }
 
 void LocalModListModel::setInfoCache(IModInfoCache *infoCache) {
@@ -203,5 +207,15 @@ void LocalModListModel::onModsDetailsStored(QSet<QString> storedModsDetails) {
         const QModelIndex idx = index(*it);
         emit dataChanged(idx, idx, {TagsRole});
     }
+}
+
+void LocalModListModel::onModDisabledStateChanged(const QString &modId) {
+    const auto it = mIdToRow.constFind(modId);
+    if (it == mIdToRow.constEnd()) {
+        qCDebug(cLocalModListModel, "Disabled state changed for mod %s outside the model", qUtf8Printable(modId));
+        return;
+    }
+    const QModelIndex idx = index(*it);
+    emit dataChanged(idx, idx, {DisabledRole});
 }
 } // namespace vsmm

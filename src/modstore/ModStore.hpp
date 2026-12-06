@@ -86,6 +86,7 @@ class MODSTORE_EXPORT ModStore : public IModStore {
   private slots:
     void onModsDirChanged();
     void onModFilesChanged(const QStringList &found, const QStringList &removed);
+    void onDisabledModChanged();
 
   private:
     enum class UpdateType : quint8 { One = 0, Selected, All };

@@ -163,6 +163,7 @@ class LocalModListModelUnitTest : public QObject {
         QTest::newRow("MarkedForUpdateRole") << int{Roles::MarkedForUpdateRole} << "isMarkedForUpdate"_ba;
         QTest::newRow("DescriptionRole") << int{Roles::DescriptionRole} << "modDescription"_ba;
         QTest::newRow("DependenciesRole") << int{Roles::DependenciesRole} << "modDependencies"_ba;
+        QTest::newRow("DisabledRole") << int{Roles::DisabledRole} << "isModDisabled"_ba;
     }
 
     // the delegates bind to these names, a rename breaks qml silently
@@ -174,7 +175,7 @@ class LocalModListModelUnitTest : public QObject {
     }
 
     void everyRoleHasAName() {
-        QCOMPARE(static_cast<int>(mModel->roleNames().size()), Roles::DependenciesRole - Roles::NameRole + 1);
+        QCOMPARE(static_cast<int>(mModel->roleNames().size()), Roles::DisabledRole - Roles::NameRole + 1);
     }
 
     // sorting belongs to the proxy, the model keeps scan order
@@ -437,7 +438,7 @@ class LocalModListModelUnitTest : public QObject {
         mStore->add(mod(u"carryon"_s));
 
         QVERIFY(!role(0, Qt::DisplayRole).isValid());
-        QVERIFY(!role(0, Roles::DependenciesRole + 1).isValid());
+        QVERIFY(!role(0, Roles::DisabledRole + 1).isValid());
     }
 
     void invalidIndexIsInvalid() {

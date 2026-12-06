@@ -191,7 +191,6 @@ void GameMngr::removeDisabledMod(const QString &modId) {
 }
 
 const QSet<QString> &GameMngr::getDisabledMods() const { return mDisabledMods; }
-QStringList GameMngr::getDisabledModsQML() const { return mDisabledMods.values(); }
 
 void GameMngr::parseClientCfg(bool forceNotify) {
     // GCOVR_EXCL_START

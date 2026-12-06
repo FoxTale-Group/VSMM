@@ -46,8 +46,8 @@
     \readonly
     Number of installed mods that are not disabled in the game's
     \c clientsettings.json. The value changes when mods are added or removed.
-    It also changes when \l {GameMngr::disabledMods}{GameMngr.disabledMods}
-    changes.
+    It also changes when a mod is disabled or enabled in
+    \c clientsettings.json.
 
     \sa {GameMngr::addDisabledMod()}{GameMngr.addDisabledMod()},
         {GameMngr::removeDisabledMod()}{GameMngr.removeDisabledMod()}

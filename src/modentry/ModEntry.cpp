@@ -145,6 +145,8 @@ bool ModEntry::isMarkedForUpdate() const { return mMarkedForUpdate; }
 bool ModEntry::isFavorite() const { return mFavorite; }
 void ModEntry::setMarkedForUpdate(bool marked) { mMarkedForUpdate = marked; }
 void ModEntry::setFavorite(bool favorite) { mFavorite = favorite; }
+bool ModEntry::isDisabled() const { return mDisabled; }
+void ModEntry::setDisabled(bool disabled) { mDisabled = disabled; }
 
 void ModEntry::initOnlineInfo(ModOnlineInfo &&onlineInfo, const semver::version<> &gameVersion,
                               bool cfgIncludePrerelease) {
