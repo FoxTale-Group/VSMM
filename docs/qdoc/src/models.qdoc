@@ -60,13 +60,13 @@
 
     \qml
     TextField {
-        onTextChanged: LocalModSortFilterModel.setFilterText(text)
+        onTextChanged: LocalModSortFilterModel.setFilterFixedString(text)
     }
     \endqml
 */
 
 /*!
-    \qmlmethod void LocalModSortFilterModel::setFilterText(string text)
+    \qmlmethod void LocalModSortFilterModel::setFilterFixedString(string text)
     Keeps only the rows whose \c modName contains \a text. The match is case
     insensitive. The filter does not search the author, the tags or the id.
     The filter matches the text literally. Thus regular expression

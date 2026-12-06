@@ -30,6 +30,5 @@ class LOCALMODLISTMODEL_EXPORT LocalModSortFilterModel : public QSortFilterProxy
 
   public:
     explicit LocalModSortFilterModel(QObject *parent = nullptr);
-    Q_INVOKABLE void setFilterText(const QString &filterText);
 };
 } // namespace vsmm

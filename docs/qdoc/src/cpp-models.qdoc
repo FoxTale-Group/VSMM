@@ -109,7 +109,8 @@
     The proxy sorts the rows by mod name, in ascending order and case
     insensitive. Sorting and filtering are dynamic. When the source data
     changes, the proxy sorts the rows again and adds or removes rows.
-    setFilterText() limits the rows to mods whose name contains the text.
+    QSortFilterProxyModel::setFilterFixedString() limits the rows to mods
+    whose name contains the text.
     Sorting and filtering use the sort and filter roles of
     QSortFilterProxyModel. The constructor sets both roles to
     \l {vsmm::LocalModListModel::Roles}{NameRole}.
@@ -126,18 +127,6 @@
     filtering. Sorts column \c 0 in ascending order. Sets the sort role and
     the filter role to \l {vsmm::LocalModListModel::Roles}{NameRole}. Makes
     sorting and filtering case insensitive.
-*/
-
-/*!
-    \fn void vsmm::LocalModSortFilterModel::setFilterText(const QString &filterText)
-
-    Keeps only the rows whose mod name contains \a filterText, case
-    insensitive. The filter does not search the author, the tags or the id.
-    The filter matches the text literally. Regular expression characters such
-    as \c . and \c ( have no special meaning. An empty string accepts every
-    row.
-
-    The filter also applies to a source model that is set after this call.
 */
 
 /*!

@@ -17,9 +17,6 @@
  */
 
 #include "LocalModSortFilterModel.hpp"
-#include <QLoggingCategory>
-
-Q_STATIC_LOGGING_CATEGORY(cLocalModSortFilterModel, "localmodsortfiltermodel");
 
 namespace vsmm {
 LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent) : QSortFilterProxyModel{parent} {
@@ -29,12 +26,5 @@ LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent) : QSortFilterP
     setSortCaseSensitivity(Qt::CaseInsensitive);
     setFilterRole(LocalModListModel::NameRole);
     setFilterCaseSensitivity(Qt::CaseInsensitive);
-}
-
-void LocalModSortFilterModel::setFilterText(const QString &filterText) {
-    setFilterFixedString(filterText);
-
-    qCDebug(cLocalModSortFilterModel, "Filter set to '%s', %d of %d rows visible", qUtf8Printable(filterText),
-            rowCount(), sourceModel() ? sourceModel()->rowCount() : 0);
 }
 } // namespace vsmm
