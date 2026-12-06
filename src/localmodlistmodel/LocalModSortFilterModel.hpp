@@ -29,6 +29,22 @@ class LOCALMODLISTMODEL_EXPORT LocalModSortFilterModel : public QSortFilterProxy
     QML_SINGLETON
 
   public:
+    enum FilterStatus {
+        All = 0,
+        Enabled,
+        Updates = LocalModListModel::Roles::HasUpdateRole,
+        Disabled = LocalModListModel::Roles::DisabledRole,
+        Favorite = LocalModListModel::Roles::FavoriteRole,
+    };
+    Q_ENUM(FilterStatus) // GCOVR_EXCL_LINE
+
     explicit LocalModSortFilterModel(QObject *parent = nullptr);
+    Q_INVOKABLE void setFilterStatus(FilterStatus status);
+
+  protected:
+    [[nodiscard]] bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;
+
+  private:
+    FilterStatus mFilterStatus{All};
 };
 } // namespace vsmm

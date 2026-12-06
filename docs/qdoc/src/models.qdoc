@@ -53,6 +53,9 @@
     It has the same roles as \l [QML] {LocalModListModel}. The model sorts the
     rows by \c modName, in ascending order and case insensitive.
 
+    Two filters limit the rows: a text filter and a status filter. A row
+    stays visible only when it matches both filters.
+
     \qml
     ListView {
         model: LocalModSortFilterModel
@@ -64,6 +67,13 @@
         onTextChanged: LocalModSortFilterModel.setFilterFixedString(text)
     }
     \endqml
+
+    \qml
+    Button {
+        text: qsTr("Updates")
+        onClicked: LocalModSortFilterModel.setFilterStatus(LocalModSortFilterModel.Updates)
+    }
+    \endqml
 */
 
 /*!
@@ -72,6 +82,19 @@
     insensitive. The filter does not search the author, the tags or the id.
     The filter matches the text literally. Thus regular expression
     characters have no special meaning. An empty string accepts every row.
+*/
+
+/*!
+    \qmlmethod void LocalModSortFilterModel::setFilterStatus(enumeration status)
+    Keeps only the rows that match \a status. The start value is \c All.
+    The rows update when the data of a mod changes, for example when a mod
+    is disabled in the game.
+
+    \value LocalModSortFilterModel.All Every mod.
+    \value LocalModSortFilterModel.Enabled Mods whose \c isModDisabled is \c false.
+    \value LocalModSortFilterModel.Updates Mods whose \c modHasUpdate is \c true.
+    \value LocalModSortFilterModel.Disabled Mods whose \c isModDisabled is \c true.
+    \value LocalModSortFilterModel.Favorite Mods whose \c isFavoriteMod is \c true.
 */
 
 /*!

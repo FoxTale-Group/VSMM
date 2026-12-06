@@ -27,4 +27,33 @@ LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent) : QSortFilterP
     setFilterRole(LocalModListModel::NameRole);
     setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
+
+void LocalModSortFilterModel::setFilterStatus(const FilterStatus status) {
+    if (mFilterStatus == status) {
+        return;
+    }
+
+    beginFilterChange();
+    mFilterStatus = status;
+    endFilterChange(Direction::Rows);
+}
+
+bool LocalModSortFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const {
+    const QModelIndex idx = sourceModel()->index(sourceRow, 0, sourceParent);
+    switch (mFilterStatus) {
+    case All:
+        break;
+    case Enabled:
+        if (idx.data(LocalModListModel::DisabledRole).toBool()) {
+            return false;
+        }
+        break;
+    default:
+        if (!idx.data(mFilterStatus).toBool()) {
+            return false;
+        }
+        break;
+    }
+    return QSortFilterProxyModel::filterAcceptsRow(sourceRow, sourceParent);
+}
 } // namespace vsmm
