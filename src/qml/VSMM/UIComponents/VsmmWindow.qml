@@ -30,6 +30,7 @@ ApplicationWindow
     modality: Qt.NonModal // Qt.NonModal, Qt.WindowModal, Qt.ApplicationModal
 
     color: "transparent"
+    font.family: Theme.fonts.content
 
     header: WindowTitleBar {
         windowTitleText: vsmmWindow.windowTitle

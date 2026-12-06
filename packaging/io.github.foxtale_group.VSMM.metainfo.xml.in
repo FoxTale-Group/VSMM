@@ -18,7 +18,7 @@
 
   <!-- Licence of this metadata file, which is separate from the licence of the program. -->
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0-or-later</project_license>
+  <project_license>GPL-3.0-or-later AND OFL-1.1</project_license>
 
   <developer id="io.github.foxtale_group">
     <name>FoxTale Group - VSMM Team</name>

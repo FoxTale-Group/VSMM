@@ -4,7 +4,7 @@ function(vsmm_add_qml_module target uri)
     cmake_parse_arguments(PARSE_ARGV 2 ARG "" "" "SINGLETONS;RESOURCES")
 
     file(GLOB_RECURSE files RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS "*.qml" "*.js")
-    file(GLOB_RECURSE resources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS "*.svg" "*.png")
+    file(GLOB_RECURSE resources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS "*.svg" "*.png" "*.ttf")
     foreach (singleton IN LISTS ARG_SINGLETONS)
         set_source_files_properties(${singleton} PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
     endforeach ()

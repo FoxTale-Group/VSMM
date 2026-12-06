@@ -384,12 +384,15 @@ This project is licensed under the **GNU General Public License v3.0**. See the 
 
 ## Third-party resources
 
-- Icons: [Material Symbols](https://fonts.google.com/icons) by Google, licensed under the
-  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
-- [Qt](https://www.qt.io/): licensed under the GNU LGPL v3
-- [libzip](https://libzip.org/): licensed under the BSD 3-Clause License
-- [semver](https://github.com/Neargye/semver): licensed under the MIT License
+- Icons: [Material Symbols](https://fonts.google.com/icons) by Google, licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- Fonts: 
+  - [Nunito](https://fonts.google.com/specimen/Nunito) by [The Nunito Project Authors](https://github.com/googlefonts/nunito) licensed under the [SIL OPEN FONT LICENSE Version 1.1](https://openfontlicense.org/open-font-license-official-text/)
+  - [Lora](https://fonts.google.com/specimen/Lora) by [The Lora Project Authors](https://github.com/cyrealtype/Lora-Cyrillic) licensed under the [SIL OPEN FONT LICENSE Version 1.1](https://openfontlicense.org/open-font-license-official-text/)
 - [Apollo](https://lospec.com/palette-list/apollo) Color Palette by AdamCYounis
+- [Qt](https://www.qt.io/) licensed under the GNU LGPL v3
+- [libzip](https://libzip.org/) licensed under the BSD 3-Clause License
+- [semver](https://github.com/Neargye/semver) licensed under the MIT License
+
 
 ## Artificial Intelligence Usage
 

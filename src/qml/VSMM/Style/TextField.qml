@@ -125,6 +125,7 @@ T.TextField {
         id: floatingLabel
 
         text: control.placeholderText
+        font.family: control.font.family
         font.pixelSize: control.labelRaised ? Theme.fonts.meta : control.font.pixelSize
         color: control.labelColor
 
