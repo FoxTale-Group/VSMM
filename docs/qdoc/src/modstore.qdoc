@@ -14,7 +14,7 @@
     that are added to, changed in or removed from the mods folders are
     detected automatically. As a result, there is no reload method. The
     \c id argument of every method is the \c modId role of
-    \l [QML] {ModListModel}.
+    \l [QML] {LocalModListModel}.
 
     \qml
     Button {
@@ -105,6 +105,6 @@
 /*!
     \qmlmethod void ModStore::remove(string id)
     Deletes the zip of the mod \a id from disk. The method also removes the
-    mod from the store and its row from \l [QML] {ModListModel}. The method
+    mod from the store and its row from \l [QML] {LocalModListModel}. The method
     deletes the file and does not move it to the trash.
 */

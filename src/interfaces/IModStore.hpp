@@ -47,10 +47,10 @@ class INTERFACES_EXPORT IModStore : public QObject {
     [[nodiscard]] virtual const ModEntry *find(const QString &id) const = 0;
 
   signals:
-    void modAdded(QStringView modId);            // used by modlistmodel
-    void modUpdated(QStringView modId);          // used by modlistmodel
-    void modsReloading();                        // used by modlistmodel, modloader & imgprovider
-    void modRemoved(QStringView modId);          // used by modlistmodel & imgprovider
+    void modAdded(QStringView modId);            // used by localmodlistmodel
+    void modUpdated(QStringView modId);          // used by localmodlistmodel
+    void modsReloading();                        // used by localmodlistmodel, modloader & imgprovider
+    void modRemoved(QStringView modId);          // used by localmodlistmodel & imgprovider
     void modUpdateRequested(QStringList modIds); // used by modloader & modupdatemodel
     void modUpdateProgress(QStringView modId, qint64 received, qint64 total); // used by modupdatemodel
     void modUpdateInstalling(QStringView modId);                              // used by modupdatemodel

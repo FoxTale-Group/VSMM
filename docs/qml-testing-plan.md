@@ -86,8 +86,8 @@ New `src/qml/tests/` following the existing `src/*/tests/` convention:
 - **`CMakeLists.txt`** — mirror `src/config/tests/CMakeLists.txt`: `project(QmlTests)`,
   `find_package(Qt6 REQUIRED COMPONENTS QuickTest Qml Quick)`, `qt_add_executable`,
   `add_test(NAME QmlTests COMMAND QmlTests -input ${CMAKE_CURRENT_SOURCE_DIR})`, and link the
-  singleton libraries (`Config`, `ModStore`, `ModSortFilterModel`, `GameMngr`, `ModLoader`,
-  `ModListModel`), plus the QML module targets and their plugins
+  singleton libraries (`Config`, `ModStore`, `LocalModSortFilterModel`, `GameMngr`, `ModLoader`,
+  `LocalModListModel`), plus the QML module targets and their plugins
   (the `VSMM_QML_MODULES` global property), so the `VSMM.*` imports resolve.
 - **`main.cpp`** — `QUICK_TEST_MAIN_WITH_SETUP(QmlTests, Setup)` from `<QtQuickTest>`, with a
   `Setup` QObject providing:

@@ -17,8 +17,8 @@
  */
 
 #include <ModEntryTestUtils.hpp>
-#include <ModListModel.hpp>
-#include <ModSortFilterModel.hpp>
+#include <LocalModListModel.hpp>
+#include <LocalModSortFilterModel.hpp>
 #include <RealComponents.hpp>
 
 #include <QAbstractItemModelTester>
@@ -32,17 +32,17 @@
 using namespace Qt::StringLiterals;
 using namespace vsmm::test;
 
-class ModSortFilterModelIntegrationTest : public QObject {
+class LocalModSortFilterModelIntegrationTest : public QObject {
     Q_OBJECT
 
     // only the proxy logs, the rest is pinned by the other suites
     static void onlyProxyLogs() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodsortfiltermodel=true\nmodsortfiltermodel.debug=false"_s);
+        QLoggingCategory::setFilterRules(u"*=false\nlocalmodsortfiltermodel=true\nlocalmodsortfiltermodel.debug=false"_s);
     }
 
     std::unique_ptr<RealComponents> mApp;
-    std::unique_ptr<vsmm::ModListModel> mModel;
-    std::unique_ptr<vsmm::ModSortFilterModel> mProxy;
+    std::unique_ptr<vsmm::LocalModListModel> mModel;
+    std::unique_ptr<vsmm::LocalModSortFilterModel> mProxy;
     std::unique_ptr<QAbstractItemModelTester> mModelTester;
     std::unique_ptr<QAbstractItemModelTester> mProxyTester;
 
@@ -66,7 +66,7 @@ class ModSortFilterModelIntegrationTest : public QObject {
     [[nodiscard]] QStringList names() const {
         QStringList names;
         for (int row = 0; row < mProxy->rowCount(QModelIndex{}); ++row) {
-            names.append(mProxy->data(mProxy->index(row, 0), vsmm::ModListModel::NameRole).toString());
+            names.append(mProxy->data(mProxy->index(row, 0), vsmm::LocalModListModel::NameRole).toString());
         }
         return names;
     }
@@ -88,9 +88,9 @@ class ModSortFilterModelIntegrationTest : public QObject {
         mApp = std::make_unique<RealComponents>();
         QVERIFY(mApp->start());
         // connected the way App does it
-        mModel = std::make_unique<vsmm::ModListModel>();
+        mModel = std::make_unique<vsmm::LocalModListModel>();
         mModel->setStore(&store());
-        mProxy = std::make_unique<vsmm::ModSortFilterModel>();
+        mProxy = std::make_unique<vsmm::LocalModSortFilterModel>();
         mProxy->setSourceModel(mModel.get());
         mModelTester = std::make_unique<QAbstractItemModelTester>(
             mModel.get(), QAbstractItemModelTester::FailureReportingMode::QtTest);
@@ -175,5 +175,5 @@ class ModSortFilterModelIntegrationTest : public QObject {
     }
 };
 
-QTEST_GUILESS_MAIN(ModSortFilterModelIntegrationTest)
-#include "ModSortFilterModelIntegrationTest.moc"
+QTEST_GUILESS_MAIN(LocalModSortFilterModelIntegrationTest)
+#include "LocalModSortFilterModelIntegrationTest.moc"

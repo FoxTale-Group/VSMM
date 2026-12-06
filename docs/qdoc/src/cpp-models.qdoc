@@ -1,28 +1,28 @@
 /*!
-    \class vsmm::ModListModel
+    \class vsmm::LocalModListModel
     \inmodule VSMM
     \brief List model with one row per installed mod.
 
-    ModListModel is a flat list model over the mods of an \l vsmm::IModStore.
+    LocalModListModel is a flat list model over the mods of an \l vsmm::IModStore.
     Each row holds only a mod id. On every call, data() gets the mod from the
     store. As a result, the model never keeps its own copy of mod data.
 
     The model is a QML singleton. \l vsmm::App passes the
     \l vsmm::ModStore to setStore(). \l vsmm::App also sets the model as the
-    source model of \l vsmm::ModSortFilterModel. After that, the model reacts
+    source model of \l vsmm::LocalModSortFilterModel. After that, the model reacts
     to the store signals. On \c modAdded, the model appends a row at the end.
     On \c modUpdated, the model emits \c dataChanged() for the row of that
     mod. On \c modRemoved, the model removes the row of that mod. On
     \c modsReloading, the model removes every row.
 
     QML reads the rows through the role names listed in \l Roles. See the
-    \l [QML] {ModListModel} QML type for the role table seen from QML.
+    \l [QML] {LocalModListModel} QML type for the role table seen from QML.
 
-    \sa vsmm::ModSortFilterModel, vsmm::IModStore
+    \sa vsmm::LocalModSortFilterModel, vsmm::IModStore
 */
 
 /*!
-    \enum vsmm::ModListModel::Roles
+    \enum vsmm::LocalModListModel::Roles
 
     The data roles of the model. The parentheses give the QML role name of
     each value.
@@ -57,21 +57,21 @@
 */
 
 /*!
-    \fn vsmm::ModListModel::ModListModel(QObject *parent)
+    \fn vsmm::LocalModListModel::LocalModListModel(QObject *parent)
 
     Creates an empty model with the given \a parent. The model has no rows
     until setStore() is called and the store adds mods.
 */
 
 /*!
-    \fn int vsmm::ModListModel::rowCount(const QModelIndex &parent) const
+    \fn int vsmm::LocalModListModel::rowCount(const QModelIndex &parent) const
     \reimp
 
     Returns the number of mods in the model, or \c 0 for a valid parent.
 */
 
 /*!
-    \fn QVariant vsmm::ModListModel::data(const QModelIndex &index, int role) const
+    \fn QVariant vsmm::LocalModListModel::data(const QModelIndex &index, int role) const
     \reimp
 
     Finds the mod of the row in the store. Returns the value of that mod for
@@ -80,14 +80,14 @@
 */
 
 /*!
-    \fn QHash<int, QByteArray> vsmm::ModListModel::roleNames() const
+    \fn QHash<int, QByteArray> vsmm::LocalModListModel::roleNames() const
     \reimp
 
     Returns the QML role names listed in \l Roles.
 */
 
 /*!
-    \fn void vsmm::ModListModel::setStore(vsmm::IModStore *store)
+    \fn void vsmm::LocalModListModel::setStore(vsmm::IModStore *store)
 
     Sets \a store as the source of the mods. Connects to the \c modAdded,
     \c modUpdated, \c modsReloading and \c modRemoved signals of the store.
@@ -98,12 +98,12 @@
 */
 
 /*!
-    \class vsmm::ModSortFilterModel
+    \class vsmm::LocalModSortFilterModel
     \inmodule VSMM
-    \brief Sorted and filtered proxy over vsmm::ModListModel.
+    \brief Sorted and filtered proxy over vsmm::LocalModListModel.
 
-    ModSortFilterModel sorts and filters \l vsmm::ModListModel. It is a QML
-    singleton. \l vsmm::App sets the \l vsmm::ModListModel
+    LocalModSortFilterModel sorts and filters \l vsmm::LocalModListModel. It is a QML
+    singleton. \l vsmm::App sets the \l vsmm::LocalModListModel
     singleton as the source model of this proxy.
 
     The proxy sorts the rows by mod name, in ascending order and case
@@ -112,24 +112,24 @@
     setFilterText() limits the rows to mods whose name contains the text.
     Sorting and filtering use the sort and filter roles of
     QSortFilterProxyModel. The constructor sets both roles to
-    \l {vsmm::ModListModel::Roles}{NameRole}.
+    \l {vsmm::LocalModListModel::Roles}{NameRole}.
 
-    See the \l [QML] {ModSortFilterModel} QML type for the QML side.
+    See the \l [QML] {LocalModSortFilterModel} QML type for the QML side.
 
-    \sa vsmm::ModListModel
+    \sa vsmm::LocalModListModel
 */
 
 /*!
-    \fn vsmm::ModSortFilterModel::ModSortFilterModel(QObject *parent)
+    \fn vsmm::LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent)
 
     Creates the proxy with the given \a parent. Enables dynamic sorting and
     filtering. Sorts column \c 0 in ascending order. Sets the sort role and
-    the filter role to \l {vsmm::ModListModel::Roles}{NameRole}. Makes
+    the filter role to \l {vsmm::LocalModListModel::Roles}{NameRole}. Makes
     sorting and filtering case insensitive.
 */
 
 /*!
-    \fn void vsmm::ModSortFilterModel::setFilterText(const QString &filterText)
+    \fn void vsmm::LocalModSortFilterModel::setFilterText(const QString &filterText)
 
     Keeps only the rows whose mod name contains \a filterText, case
     insensitive. The filter does not search the author, the tags or the id.
@@ -378,7 +378,7 @@
 
     An image id has the form
     \c {<modId>@<version>?file=<percent encoded zip path>&url=<percent encoded logo url>}.
-    The \l {vsmm::ModListModel::Roles}{IconRole} of \l vsmm::ModListModel returns
+    The \l {vsmm::LocalModListModel::Roles}{IconRole} of \l vsmm::LocalModListModel returns
     URLs in this form, already percent encoded. The version and the zip path
     are part of the id. As a result, QML requests a new image for a new
     version or a moved zip.
@@ -468,7 +468,7 @@
 */
 
 /*!
-    \fn void vsmm::ModListModel::onModAdded(QStringView modId)
+    \fn void vsmm::LocalModListModel::onModAdded(QStringView modId)
     \internal
 
     Appends a row for \a modId. When the model already has a row for this
@@ -476,21 +476,21 @@
 */
 
 /*!
-    \fn void vsmm::ModListModel::onModUpdated(QStringView modId)
+    \fn void vsmm::LocalModListModel::onModUpdated(QStringView modId)
     \internal
 
     Emits \c dataChanged() for the row of \a modId.
 */
 
 /*!
-    \fn void vsmm::ModListModel::onModsReloading()
+    \fn void vsmm::LocalModListModel::onModsReloading()
     \internal
 
     Removes every row while the store entries are still readable.
 */
 
 /*!
-    \fn void vsmm::ModListModel::onModRemoved(QStringView modId)
+    \fn void vsmm::LocalModListModel::onModRemoved(QStringView modId)
     \internal
 
     Removes the row of \a modId.

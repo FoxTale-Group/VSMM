@@ -18,18 +18,18 @@
 
 #pragma once
 
-#include <ModSortFilterModelExport.hpp>
+#include "LocalModListModel.hpp"
 #include <QSortFilterProxyModel>
 #include <qqmlintegration.h>
 
 namespace vsmm {
-class MODSORTFILTERMODEL_EXPORT ModSortFilterModel : public QSortFilterProxyModel {
+class LOCALMODLISTMODEL_EXPORT LocalModSortFilterModel : public QSortFilterProxyModel {
     Q_OBJECT
-    QML_NAMED_ELEMENT(ModSortFilterModel)
+    QML_NAMED_ELEMENT(LocalModSortFilterModel)
     QML_SINGLETON
 
   public:
-    explicit ModSortFilterModel(QObject *parent = nullptr);
+    explicit LocalModSortFilterModel(QObject *parent = nullptr);
     Q_INVOKABLE void setFilterText(const QString &filterText);
 };
 } // namespace vsmm

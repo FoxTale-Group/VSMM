@@ -16,22 +16,22 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "ModListModel.hpp"
+#include "LocalModListModel.hpp"
 #include <QLoggingCategory>
 
-Q_STATIC_LOGGING_CATEGORY(cModListModel, "modlistmodel");
+Q_STATIC_LOGGING_CATEGORY(cLocalModListModel, "localmodlistmodel");
 
 namespace vsmm {
-ModListModel::ModListModel(QObject *parent) : QAbstractListModel(parent) {}
+LocalModListModel::LocalModListModel(QObject *parent) : QAbstractListModel(parent) {}
 
-int ModListModel::rowCount(const QModelIndex &parent) const {
+int LocalModListModel::rowCount(const QModelIndex &parent) const {
     if (parent.isValid()) {
         return 0;
     }
     return static_cast<int>(mOrder.size());
 }
 
-QVariant ModListModel::data(const QModelIndex &index, int role) const {
+QVariant LocalModListModel::data(const QModelIndex &index, int role) const {
     using namespace Qt::StringLiterals;
     if (!index.isValid() || index.row() >= mOrder.size()) {
         return {};
@@ -82,7 +82,7 @@ QVariant ModListModel::data(const QModelIndex &index, int role) const {
     }
 }
 
-QHash<int, QByteArray> ModListModel::roleNames() const {
+QHash<int, QByteArray> LocalModListModel::roleNames() const {
     using namespace Qt::StringLiterals;
     QHash<int, QByteArray> names;
     names.insert(NameRole, "modName"_ba);
@@ -102,44 +102,44 @@ QHash<int, QByteArray> ModListModel::roleNames() const {
     return names;
 }
 
-void ModListModel::setStore(IModStore *store) {
+void LocalModListModel::setStore(IModStore *store) {
     if (mStore) {
-        qCWarning(cModListModel, "ModStore already set");
+        qCWarning(cLocalModListModel, "ModStore already set");
         return;
     }
     // GCOVR_EXCL_START
     if (!store) {
-        qCFatal(cModListModel, "ModStore is null");
+        qCFatal(cLocalModListModel, "ModStore is null");
         return;
     }
     // GCOVR_EXCL_STOP
 
     mStore = store;
-    connect(store, &IModStore::modAdded, this, &ModListModel::onModAdded);
-    connect(store, &IModStore::modUpdated, this, &ModListModel::onModUpdated);
-    connect(store, &IModStore::modsReloading, this, &ModListModel::onModsReloading);
-    connect(store, &IModStore::modRemoved, this, &ModListModel::onModRemoved);
+    connect(store, &IModStore::modAdded, this, &LocalModListModel::onModAdded);
+    connect(store, &IModStore::modUpdated, this, &LocalModListModel::onModUpdated);
+    connect(store, &IModStore::modsReloading, this, &LocalModListModel::onModsReloading);
+    connect(store, &IModStore::modRemoved, this, &LocalModListModel::onModRemoved);
 }
 
-void ModListModel::setInfoCache(IModInfoCache *infoCache) {
+void LocalModListModel::setInfoCache(IModInfoCache *infoCache) {
     if (mInfoCache) {
-        qCWarning(cModListModel, "ModInfoCache already set");
+        qCWarning(cLocalModListModel, "ModInfoCache already set");
         return;
     }
     // GCOVR_EXCL_START
     if (!infoCache) {
-        qCFatal(cModListModel, "ModInfoCache is null");
+        qCFatal(cLocalModListModel, "ModInfoCache is null");
         return;
     }
     // GCOVR_EXCL_STOP
 
     mInfoCache = infoCache;
-    connect(mInfoCache, &IModInfoCache::modsDetailsStored, this, &ModListModel::onModsDetailsStored);
+    connect(mInfoCache, &IModInfoCache::modsDetailsStored, this, &LocalModListModel::onModsDetailsStored);
 }
 
-void ModListModel::onModAdded(QStringView modId) {
+void LocalModListModel::onModAdded(QStringView modId) {
     if (mIdToRow.contains(modId)) {
-        qCDebug(cModListModel, "Mod %s is already in the model", qUtf8Printable(modId.toString()));
+        qCDebug(cLocalModListModel, "Mod %s is already in the model", qUtf8Printable(modId.toString()));
         return;
     }
 
@@ -149,39 +149,39 @@ void ModListModel::onModAdded(QStringView modId) {
     mOrder.append(modIdStr);
     mIdToRow.insert(modIdStr, row);
     endInsertRows();
-    qCDebug(cModListModel, "Mod %s inserted at row %d", qUtf8Printable(modIdStr), row);
+    qCDebug(cLocalModListModel, "Mod %s inserted at row %d", qUtf8Printable(modIdStr), row);
 }
 
-void ModListModel::onModUpdated(QStringView modId) {
+void LocalModListModel::onModUpdated(QStringView modId) {
     const auto it = mIdToRow.constFind(modId);
     if (it == mIdToRow.constEnd()) {
-        qCDebug(cModListModel, "Update for mod %s outside the model", qUtf8Printable(modId.toString()));
+        qCDebug(cLocalModListModel, "Update for mod %s outside the model", qUtf8Printable(modId.toString()));
         return;
     }
     const QModelIndex idx = index(*it);
     emit dataChanged(idx, idx);
 }
 
-void ModListModel::onModsReloading() {
+void LocalModListModel::onModsReloading() {
     if (mOrder.isEmpty()) {
         return;
     }
-    qCDebug(cModListModel, "Dropping %lld rows for reload", static_cast<long long>(mOrder.size()));
+    qCDebug(cLocalModListModel, "Dropping %lld rows for reload", static_cast<long long>(mOrder.size()));
     beginRemoveRows({}, 0, static_cast<int>(mOrder.size() - 1));
     mOrder.clear();
     mIdToRow.clear();
     endRemoveRows();
 }
 
-void ModListModel::onModRemoved(QStringView modId) {
+void LocalModListModel::onModRemoved(QStringView modId) {
     const auto it = mIdToRow.constFind(modId);
     if (it == mIdToRow.constEnd()) {
-        qCDebug(cModListModel, "Removal of mod %s outside the model", qUtf8Printable(modId.toString()));
+        qCDebug(cLocalModListModel, "Removal of mod %s outside the model", qUtf8Printable(modId.toString()));
         return;
     }
 
     const int row = *it;
-    qCDebug(cModListModel, "Mod %s removed from row %d", qUtf8Printable(modId.toString()), row);
+    qCDebug(cLocalModListModel, "Mod %s removed from row %d", qUtf8Printable(modId.toString()), row);
     beginRemoveRows({}, row, row);
     mOrder.removeIf([modId](const QString &modId_) { return modId == modId_; });
     // Regenerate id to row
@@ -192,11 +192,11 @@ void ModListModel::onModRemoved(QStringView modId) {
     endRemoveRows();
 }
 
-void ModListModel::onModsDetailsStored(QSet<QString> storedModsDetails) {
+void LocalModListModel::onModsDetailsStored(QSet<QString> storedModsDetails) {
     for (const QString &modId : storedModsDetails) {
         const auto it = mIdToRow.constFind(modId);
         if (it == mIdToRow.constEnd()) {
-            qCDebug(cModListModel, "Mod %s details stored outside the model", qUtf8Printable(modId));
+            qCDebug(cLocalModListModel, "Mod %s details stored outside the model", qUtf8Printable(modId));
             continue;
         }
 

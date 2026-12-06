@@ -18,7 +18,7 @@
 
 #include <ModEntryTestUtils.hpp>
 #include <ModInfoCache.hpp>
-#include <ModListModel.hpp>
+#include <LocalModListModel.hpp>
 #include <RealComponents.hpp>
 
 #include <QAbstractItemModelTester>
@@ -33,7 +33,7 @@
 
 using namespace Qt::StringLiterals;
 using namespace vsmm::test;
-using Roles = vsmm::ModListModel::Roles;
+using Roles = vsmm::LocalModListModel::Roles;
 using LoadType = vsmm::ModStore::ModLoadType;
 
 namespace {
@@ -57,17 +57,17 @@ void removeDatabaseFiles() {
 }
 } // namespace
 
-class ModListModelIntegrationTest : public QObject {
+class LocalModListModelIntegrationTest : public QObject {
     Q_OBJECT
 
     // only the model logs, the other components are pinned by their own suites
     static void onlyModelLogs() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodlistmodel=true\nmodlistmodel.debug=false"_s);
+        QLoggingCategory::setFilterRules(u"*=false\nlocalmodlistmodel=true\nlocalmodlistmodel.debug=false"_s);
     }
 
     std::unique_ptr<RealComponents> mApp;
     std::unique_ptr<vsmm::ModInfoCache> mCache;
-    std::unique_ptr<vsmm::ModListModel> mModel;
+    std::unique_ptr<vsmm::LocalModListModel> mModel;
     std::unique_ptr<QAbstractItemModelTester> mTester;
 
     [[nodiscard]] vsmm::ModStore &store() const { return mApp->store(); }
@@ -113,7 +113,7 @@ class ModListModelIntegrationTest : public QObject {
         QVERIFY(mApp->start());
         removeDatabaseFiles();
         mCache = std::make_unique<vsmm::ModInfoCache>();
-        mModel = std::make_unique<vsmm::ModListModel>();
+        mModel = std::make_unique<vsmm::LocalModListModel>();
         mModel->setStore(&store());
         mModel->setInfoCache(mCache.get());
         // checks every insert, removal and data() call below against the QAbstractItemModel contract
@@ -266,7 +266,7 @@ class ModListModelIntegrationTest : public QObject {
         vsmm::ModStore otherStore;
         otherStore.setConfig(&mApp->config());
         otherStore.setGameMngr(&mApp->gameMngr());
-        vsmm::ModListModel model;
+        vsmm::LocalModListModel model;
         model.setStore(&otherStore);
         model.setInfoCache(mCache.get());
         const QAbstractItemModelTester tester{&model, QAbstractItemModelTester::FailureReportingMode::QtTest};
@@ -379,5 +379,5 @@ class ModListModelIntegrationTest : public QObject {
     }
 };
 
-QTEST_GUILESS_MAIN(ModListModelIntegrationTest)
-#include "ModListModelIntegrationTest.moc"
+QTEST_GUILESS_MAIN(LocalModListModelIntegrationTest)
+#include "LocalModListModelIntegrationTest.moc"
