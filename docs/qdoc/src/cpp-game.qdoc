@@ -13,8 +13,8 @@
     the game manager emits \l modsDirsChanged(), \l vsmm::ModStore reloads the
     mods.
 
-    The two properties and the invokable functions are what QML sees on the
-    \c GameMngr singleton.
+    The \l gameVersion property and the invokable functions are what QML sees
+    on the \c GameMngr singleton.
 
     \sa vsmm::GameMngr
 */
@@ -28,16 +28,6 @@
     \l gameVersionChanged().
 
     \sa getGameVersion()
-*/
-
-/*!
-    \property vsmm::IGameMngr::disabledMods
-    \brief Ids of the mods disabled in the game's \c clientsettings.json.
-
-    The READ accessor is \l getDisabledModsQML(). The NOTIFY signal is
-    \l disabledModsChanged().
-
-    \sa getDisabledMods()
 */
 
 /*!
@@ -96,15 +86,7 @@
     \fn const QSet<QString> &vsmm::IGameMngr::getDisabledMods() const
     Returns the ids of the disabled mods as a set.
 
-    \sa getDisabledModsQML()
-*/
-
-/*!
-    \fn QStringList vsmm::IGameMngr::getDisabledModsQML() const
-    Returns the ids of the disabled mods as a list. It is the READ accessor
-    of the \l disabledMods property.
-
-    \sa getDisabledMods()
+    \sa disabledModsChanged()
 */
 
 /*!
@@ -119,10 +101,10 @@
 /*!
     \fn void vsmm::IGameMngr::disabledModsChanged()
     The game manager emits this signal when the set of disabled mod ids
-    changes. It is the NOTIFY signal of the \l disabledMods property. When
-    \l vsmm::ModStore receives this signal, it emits its
-    \c enabledModsCountChanged() signal. As a result, its \c enabledModsCount
-    property updates.
+    changes. When \l vsmm::ModStore receives this signal, it updates the
+    disabled state of each mod and its \c enabledModsCount property.
+
+    \sa getDisabledMods()
 */
 
 /*!
@@ -230,11 +212,6 @@
 
 /*!
     \fn const QSet<QString> &vsmm::GameMngr::getDisabledMods() const
-    \reimp
-*/
-
-/*!
-    \fn QStringList vsmm::GameMngr::getDisabledModsQML() const
     \reimp
 */
 

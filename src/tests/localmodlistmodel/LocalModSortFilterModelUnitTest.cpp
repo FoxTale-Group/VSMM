@@ -21,15 +21,26 @@
 #include <LocalModSortFilterModel.hpp>
 
 #include <QLoggingCategory>
+#include <QMetaEnum>
+#include <QSignalSpy>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
 using namespace vsmm::test;
+using Status = vsmm::LocalModSortFilterModel::FilterStatus;
+using Roles = vsmm::LocalModListModel::Roles;
 
 namespace {
 // four mods whose zip order is neither alphabetical nor case-consistent
 [[nodiscard]] QStringList unsortedNames() {
     return {u"zebra Utils"_s, u"Carry On"_s, u"animal Cages"_s, u"Better Ruins"_s};
+}
+
+// one status per mod, animal Cages has none
+void flagStatuses(SourceModelStub &source) {
+    source.setFlag(u"Carry On"_s, Roles::HasUpdateRole, true);
+    source.setFlag(u"Better Ruins"_s, Roles::DisabledRole, true);
+    source.setFlag(u"zebra Utils"_s, Roles::FavoriteRole, true);
 }
 } // namespace
 
@@ -205,6 +216,119 @@ class LocalModSortFilterModelUnitTest : public QObject {
         QVERIFY(QMetaObject::invokeMethod(&proxy, "setFilterFixedString", Q_ARG(QString, u"carry"_s)));
 
         QCOMPARE(visibleNames(proxy), QStringList({u"Carry On"_s}));
+    }
+
+    void statusKeepsOnlyMatchingRows_data() {
+        QTest::addColumn<int>("status");
+        QTest::addColumn<QStringList>("expected");
+
+        QTest::newRow("all") << static_cast<int>(Status::All)
+                             << QStringList({u"animal Cages"_s, u"Better Ruins"_s, u"Carry On"_s, u"zebra Utils"_s});
+        QTest::newRow("updates") << static_cast<int>(Status::Updates) << QStringList({u"Carry On"_s});
+        QTest::newRow("enabled") << static_cast<int>(Status::Enabled)
+                                 << QStringList({u"animal Cages"_s, u"Carry On"_s, u"zebra Utils"_s});
+        QTest::newRow("disabled") << static_cast<int>(Status::Disabled) << QStringList({u"Better Ruins"_s});
+        QTest::newRow("favorite") << static_cast<int>(Status::Favorite) << QStringList({u"zebra Utils"_s});
+    }
+
+    void statusKeepsOnlyMatchingRows() {
+        QFETCH(const int, status);
+        QFETCH(const QStringList, expected);
+        SourceModelStub source{unsortedNames()};
+        flagStatuses(source);
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+
+        proxy.setFilterStatus(static_cast<Status>(status));
+
+        QCOMPARE(visibleNames(proxy), expected);
+    }
+
+    // the search text still applies on top of the status
+    void statusAndTextMustBothMatch() {
+        SourceModelStub source{unsortedNames()};
+        source.setFlag(u"Carry On"_s, Roles::FavoriteRole, true);
+        source.setFlag(u"zebra Utils"_s, Roles::FavoriteRole, true);
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+
+        proxy.setFilterStatus(Status::Favorite);
+        proxy.setFilterFixedString(u"carry"_s);
+
+        QCOMPARE(visibleNames(proxy), QStringList({u"Carry On"_s}));
+    }
+
+    // a mod toggled in the list has to join or leave the filtered view
+    void statusChangeInTheSourceIsRefiltered() {
+        SourceModelStub source{unsortedNames()};
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+        proxy.setFilterStatus(Status::Disabled);
+        QVERIFY(visibleNames(proxy).isEmpty());
+
+        source.setFlag(u"Carry On"_s, Roles::DisabledRole, true);
+        QCOMPARE(visibleNames(proxy), QStringList({u"Carry On"_s}));
+
+        source.setFlag(u"Carry On"_s, Roles::DisabledRole, false);
+        QVERIFY(visibleNames(proxy).isEmpty());
+    }
+
+    void backToAllShowsEveryRow() {
+        SourceModelStub source{unsortedNames()};
+        flagStatuses(source);
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+        proxy.setFilterStatus(Status::Disabled);
+        QCOMPARE(proxy.rowCount(QModelIndex{}), 1);
+
+        proxy.setFilterStatus(Status::All);
+
+        QCOMPARE(visibleNames(proxy),
+                 QStringList({u"animal Cages"_s, u"Better Ruins"_s, u"Carry On"_s, u"zebra Utils"_s}));
+    }
+
+    void settingTheSameStatusIsANoOp() {
+        SourceModelStub source{unsortedNames()};
+        flagStatuses(source);
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+        proxy.setFilterStatus(Status::Disabled);
+        const QSignalSpy inserted{&proxy, &QAbstractItemModel::rowsInserted};
+        const QSignalSpy removed{&proxy, &QAbstractItemModel::rowsRemoved};
+        const QSignalSpy layoutChanged{&proxy, &QAbstractItemModel::layoutChanged};
+        const QSignalSpy reset{&proxy, &QAbstractItemModel::modelReset};
+
+        proxy.setFilterStatus(Status::Disabled);
+
+        QCOMPARE(inserted.count(), 0);
+        QCOMPARE(removed.count(), 0);
+        QCOMPARE(layoutChanged.count(), 0);
+        QCOMPARE(reset.count(), 0);
+        QCOMPARE(visibleNames(proxy), QStringList({u"Better Ruins"_s}));
+    }
+
+    // qml refers to the statuses by these names, a rename breaks it silently
+    void statusNamesMatchTheQmlContract() {
+        const QMetaEnum statuses = QMetaEnum::fromType<Status>();
+
+        QCOMPARE(statuses.keyCount(), 5);
+        QCOMPARE(statuses.keyToValue("All"), Status::All);
+        QCOMPARE(statuses.keyToValue("Updates"), Status::Updates);
+        QCOMPARE(statuses.keyToValue("Enabled"), Status::Enabled);
+        QCOMPARE(statuses.keyToValue("Disabled"), Status::Disabled);
+        QCOMPARE(statuses.keyToValue("Favorite"), Status::Favorite);
+    }
+
+    // the status picker calls this by name, so the metaobject entry is part of the contract
+    void setFilterStatusIsInvokable() {
+        SourceModelStub source{unsortedNames()};
+        flagStatuses(source);
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+
+        QVERIFY(QMetaObject::invokeMethod(&proxy, "setFilterStatus", Q_ARG(Status, Status::Favorite)));
+
+        QCOMPARE(visibleNames(proxy), QStringList({u"zebra Utils"_s}));
     }
 };
 

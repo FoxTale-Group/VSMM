@@ -83,9 +83,9 @@ void collectChangedPaths(QtMsgType type, const QMessageLogContext &context, cons
     return qScopeGuard([] { qInstallMessageHandler(gPreviousHandler); });
 }
 
-// what QML reads, sorted since the set has no order
-[[nodiscard]] QStringList disabledModsProperty(const vsmm::GameMngr &gameMngr) {
-    QStringList ids = gameMngr.property("disabledMods").toStringList();
+// sorted since the set has no order
+[[nodiscard]] QStringList sortedDisabledMods(const vsmm::GameMngr &gameMngr) {
+    QStringList ids = gameMngr.getDisabledMods().values();
     ids.sort();
     return ids;
 }
@@ -366,7 +366,7 @@ class GameMngrUnitTest : public QObject {
         // lookups are by id, never by the whole entry
         QVERIFY(!game.gameMngr.getDisabledMods().contains(u"carryon@1.2.3"_s));
         QCOMPARE(spy.count(), 1);
-        QCOMPARE(disabledModsProperty(game.gameMngr),
+        QCOMPARE(sortedDisabledMods(game.gameMngr),
                  (QStringList{u"betterruins"_s, u"carryon"_s, u"primitivesurvival"_s}));
     }
 
@@ -453,7 +453,7 @@ class GameMngrUnitTest : public QObject {
 
         QVERIFY(game.gameMngr.getDisabledMods().contains(u"carryon"_s));
         QCOMPARE(spy.count(), 1);
-        QCOMPARE(disabledModsProperty(game.gameMngr), (QStringList{u"betterruins"_s, u"carryon"_s}));
+        QCOMPARE(sortedDisabledMods(game.gameMngr), (QStringList{u"betterruins"_s, u"carryon"_s}));
         QJsonObject expected = clientSettings(game.modPaths(), {u"betterruins@1.0.0"_s, u"carryon@1.2.3"_s});
         expected["intSettings"_L1] = QJsonObject{{"guiScale"_L1, 2}};
         QCOMPARE(readClientSettings(game.dir()), expected);
@@ -537,7 +537,7 @@ class GameMngrUnitTest : public QObject {
         QVERIFY(!game.gameMngr.getDisabledMods().contains(u"carryon"_s));
         QVERIFY(game.gameMngr.getDisabledMods().contains(u"carryonplus"_s));
         QCOMPARE(spy.count(), 1);
-        QCOMPARE(disabledModsProperty(game.gameMngr), (QStringList{u"c"_s, u"car"_s, u"carryonplus"_s}));
+        QCOMPARE(sortedDisabledMods(game.gameMngr), (QStringList{u"c"_s, u"car"_s, u"carryonplus"_s}));
     }
 
     void removeDisabledModIsRejected_data() {

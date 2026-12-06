@@ -73,7 +73,7 @@ void ModStore::setGameMngr(IGameMngr *gameMngr) {
 
     mGameMngr = gameMngr;
     connect(mGameMngr, &IGameMngr::modsDirsChanged, this, &ModStore::onModsDirChanged);
-    connect(mGameMngr, &IGameMngr::disabledModsChanged, this, &ModStore::enabledModsCountChanged);
+    connect(mGameMngr, &IGameMngr::disabledModsChanged, this, &ModStore::onDisabledModChanged);
 }
 
 void ModStore::add(ModLocalInfo localModInfo, ModLoadType loadType) {
@@ -253,8 +253,7 @@ int ModStore::modUpdatesCount() const {
 bool ModStore::isWorkPending() const { return mWorkPending; }
 
 int ModStore::enabledModsCount() const {
-    return static_cast<int>(std::ranges::count_if(
-        mMods, [this](const auto &mod) { return !mGameMngr->getDisabledMods().contains(mod.getId().toString()); }));
+    return static_cast<int>(std::ranges::count_if(mMods, [](const auto &mod) { return !mod.isDisabled(); }));
 }
 
 void ModStore::onModsReloaded() {
@@ -271,6 +270,30 @@ void ModStore::onModUpdateProgress(const QString &modId, qint64 received, qint64
 void ModStore::onModUpdateFailed(QString modId, QString reason) {
     qCWarning(cModStore, "Update of %s failed: %s", qUtf8Printable(modId), qUtf8Printable(reason));
     emit modUpdateFailed(modId, std::move(reason));
+}
+
+void ModStore::onDisabledModChanged() {
+    const QSet<QString> &disabledMods = mGameMngr->getDisabledMods();
+
+    // update mod disabled state
+    bool countChanged{false};
+    for (auto &mod : mMods) {
+        const bool oldState = mod.isDisabled();
+        const bool isDisabled = disabledMods.contains(mod.getId().toString());
+
+        // skip mods which state didn't change
+        if (oldState == isDisabled) {
+            continue;
+        }
+
+        countChanged = true;
+        mod.setDisabled(isDisabled);
+        emit modDisabledStateChanged(mod.getId().toString());
+    }
+
+    if (countChanged) {
+        emit enabledModsCountChanged();
+    }
 }
 
 void ModStore::onModsDirChanged() {
@@ -323,7 +346,9 @@ void ModStore::addOnInit(ModLocalInfo localModInfo) {
         }
         qCInfo(cModStore, "Got newer version of mod %s, replacing", qUtf8Printable(localModInfo.toString()));
         *it = ModEntry{std::move(localModInfo)};
-        it->setFavorite(mFavoriteMods.contains(it->getId().toString()));
+        const QString id = it->getId().toString();
+        it->setFavorite(mFavoriteMods.contains(id));
+        it->setDisabled(mGameMngr->getDisabledMods().contains(id));
 
         qCDebug(cModStore, "Mod %s replaced", qUtf8Printable(it->toString()));
         emit modUpdated(it->getId());
@@ -331,8 +356,9 @@ void ModStore::addOnInit(ModLocalInfo localModInfo) {
         emit updatesCountChanged();
     } else {
         QString id = localModInfo.mId;
-        it = mMods.emplace(std::move(id), std::move(localModInfo));
-        it->setFavorite(mFavoriteMods.contains(it->getId().toString()));
+        it = mMods.emplace(id, std::move(localModInfo));
+        it->setFavorite(mFavoriteMods.contains(id));
+        it->setDisabled(mGameMngr->getDisabledMods().contains(id));
 
         qCDebug(cModStore, "Mod %s added", qUtf8Printable(it->toString()));
         emit modAdded(it->getId());
@@ -364,9 +390,10 @@ void ModStore::addFromGUI(ModLocalInfo localModInfo) {
     mFilesTracker->refresh(target, localModInfo.mId);
     localModInfo.mFileInfo = QFileInfo{target};
 
-    QString id = localModInfo.mId;
-    const auto it = mMods.emplace(std::move(id), std::move(localModInfo));
-    it->setFavorite(mFavoriteMods.contains(it->getId().toString()));
+    const QString id = localModInfo.mId;
+    const auto it = mMods.emplace(id, std::move(localModInfo));
+    it->setFavorite(mFavoriteMods.contains(id));
+    it->setDisabled(mGameMngr->getDisabledMods().contains(id));
 
     qCDebug(cModStore, "Mod %s added", qUtf8Printable(it->toString()));
     emit modAdded(it->getId());
@@ -441,7 +468,9 @@ void ModStore::updateMod(ModLocalInfo localModInfo) {
     localModInfo.mFileInfo = QFileInfo{newModFilePath};
     *it = ModEntry{std::move(localModInfo)};
 
-    it->setFavorite(mFavoriteMods.contains(it->getId().toString()));
+    const QString id = it->getId().toString();
+    it->setFavorite(mFavoriteMods.contains(id));
+    it->setDisabled(mGameMngr->getDisabledMods().contains(id));
 
     qCDebug(cModStore, "Mod %s replaced", qUtf8Printable(it->toString()));
     emit modUpdated(it->getId());

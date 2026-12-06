@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <LocalModListModel.hpp>
 #include <ModEntryTestUtils.hpp>
 #include <ModInfoCacheMock.hpp>
-#include <LocalModListModel.hpp>
 #include <ModStoreMock.hpp>
 
 #include <QAbstractItemModelTester>
@@ -163,6 +163,7 @@ class LocalModListModelUnitTest : public QObject {
         QTest::newRow("MarkedForUpdateRole") << int{Roles::MarkedForUpdateRole} << "isMarkedForUpdate"_ba;
         QTest::newRow("DescriptionRole") << int{Roles::DescriptionRole} << "modDescription"_ba;
         QTest::newRow("DependenciesRole") << int{Roles::DependenciesRole} << "modDependencies"_ba;
+        QTest::newRow("DisabledRole") << int{Roles::DisabledRole} << "isModDisabled"_ba;
     }
 
     // the delegates bind to these names, a rename breaks qml silently
@@ -174,7 +175,7 @@ class LocalModListModelUnitTest : public QObject {
     }
 
     void everyRoleHasAName() {
-        QCOMPARE(static_cast<int>(mModel->roleNames().size()), Roles::DependenciesRole - Roles::NameRole + 1);
+        QCOMPARE(static_cast<int>(mModel->roleNames().size()), Roles::DisabledRole - Roles::NameRole + 1);
     }
 
     // sorting belongs to the proxy, the model keeps scan order
@@ -433,11 +434,38 @@ class LocalModListModelUnitTest : public QObject {
         QCOMPARE(role(0, Roles::MarkedForUpdateRole).toBool(), true);
     }
 
+    // the enable switch in the delegate binds to this role
+    void disabledStateChangeRefreshesOnlyItsRow() {
+        addThree();
+        QCOMPARE(role(1, Roles::DisabledRole).toBool(), false);
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        mStore->entry(u"betterruins"_s).setDisabled(true);
+        emit mStore->modDisabledStateChanged(u"betterruins"_s);
+
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{Roles::DisabledRole});
+        QCOMPARE(role(1, Roles::DisabledRole).toBool(), true);
+        QCOMPARE(role(0, Roles::DisabledRole).toBool(), false);
+    }
+
+    void disabledStateChangeOutsideTheModelIsIgnored() {
+        mStore->add(mod(u"carryon"_s));
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        enableModelTracing();
+        QTest::ignoreMessage(QtDebugMsg, "Disabled state changed for mod ghost outside the model");
+        emit mStore->modDisabledStateChanged(u"ghost"_s);
+
+        QCOMPARE(changed.count(), 0);
+    }
+
     void unknownRoleIsInvalid() {
         mStore->add(mod(u"carryon"_s));
 
         QVERIFY(!role(0, Qt::DisplayRole).isValid());
-        QVERIFY(!role(0, Roles::DependenciesRole + 1).isValid());
+        QVERIFY(!role(0, Roles::DisabledRole + 1).isValid());
     }
 
     void invalidIndexIsInvalid() {

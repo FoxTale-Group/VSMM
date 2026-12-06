@@ -109,6 +109,8 @@ class MODENTRY_EXPORT ModEntry {
     [[nodiscard]] bool isFavorite() const;
     void setMarkedForUpdate(bool marked);
     void setFavorite(bool favorite);
+    [[nodiscard]] bool isDisabled() const;
+    void setDisabled(bool disabled);
 
     void initOnlineInfo(ModOnlineInfo &&onlineInfo, const semver::version<> &gameVersion, bool cfgIncludePrerelease);
 
@@ -128,5 +130,6 @@ class MODENTRY_EXPORT ModEntry {
     bool mMarkedForUpdate{false};
     bool mFavorite{false};
     std::optional<ModRelease> mLatestVersion;
+    bool mDisabled{false};
 };
 } // namespace vsmm

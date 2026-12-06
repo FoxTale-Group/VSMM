@@ -52,7 +52,6 @@ class GAMEMNGR_EXPORT GameMngr : public IGameMngr {
     void addDisabledMod(const QString &modId, const QString &version) override;
     void removeDisabledMod(const QString &modId) override;
     [[nodiscard]] const QSet<QString> &getDisabledMods() const override;
-    [[nodiscard]] QStringList getDisabledModsQML() const override;
 
   private:
     bool setupProcess(QProcess &process, const QStringList &arguments) const;
