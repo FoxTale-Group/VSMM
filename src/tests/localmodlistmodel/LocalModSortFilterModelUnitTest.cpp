@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "ModSortFilterModelTestUtils.hpp"
+#include "LocalModSortFilterModelTestUtils.hpp"
 
-#include <ModSortFilterModel.hpp>
+#include <LocalModSortFilterModel.hpp>
 
 #include <QLoggingCategory>
 #include <QTest>
@@ -33,22 +33,22 @@ namespace {
 }
 } // namespace
 
-class ModSortFilterModelUnitTest : public QObject {
+class LocalModSortFilterModelUnitTest : public QObject {
     Q_OBJECT
 
     // only this component logs, and no tracing unless a test asks for it
     static void onlyProxyLogs() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodsortfiltermodel=true\nmodsortfiltermodel.debug=false"_s);
+        QLoggingCategory::setFilterRules(u"*=false\nlocalmodsortfiltermodel=true\nlocalmodsortfiltermodel.debug=false"_s);
     }
     static void enableProxyTracing() {
-        QLoggingCategory::setFilterRules(u"*=false\nmodsortfiltermodel=true\nmodsortfiltermodel.debug=true"_s);
+        QLoggingCategory::setFilterRules(u"*=false\nlocalmodsortfiltermodel=true\nlocalmodsortfiltermodel.debug=true"_s);
     }
 
   private slots:
     void init() { onlyProxyLogs(); }
 
     void freshProxyIsEmptyAndUnfiltered() {
-        const vsmm::ModSortFilterModel proxy;
+        const vsmm::LocalModSortFilterModel proxy;
 
         QVERIFY(proxy.filterRegularExpression().pattern().isEmpty());
         QCOMPARE(proxy.rowCount(QModelIndex{}), 0);
@@ -56,7 +56,7 @@ class ModSortFilterModelUnitTest : public QObject {
 
     // the filter can be typed before the first scan hands the view a source model
     void filterSetBeforeTheSourceModelSurvives() {
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         enableProxyTracing();
         // the source row count comes from a null-guarded sourceModel(), so this is the guard's test
         QTest::ignoreMessage(QtDebugMsg, "Filter set to 'carry', 0 of 0 rows visible");
@@ -93,7 +93,7 @@ class ModSortFilterModelUnitTest : public QObject {
         QFETCH(const QStringList, expected);
 
         SourceModelStub source{names};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         QCOMPARE(visibleNames(proxy), expected);
@@ -102,7 +102,7 @@ class ModSortFilterModelUnitTest : public QObject {
     // a mod scanned later must not land at the bottom, dynamic sorting is what puts it in place
     void rowAddedLaterLandsSorted() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         source.append(u"Bees"_s);
@@ -114,7 +114,7 @@ class ModSortFilterModelUnitTest : public QObject {
     // the online info replaces the zip name, so a row can be renamed after it was placed
     void renamedRowIsResorted() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         source.rename(0, u"aaa Utils"_s); // "zebra Utils" moves from last to first
@@ -125,7 +125,7 @@ class ModSortFilterModelUnitTest : public QObject {
 
     void removedRowLeavesTheProxy() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         source.removeAt(1); // "Carry On"
@@ -158,7 +158,7 @@ class ModSortFilterModelUnitTest : public QObject {
         QFETCH(const QStringList, expected);
 
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         proxy.setFilterText(filterText);
@@ -168,7 +168,7 @@ class ModSortFilterModelUnitTest : public QObject {
 
     void clearingTheFilterRestoresEveryRow() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
         proxy.setFilterText(u"carry"_s);
         QCOMPARE(proxy.rowCount(QModelIndex{}), 1);
@@ -182,7 +182,7 @@ class ModSortFilterModelUnitTest : public QObject {
     // a scan running behind an already typed search must respect it
     void filterAppliesToRowsAddedAfterwards() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
         proxy.setFilterText(u"ruins"_s);
 
@@ -195,7 +195,7 @@ class ModSortFilterModelUnitTest : public QObject {
     // renaming into and out of the filter has to move the row in and out of the view
     void renamedRowIsRefiltered() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
         proxy.setFilterText(u"ruins"_s);
         QCOMPARE(visibleNames(proxy), QStringList({u"Better Ruins"_s}));
@@ -210,7 +210,7 @@ class ModSortFilterModelUnitTest : public QObject {
     // the search field calls this by name, so the metaobject entry is part of the contract
     void setFilterTextIsInvokable() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         QVERIFY(QMetaObject::invokeMethod(&proxy, "setFilterText", Q_ARG(QString, u"carry"_s)));
@@ -220,7 +220,7 @@ class ModSortFilterModelUnitTest : public QObject {
 
     void tracingReportsVisibleAndTotalRows() {
         SourceModelStub source{unsortedNames()};
-        vsmm::ModSortFilterModel proxy;
+        vsmm::LocalModSortFilterModel proxy;
         proxy.setSourceModel(&source);
 
         enableProxyTracing();
@@ -230,5 +230,5 @@ class ModSortFilterModelUnitTest : public QObject {
     }
 };
 
-QTEST_GUILESS_MAIN(ModSortFilterModelUnitTest)
-#include "ModSortFilterModelUnitTest.moc"
+QTEST_GUILESS_MAIN(LocalModSortFilterModelUnitTest)
+#include "LocalModSortFilterModelUnitTest.moc"

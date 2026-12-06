@@ -161,7 +161,7 @@ merge. But we expect tests for new code.
   use backticks, Markdown or banner comments. Explain why the code does something, not what it does.
 
   ```cpp
-  // let modlistmodel drop its rows while the entries are still readable
+  // let localmodlistmodel drop its rows while the entries are still readable
   ```
 
 - **Dependencies between components:** Components use each other only through the interfaces in `src/interfaces/`.

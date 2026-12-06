@@ -16,26 +16,25 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "ModSortFilterModel.hpp"
-#include <ModListModel.hpp>
+#include "LocalModSortFilterModel.hpp"
 #include <QLoggingCategory>
 
-Q_STATIC_LOGGING_CATEGORY(cModSortFilterModel, "modsortfiltermodel");
+Q_STATIC_LOGGING_CATEGORY(cLocalModSortFilterModel, "localmodsortfiltermodel");
 
 namespace vsmm {
-ModSortFilterModel::ModSortFilterModel(QObject *parent) : QSortFilterProxyModel{parent} {
+LocalModSortFilterModel::LocalModSortFilterModel(QObject *parent) : QSortFilterProxyModel{parent} {
     setDynamicSortFilter(true);
     QSortFilterProxyModel::sort(0);
-    setSortRole(ModListModel::NameRole);
+    setSortRole(LocalModListModel::NameRole);
     setSortCaseSensitivity(Qt::CaseInsensitive);
-    setFilterRole(ModListModel::NameRole);
+    setFilterRole(LocalModListModel::NameRole);
     setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
 
-void ModSortFilterModel::setFilterText(const QString &filterText) {
+void LocalModSortFilterModel::setFilterText(const QString &filterText) {
     setFilterFixedString(filterText);
 
-    qCDebug(cModSortFilterModel, "Filter set to '%s', %d of %d rows visible", qUtf8Printable(filterText), rowCount(),
-            sourceModel() ? sourceModel()->rowCount() : 0);
+    qCDebug(cLocalModSortFilterModel, "Filter set to '%s', %d of %d rows visible", qUtf8Printable(filterText),
+            rowCount(), sourceModel() ? sourceModel()->rowCount() : 0);
 }
 } // namespace vsmm

@@ -2,7 +2,7 @@ import QtQml
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import VSMM.ModSortFilterModel
+import VSMM.LocalModListModel
 
 Pane {
     Layout.fillWidth: true
@@ -15,7 +15,7 @@ Pane {
         anchors.fill: parent; spacing: 0
         clip: true; reuseItems: true; cacheBuffer: 400
 
-        model: ModSortFilterModel
+        model: LocalModSortFilterModel
 
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded

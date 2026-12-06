@@ -210,7 +210,7 @@ void ModStore::remove(const QString &id) {
 void ModStore::removeEntry(QHash<QString, ModEntry>::iterator it) {
     const QString id = it->getId().toString();
     const QString path = it->getFileInfo().absoluteFilePath();
-    // let modlistmodel & imgprovider remove their entries first
+    // let localmodlistmodel & imgprovider remove their entries first
     emit modRemoved(it->getId());
 
     mMods.erase(it);
@@ -279,7 +279,7 @@ void ModStore::onModsDirChanged() {
 
     mFilesTracker->reset(mGameMngr->getModsDirs());
 
-    // let modlistmodel drop its rows while the entries are still readable
+    // let localmodlistmodel drop its rows while the entries are still readable
     emit modsReloading();
     mMods.clear();
     emit workChanged();

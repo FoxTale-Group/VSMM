@@ -27,9 +27,9 @@
 #include <qqmlcontext.h>
 
 #include <GameMngr.hpp>
-#include <ModListModel.hpp>
+#include <LocalModListModel.hpp>
+#include <LocalModSortFilterModel.hpp>
 #include <ModLoader.hpp>
-#include <ModSortFilterModel.hpp>
 #include <ModStore.hpp>
 #include <ModUpdateModel.hpp>
 
@@ -73,23 +73,25 @@ void App::initQmlEngine() {
     auto config = mQmlEngine.singletonInstance<Config *>("VSMM.Config", "Config");
     auto gameMngr = mQmlEngine.singletonInstance<GameMngr *>("VSMM.GameMngr", "GameMngr");
     auto modLoader = mQmlEngine.singletonInstance<ModLoader *>("VSMM.ModLoader", "ModLoader");
-    auto modSortFilterModel =
-        mQmlEngine.singletonInstance<ModSortFilterModel *>("VSMM.ModSortFilterModel", "ModSortFilterModel");
+    auto localModSortFilterModel =
+        mQmlEngine.singletonInstance<LocalModSortFilterModel *>("VSMM.LocalModListModel", "LocalModSortFilterModel");
     auto modStore = mQmlEngine.singletonInstance<ModStore *>("VSMM.ModStore", "ModStore");
-    auto modListModel = mQmlEngine.singletonInstance<ModListModel *>("VSMM.ModListModel", "ModListModel");
+    auto localModListModel =
+        mQmlEngine.singletonInstance<LocalModListModel *>("VSMM.LocalModListModel", "LocalModListModel");
     auto modUpdateModel = mQmlEngine.singletonInstance<ModUpdateModel *>("VSMM.ModUpdateModel", "ModUpdateModel");
 
     // GCOVR_EXCL_START
-    if (!config || !gameMngr || !modLoader || !modSortFilterModel || !modStore || !modListModel || !modUpdateModel) {
+    if (!config || !gameMngr || !modLoader || !localModSortFilterModel || !modStore || !localModListModel ||
+        !modUpdateModel) {
         qCFatal(cApp, "QML singleton lookup failed");
     }
     // GCOVR_EXCL_STOP
 
-    modListModel->setStore(modStore);
-    modListModel->setInfoCache(mModInfoCache.get());
+    localModListModel->setStore(modStore);
+    localModListModel->setInfoCache(mModInfoCache.get());
     modUpdateModel->setStore(modStore);
 
-    modSortFilterModel->setSourceModel(modListModel);
+    localModSortFilterModel->setSourceModel(localModListModel);
 
     gameMngr->setConfig(config);
     modStore->setConfig(config);

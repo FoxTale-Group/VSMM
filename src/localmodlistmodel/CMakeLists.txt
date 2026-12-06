@@ -1,7 +1,7 @@
-project(ModListModel VERSION 1.0)
+project(LocalModListModel VERSION 1.0)
 include(GenerateExportHeader)
 
-set(SOURCES ModListModel.cpp ModListModel.hpp)
+set(SOURCES LocalModListModel.cpp LocalModListModel.hpp LocalModSortFilterModel.cpp LocalModSortFilterModel.hpp)
 qt_add_library(${PROJECT_NAME} SHARED ${SOURCES})
 add_dependencies(${PROJECT_NAME} Interfaces ModEntry)
 

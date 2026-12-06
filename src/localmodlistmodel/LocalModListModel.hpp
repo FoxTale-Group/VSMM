@@ -20,8 +20,8 @@
 
 #include <IModInfoCache.hpp>
 #include <IModStore.hpp>
+#include <LocalModListModelExport.hpp>
 #include <ModEntry.hpp>
-#include <ModListModelExport.hpp>
 
 #include <QAbstractListModel>
 #include <QHash>
@@ -29,9 +29,9 @@
 #include <qqmlintegration.h>
 
 namespace vsmm {
-class MODLISTMODEL_EXPORT ModListModel : public QAbstractListModel {
+class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
     Q_OBJECT
-    QML_NAMED_ELEMENT(ModListModel)
+    QML_NAMED_ELEMENT(LocalModListModel)
     QML_SINGLETON
 
   public:
@@ -52,7 +52,7 @@ class MODLISTMODEL_EXPORT ModListModel : public QAbstractListModel {
         DependenciesRole,
     };
 
-    explicit ModListModel(QObject *parent = nullptr);
+    explicit LocalModListModel(QObject *parent = nullptr);
     [[nodiscard]] int rowCount(const QModelIndex &parent) const override;
     [[nodiscard]] QVariant data(const QModelIndex &index, int role) const override;
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
