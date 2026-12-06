@@ -141,7 +141,6 @@ const semver::version<> &ModEntry::getVersion() const { return mLocalInfo.mVersi
 const QFileInfo &ModEntry::getFileInfo() const { return mLocalInfo.mFileInfo; }
 bool ModEntry::isMarkedForUpdate() const { return mMarkedForUpdate; }
 bool ModEntry::isFavorite() const { return mFavorite; }
-bool ModEntry::hasUpdate() const { return mLatestVersion.has_value(); }
 void ModEntry::setMarkedForUpdate(bool marked) { mMarkedForUpdate = marked; }
 void ModEntry::setFavorite(bool favorite) { mFavorite = favorite; }
 
@@ -157,7 +156,7 @@ void ModEntry::initOnlineInfo(ModOnlineInfo &&onlineInfo, const semver::version<
 }
 
 const QUrl &ModEntry::getUrl() const { return mUrl; }
-const ModRelease *ModEntry::getLatestVersion() const { return mLatestVersion ? &*mLatestVersion : nullptr; }
+const ModRelease *ModEntry::getUpdate() const { return mLatestVersion ? &*mLatestVersion : nullptr; }
 QStringView ModEntry::getSide() const { return mLocalInfo.mSide; }
 const QUrl &ModEntry::getLogoUrl() const { return mLogoUrl; }
 

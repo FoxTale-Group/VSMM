@@ -150,7 +150,7 @@ void ModUpdateModel::onModUpdateRequested(QStringList modIds) {
             continue;
         }
 
-        const ModRelease *latest = mod->getLatestVersion();
+        const ModRelease *latest = mod->getUpdate();
         if (!latest) {
             qCDebug(cModUpdateModel, "Skipping %s, no latest version", qUtf8Printable(id));
             continue;

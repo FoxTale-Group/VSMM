@@ -50,8 +50,8 @@ QVariant ModListModel::data(const QModelIndex &index, int role) const {
     case AuthorRole:
         return mod->getAuthors();
     case LatestVersionRole:
-        if (const auto latestVersion = mod->getLatestVersion(); latestVersion) {
-            return QString::fromStdString(latestVersion->mModVersion.to_string());
+        if (const auto updateVersion = mod->getUpdate(); updateVersion) {
+            return QString::fromStdString(updateVersion->mModVersion.to_string());
         }
         return QString::fromStdString(mod->getVersion().to_string());
     case TagsRole:
@@ -61,7 +61,7 @@ QVariant ModListModel::data(const QModelIndex &index, int role) const {
     case SideRole:
         return mod->getSide().toString();
     case HasUpdateRole:
-        return mod->hasUpdate();
+        return mod->getUpdate() != nullptr;
     case IconRole: {
         return u"image://modicon/%1?file=%2&url=%3"_s.arg(
             *mod, QString::fromLatin1(QUrl::toPercentEncoding(mod->getFileInfo().absoluteFilePath())),

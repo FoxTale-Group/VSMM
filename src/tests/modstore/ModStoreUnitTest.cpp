@@ -365,8 +365,8 @@ class ModStoreUnitTest : public QObject {
         mStore->updateOnline(modId(), withNewerRelease());
 
         const vsmm::ModEntry *mod = mStore->find(modId());
-        QVERIFY(mod->hasUpdate());
-        QCOMPARE(str(mod->getLatestVersion()->mModVersion), u"1.1.0"_s);
+        QVERIFY(mod->getUpdate());
+        QCOMPARE(str(mod->getUpdate()->mModVersion), u"1.1.0"_s);
         // the name read out of the zip stays
         QCOMPARE(mod->getName(), u"carryon (local)"_s);
         QCOMPARE(mStore->modUpdatesCount(), 1);
@@ -383,7 +383,7 @@ class ModStoreUnitTest : public QObject {
 
         mStore->updateOnline(modId(), withNewerRelease());
 
-        QVERIFY(!mStore->find(modId())->hasUpdate());
+        QVERIFY(!mStore->find(modId())->getUpdate());
         QCOMPARE(mStore->modUpdatesCount(), 0);
     }
 
@@ -407,7 +407,7 @@ class ModStoreUnitTest : public QObject {
 
         mStore->updateOnline(modId(), onlineInfo({release(u"1.1.0-rc.1"_s, {u"1.22.0"_s})}));
 
-        QCOMPARE(mStore->find(modId())->hasUpdate(), expectedUpdate);
+        QCOMPARE(mStore->find(modId())->getUpdate() != nullptr, expectedUpdate);
     }
 
     // the mods dirs changing is what drives a rescan, the store drops everything it holds

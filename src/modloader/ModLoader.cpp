@@ -211,7 +211,7 @@ void ModLoader::onModUpdateRequested(QStringList modIds) {
             continue;
         }
 
-        const auto latestRelease = mod->getLatestVersion();
+        const auto latestRelease = mod->getUpdate();
         if (!latestRelease) {
             qCCritical(cModLoader, "Mod %s has no update", qUtf8Printable(id));
             decrementModsLoadingInProgress();

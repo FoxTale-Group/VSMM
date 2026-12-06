@@ -280,14 +280,14 @@ class ModLoaderIntegrationTest : public QObject {
         mServer->setFallback(info(online));
         QVERIFY(mApp->start());
         QTRY_VERIFY(workDone());
-        QVERIFY(mod(u"carryon"_s)->hasUpdate());
+        QVERIFY(mod(u"carryon"_s)->getUpdate());
 
         store().update(u"carryon"_s);
         QVERIFY(store().isWorkPending());
 
         QTRY_COMPARE(mod(u"carryon"_s)->getVersion(), ver(u"1.1.0"_s));
         QTRY_VERIFY(workDone());
-        QVERIFY(!mod(u"carryon"_s)->hasUpdate());
+        QVERIFY(!mod(u"carryon"_s)->getUpdate());
         const QString updated = mApp->modsDir().absoluteFilePath(mUpdateFileName);
         QCOMPARE(mod(u"carryon"_s)->getFileInfo().absoluteFilePath(), updated);
         QCOMPARE(readFile(updated), zip);
@@ -384,7 +384,7 @@ class ModLoaderIntegrationTest : public QObject {
         mServer->setFallback(info(modJson()));
         QVERIFY(mApp->start());
         QTRY_VERIFY(workDone());
-        QVERIFY(!mod(u"carryon"_s)->hasUpdate());
+        QVERIFY(!mod(u"carryon"_s)->getUpdate());
         const QString newer = u"2026-11-01 10:00:00"_s;
         mServer->setFallback(info(modJson({newerRelease()}), newer));
         const qsizetype firstScan = mServer->requestCount();
@@ -392,7 +392,7 @@ class ModLoaderIntegrationTest : public QObject {
         // what the refresh timer does once the list is old
         mCache->storeModList(modList(newer).mBody);
 
-        QTRY_VERIFY(mod(u"carryon"_s)->hasUpdate());
+        QTRY_VERIFY(mod(u"carryon"_s)->getUpdate());
         QCOMPARE(requestedPaths(firstScan), QStringList{u"/api/mod/carryon"_s});
         QVERIFY(workDone());
     }
