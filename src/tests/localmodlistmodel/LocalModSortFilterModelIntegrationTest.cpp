@@ -171,6 +171,22 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
         addMods({u"moreruins"_s, u"carryon"_s, u"betterruins"_s});
         QCOMPARE(names(), QStringList({u"betterruins (local)"_s, u"moreruins (local)"_s}));
     }
+
+    // disabling in the game reaches the filtered view through store, model and proxy
+    void modDisabledInTheGameMovesBetweenStatusViews() {
+        addMods({u"carryon"_s, u"bees"_s});
+        mProxy->setFilterStatus(vsmm::LocalModSortFilterModel::Disabled);
+        QVERIFY(names().isEmpty());
+
+        mApp->gameMngr().addDisabledMod(u"carryon"_s, u"1.0.0"_s);
+        QCOMPARE(names(), QStringList{u"carryon (local)"_s});
+
+        mProxy->setFilterStatus(vsmm::LocalModSortFilterModel::Enabled);
+        QCOMPARE(names(), QStringList{u"bees (local)"_s});
+
+        mApp->gameMngr().removeDisabledMod(u"carryon"_s);
+        QCOMPARE(names(), QStringList({u"bees (local)"_s, u"carryon (local)"_s}));
+    }
 };
 
 QTEST_GUILESS_MAIN(LocalModSortFilterModelIntegrationTest)

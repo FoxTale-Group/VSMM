@@ -21,11 +21,13 @@
 #include <LocalModListModel.hpp>
 
 #include <QAbstractListModel>
+#include <QHash>
+#include <QSet>
 #include <QStringList>
 
 namespace vsmm::test {
 
-// stands in for LocalModListModel: the proxy only ever reads NameRole, so a list of names is the whole source it needs
+// stands in for LocalModListModel: names for sorting and the text filter, flags for the status roles
 class SourceModelStub final : public QAbstractListModel {
     Q_OBJECT
 
@@ -40,10 +42,19 @@ class SourceModelStub final : public QAbstractListModel {
     }
 
     [[nodiscard]] QVariant data(const QModelIndex &index, int role) const override {
-        if (!index.isValid() || index.row() >= mNames.size() || role != LocalModListModel::NameRole) {
+        if (!index.isValid() || index.row() >= mNames.size()) {
             return {};
         }
-        return mNames.at(index.row());
+        switch (role) {
+        case LocalModListModel::NameRole:
+            return mNames.at(index.row());
+        case LocalModListModel::HasUpdateRole:
+        case LocalModListModel::DisabledRole:
+        case LocalModListModel::FavoriteRole:
+            return mFlags.value(role).contains(mNames.at(index.row()));
+        default:
+            return {};
+        }
     }
 
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override { return {{LocalModListModel::NameRole, "name"}}; }
@@ -61,6 +72,17 @@ class SourceModelStub final : public QAbstractListModel {
         emit dataChanged(idx, idx, {LocalModListModel::NameRole});
     }
 
+    // a status role of the row with this name, announced like the real model does
+    void setFlag(const QString &name, int role, bool on) {
+        if (on) {
+            mFlags[role].insert(name);
+        } else {
+            mFlags[role].remove(name);
+        }
+        const QModelIndex idx = index(static_cast<int>(mNames.indexOf(name)), 0);
+        emit dataChanged(idx, idx, {role});
+    }
+
     void removeAt(int row) {
         beginRemoveRows(QModelIndex{}, row, row);
         mNames.removeAt(row);
@@ -69,6 +91,7 @@ class SourceModelStub final : public QAbstractListModel {
 
   private:
     QStringList mNames;
+    QHash<int, QSet<QString>> mFlags; // role -> names where it is true
 };
 
 // what the view would show, top to bottom
