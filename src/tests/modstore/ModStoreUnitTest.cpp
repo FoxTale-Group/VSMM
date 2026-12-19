@@ -23,6 +23,7 @@
 #include <ModStore.hpp>
 
 #include <QLoggingCategory>
+#include <QMetaProperty>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -100,6 +101,16 @@ class ModStoreUnitTest : public QObject {
         setComponents();
         QTest::ignoreMessage(QtInfoMsg, "Reloading mods");
         emit mGameMngr->modsDirsChanged();
+    }
+
+    // ids from a per-mod signal, sorted because the store has no fixed order
+    [[nodiscard]] static QStringList sortedIds(const QSignalSpy &spy) {
+        QStringList ids;
+        for (const QList<QVariant> &args : spy) {
+            ids.append(args.at(0).toString());
+        }
+        ids.sort();
+        return ids;
     }
 
     [[nodiscard]] static QStringList foundPaths(const QSignalSpy &found) {
@@ -187,7 +198,7 @@ class ModStoreUnitTest : public QObject {
         QStringList added;
         connect(mStore.get(), &vsmm::ModStore::modAdded, this,
                 [&added](QStringView id) { added.append(id.toString()); });
-        QSignalSpy changed{mStore.get(), &vsmm::ModStore::installedModsCountChanged};
+        const ChangeCounter changed{mStore->bindableInstalledCount()};
 
         const QFileInfo zip = writeStubZip(stagingDir(), u"carryon-1.0.0.zip"_s);
         QVERIFY(zip.exists());
@@ -328,15 +339,14 @@ class ModStoreUnitTest : public QObject {
     void setFavoriteWritesTheWholeSetBackToTheConfig() {
         setComponents();
         addMod(modsDir(), modId(), u"1.0.0"_s);
-        QStringList updated;
-        connect(mStore.get(), &vsmm::ModStore::modUpdated, this,
-                [&updated](QStringView id) { updated.append(id.toString()); });
+        const QSignalSpy changed{mStore.get(), &vsmm::ModStore::modFavoriteStateChanged};
 
         mStore->setFavorite(modId(), true);
 
         QVERIFY(mStore->find(modId())->isFavorite());
         QCOMPARE(mConfig->getFavorites(), QStringList{modId()});
-        QCOMPARE(updated, QStringList{modId()});
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toString(), modId());
 
         mStore->setFavorite(modId(), false);
 
@@ -357,10 +367,9 @@ class ModStoreUnitTest : public QObject {
     void updateOnlineLayersTheApiInfoOnTheInstalledMod() {
         setComponents();
         addMod(modsDir(), modId(), u"1.0.0"_s);
-        QStringList updated;
-        connect(mStore.get(), &vsmm::ModStore::modUpdated, this,
-                [&updated](QStringView id) { updated.append(id.toString()); });
-        QSignalSpy changed{mStore.get(), &vsmm::ModStore::updatesCountChanged};
+        const QSignalSpy updated{mStore.get(), &vsmm::ModStore::modUpdated};
+        const QSignalSpy onlineUpdated{mStore.get(), &vsmm::ModStore::modOnlineInfoUpdated};
+        const ChangeCounter changed{mStore->bindableUpdatesCount()};
 
         mStore->updateOnline(modId(), withNewerRelease());
 
@@ -371,7 +380,10 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(mod->getName(), u"carryon (local)"_s);
         QCOMPARE(mStore->modUpdatesCount(), 1);
         QCOMPARE(mStore->property("updatesCount").toInt(), 1);
-        QCOMPARE(updated, QStringList{modId()});
+        // only the online roles refresh, the local ones did not change
+        QCOMPARE(updated.count(), 0);
+        QCOMPARE(onlineUpdated.count(), 1);
+        QCOMPARE(onlineUpdated.at(0).at(0).toString(), modId());
         QCOMPARE(changed.count(), 1);
     }
 
@@ -415,11 +427,15 @@ class ModStoreUnitTest : public QObject {
         setComponents();
         addMod(modsDir(), modId(), u"1.0.0"_s);
         QVERIFY(finishScan());
+        mStore->updateOnline(modId(), withNewerRelease());
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
+        const ChangeCounter updates{mStore->bindableUpdatesCount()};
+        const ChangeCounter enabled{mStore->bindableEnabledCount()};
+        const ChangeCounter installed{mStore->bindableInstalledCount()};
         QSignalSpy reloading{mStore.get(), &vsmm::ModStore::modsReloading};
-        QSignalSpy work{mStore.get(), &vsmm::ModStore::workChanged};
+        const ChangeCounter work{mStore->bindableWorkPending()};
 
         QTest::ignoreMessage(QtInfoMsg, "Reloading mods");
         mGameMngr->setModsDirs({modsDir(), stagingDir()});
@@ -429,12 +445,18 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(mStore->modsCount(), 0);
         QVERIFY(mStore->isWorkPending());
         QCOMPARE(selected.count(), 1);
-        QVERIFY(!mStore->property("modsSelected").toBool());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 0);
+        QCOMPARE(updates.count(), 1);
+        QCOMPARE(mStore->property("updatesCount").toInt(), 0);
+        QCOMPARE(enabled.count(), 1);
+        QCOMPARE(mStore->property("enabledModsCount").toInt(), 0);
+        QCOMPARE(installed.count(), 1);
+        QCOMPARE(mStore->property("installedModsCount").toInt(), 0);
     }
 
     void everyScanClearsWorkOnceItEnds() {
         setComponents();
-        QSignalSpy work{mStore.get(), &vsmm::ModStore::workChanged};
+        const ChangeCounter work{mStore->bindableWorkPending()};
 
         for (int scan = 0; scan < 3; ++scan) {
             QTest::ignoreMessage(QtInfoMsg, "Reloading mods");
@@ -445,8 +467,8 @@ class ModStoreUnitTest : public QObject {
             QVERIFY(!mStore->isWorkPending());
         }
 
-        // one from reload and one from the clear per scan
-        QCOMPARE(work.count(), 6);
+        // work is pending from the start, so the first reload changes nothing
+        QCOMPARE(work.count(), 5);
     }
 
     void updateWithNothingToDoLeavesWorkClear_data() {
@@ -478,7 +500,7 @@ class ModStoreUnitTest : public QObject {
         mStore->updateOnline(modId(), newer ? withNewerRelease() : withoutNewerRelease());
         QVERIFY(finishScan());
         QSignalSpy requested{mStore.get(), &vsmm::ModStore::modUpdateRequested};
-        QSignalSpy workChanged{mStore.get(), &vsmm::ModStore::workChanged};
+        const ChangeCounter workChanged{mStore->bindableWorkPending()};
         QTest::ignoreMessage(static_cast<QtMsgType>(type), qPrintable(message));
 
         if (call == One) {
@@ -538,7 +560,7 @@ class ModStoreUnitTest : public QObject {
         mStore->updateOnline(u"betterruins"_s, withNewerRelease());
         QVERIFY(finishScan());
         QSignalSpy requested{mStore.get(), &vsmm::ModStore::modUpdateRequested};
-        QSignalSpy workChangedSignal{mStore.get(), &vsmm::ModStore::workChanged};
+        const ChangeCounter workChangedSignal{mStore->bindableWorkPending()};
 
         QTest::ignoreMessage(QtInfoMsg, "Update requested for (2): betterruins, carryon");
         mStore->updateAll();
@@ -556,18 +578,20 @@ class ModStoreUnitTest : public QObject {
         mStore->updateOnline(modId(), withNewerRelease());
         addMod(modsDir(), u"bees"_s, u"1.0.0"_s);
         mStore->updateOnline(u"bees"_s, withNewerRelease());
-        QVERIFY(!mStore->property("modsSelected").toBool());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 0);
         QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
         QVERIFY(finishScan());
 
-        QSignalSpy workChangedSignal{mStore.get(), &vsmm::ModStore::workChanged};
-        QSignalSpy updated{mStore.get(), &vsmm::ModStore::modUpdated};
+        const ChangeCounter workChangedSignal{mStore->bindableWorkPending()};
+        const QSignalSpy updated{mStore.get(), &vsmm::ModStore::modUpdated};
 
         mStore->markForUpdate(modId(), true);
 
         QCOMPARE(selected.count(), 1);
-        QCOMPARE(updated.count(), 1);
-        QVERIFY(mStore->property("modsSelected").toBool());
+        QCOMPARE(selected.at(0).at(0).toString(), modId());
+        // only the selection role refreshes
+        QCOMPARE(updated.count(), 0);
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
 
         QSignalSpy requested{mStore.get(), &vsmm::ModStore::modUpdateRequested};
 
@@ -623,8 +647,8 @@ class ModStoreUnitTest : public QObject {
         const QFileInfo installed = writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s);
         mStore->add(localInfo(modId(), u"1.0.0"_s, installed), vsmm::ModStore::ModLoadType::Init);
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         QStringList added;
         connect(mStore.get(), &vsmm::ModStore::modAdded, this,
                 [&added](QStringView id) { added.append(id.toString()); });
@@ -643,16 +667,18 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(str(mod->getVersion()), u"1.1.0"_s);
         QCOMPARE(mod->getFileInfo().absoluteFilePath(), modsDir().absoluteFilePath(u"carryon-1.1.0.zip"_s));
         QVERIFY(QFile::exists(installed.absoluteFilePath()));
-        QCOMPARE(selected.count(), 1);
-        QVERIFY(!mStore->property("modsSelected").toBool());
+        // the selection survives the new entry
+        QVERIFY(mod->isMarkedForUpdate());
+        QCOMPARE(selected.count(), 0);
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
     }
 
     void guiInstallOfAnOlderVersionThanInstalledIsIgnored() {
         setComponents();
         addMod(modsDir(), modId(), u"1.1.0"_s);
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         QTest::ignoreMessage(QtWarningMsg, "Got newer or the same version of mod carryon@1.0.0, ignoring");
 
         addMod(stagingDir(), modId(), u"1.0.0"_s, vsmm::ModStore::ModLoadType::GUI);
@@ -661,7 +687,7 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(str(mStore->find(modId())->getVersion()), u"1.1.0"_s);
         QVERIFY(!modsDir().exists(u"carryon-1.0.0.zip"_s));
         QCOMPARE(selected.count(), 0);
-        QVERIFY(mStore->property("modsSelected").toBool());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
     }
 
     // with the flag on the superseded zip goes to the trash and the update keeps its own name
@@ -731,8 +757,8 @@ class ModStoreUnitTest : public QObject {
         setComponents();
         addMod(modsDir(), modId(), u"1.1.0"_s);
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         QStringList events;
         trackUpdateResults(events);
         QTest::ignoreMessage(QtWarningMsg, "Got newer or the same version of mod carryon@1.0.0, ignoring");
@@ -745,15 +771,15 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(events,
                  (QStringList{u"installing:carryon"_s, u"failed:carryon:Installed version is the same or newer"_s}));
         QCOMPARE(selected.count(), 0);
-        QVERIFY(mStore->property("modsSelected").toBool());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
     }
 
     void updateDownloadThatCannotBeCopiedIsReported() {
         setComponents();
         addMod(modsDir(), modId(), u"1.0.0"_s);
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         QStringList events;
         trackUpdateResults(events);
         // the download is gone before the store copies it
@@ -768,7 +794,7 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(events, (QStringList{u"installing:carryon"_s,
                                       u"failed:carryon:Failed to copy the update into the mods folder"_s}));
         QCOMPARE(selected.count(), 0);
-        QVERIFY(mStore->property("modsSelected").toBool());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
     }
 
     void updateInstallsTheDownloadBesideTheOldZipAndRepointsTheEntry() {
@@ -780,8 +806,8 @@ class ModStoreUnitTest : public QObject {
         const QFileInfo installed = writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s);
         mStore->add(localInfo(modId(), u"1.0.0"_s, installed), vsmm::ModStore::ModLoadType::Init);
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         QStringList updated;
         connect(mStore.get(), &vsmm::ModStore::modUpdated, this,
                 [&updated](QStringView id) { updated.append(id.toString()); });
@@ -798,8 +824,10 @@ class ModStoreUnitTest : public QObject {
         // the download lands next to the zip it supersedes, and the entry follows it
         QCOMPARE(mod->getFileInfo().absoluteFilePath(), modsDir().absoluteFilePath(u"carryon-1.1.0.zip"_s));
         QVERIFY(QFile::exists(installed.absoluteFilePath()));
-        QCOMPARE(selected.count(), 1);
-        QVERIFY(!mStore->property("modsSelected").toBool());
+        // still selected, the next bulk action includes it again
+        QVERIFY(mod->isMarkedForUpdate());
+        QCOMPARE(selected.count(), 0);
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
     }
 
     // a mod whose zip name has no version downloads onto its own file name
@@ -832,14 +860,14 @@ class ModStoreUnitTest : public QObject {
         const QFileInfo zip = writeStubZip(modsDir(), u"carryon-1.0.0.zip"_s);
         mStore->add(localInfo(modId(), u"1.0.0"_s, zip), vsmm::ModStore::ModLoadType::Init);
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         // the list model and the icon cache drop their rows first, so the entry must still be there
         bool presentWhileAnnounced{false};
         connect(mStore.get(), &vsmm::ModStore::modRemoved, this, [this, &presentWhileAnnounced](QStringView id) {
             presentWhileAnnounced = mStore->contains(id.toString());
         });
-        QSignalSpy changed{mStore.get(), &vsmm::ModStore::installedModsCountChanged};
+        const ChangeCounter changed{mStore->bindableInstalledCount()};
 
         QTest::ignoreMessage(QtInfoMsg, "Mod carryon deleted");
         mStore->remove(modId());
@@ -850,7 +878,7 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(changed.count(), 1);
         QVERIFY(!QFile::exists(zip.absoluteFilePath()));
         QCOMPARE(selected.count(), 1);
-        QVERIFY(!mStore->property("modsSelected").toBool());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 0);
     }
 
     // the row stays rather than pointing at a file the store failed to delete
@@ -860,8 +888,8 @@ class ModStoreUnitTest : public QObject {
         mStore->add(localInfo(modId(), u"1.0.0"_s, zip), vsmm::ModStore::ModLoadType::Init);
         QVERIFY(QFile::remove(zip.absoluteFilePath()));
         mStore->markForUpdate(modId(), true);
-        QVERIFY(mStore->property("modsSelected").toBool());
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         int announced{0};
         connect(mStore.get(), &vsmm::ModStore::modRemoved, this, [&announced](QStringView) { ++announced; });
 
@@ -872,12 +900,12 @@ class ModStoreUnitTest : public QObject {
         QVERIFY(mStore->contains(modId()));
         QCOMPARE(mStore->modsCount(), 1);
         QCOMPARE(selected.count(), 0);
-        QVERIFY(mStore->property("modsSelected").toBool());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
     }
 
     void removalOfAnUnknownModIsRefused() {
         setComponents();
-        QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        const ChangeCounter selected{mStore->bindableModsSelected()};
         QTest::ignoreMessage(QtWarningMsg, "Removal requested for unknown mod ghost");
 
         mStore->remove(u"ghost"_s);
@@ -886,17 +914,183 @@ class ModStoreUnitTest : public QObject {
         QCOMPARE(selected.count(), 0);
     }
 
+    // a second click on the same star changes nothing and leaves the config alone
+    void setFavoriteWithTheSameStateWritesNothing() {
+        mConfig->setFavorites({modId()});
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        // tells a skipped write apart from a rewrite of the same set
+        mConfig->setFavorites({u"marker"_s});
+        const QSignalSpy changed{mStore.get(), &vsmm::ModStore::modFavoriteStateChanged};
+
+        mStore->setFavorite(modId(), true);
+
+        QCOMPARE(changed.count(), 0);
+        QCOMPARE(mConfig->getFavorites(), QStringList{u"marker"_s});
+    }
+
+    void unselectingAModLowersTheCount() {
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        mStore->markForUpdate(modId(), true);
+        const QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        const ChangeCounter count{mStore->bindableModsSelected()};
+
+        mStore->markForUpdate(modId(), false);
+
+        QCOMPARE(sortedIds(selected), QStringList{modId()});
+        QVERIFY(!mStore->find(modId())->isMarkedForUpdate());
+        QCOMPARE(count.count(), 1);
+        QCOMPARE(mStore->property("modsSelected").toInt(), 0);
+    }
+
+    // a repeated click must not count the mod twice
+    void selectingTheSameStateAgainChangesNothing() {
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        mStore->markForUpdate(modId(), true);
+        const QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        const ChangeCounter count{mStore->bindableModsSelected()};
+
+        mStore->markForUpdate(modId(), true);
+
+        QCOMPARE(selected.count(), 0);
+        QCOMPARE(count.count(), 0);
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+    }
+
+    void selectingAnUnknownModChangesNothing() {
+        setComponents();
+        const QSignalSpy selected{mStore.get(), &vsmm::ModStore::modSelected};
+        const ChangeCounter count{mStore->bindableModsSelected()};
+
+        mStore->markForUpdate(u"ghost"_s, true);
+
+        QCOMPARE(selected.count(), 0);
+        QCOMPARE(count.count(), 0);
+        QCOMPARE(mStore->property("modsSelected").toInt(), 0);
+    }
+
+    // the loader can send the same mod again, for a duplicate zip or a background refresh
+    void repeatedOnlineInfoCountsTheUpdateOnce() {
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        const ChangeCounter changed{mStore->bindableUpdatesCount()};
+
+        mStore->updateOnline(modId(), withNewerRelease());
+        mStore->updateOnline(modId(), withNewerRelease());
+
+        QCOMPARE(mStore->property("updatesCount").toInt(), 1);
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void onlineInfoWithoutTheUpdateLowersTheCount() {
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        mStore->updateOnline(modId(), withNewerRelease());
+        const ChangeCounter changed{mStore->bindableUpdatesCount()};
+
+        mStore->updateOnline(modId(), withoutNewerRelease());
+
+        QVERIFY(!mStore->find(modId())->getUpdate());
+        QCOMPARE(mStore->property("updatesCount").toInt(), 0);
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void replacedModDropsItsUpdateAndKeepsItsSelection_data() {
+        QTest::addColumn<int>("loadType");
+
+        QTest::newRow("init") << static_cast<int>(vsmm::ModStore::ModLoadType::Init);
+        QTest::newRow("gui") << static_cast<int>(vsmm::ModStore::ModLoadType::GUI);
+        QTest::newRow("update") << static_cast<int>(vsmm::ModStore::ModLoadType::Update);
+    }
+
+    void replacedModDropsItsUpdateAndKeepsItsSelection() {
+        QFETCH(const int, loadType);
+        // the trash path is the config's call, and a test must not depend on the host having a trash
+        vsmm::GeneralSettings general;
+        general.deleteOldModVersion = false;
+        mConfig->setGeneral(general);
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        mStore->updateOnline(modId(), withNewerRelease());
+        mStore->markForUpdate(modId(), true);
+        const QSignalSpy onlineUpdated{mStore.get(), &vsmm::ModStore::modOnlineInfoUpdated};
+        const ChangeCounter updates{mStore->bindableUpdatesCount()};
+        const ChangeCounter selected{mStore->bindableModsSelected()};
+
+        QTest::ignoreMessage(QtInfoMsg, "Got newer version of mod carryon@1.1.0, replacing");
+        addMod(stagingDir(), modId(), u"1.1.0"_s, static_cast<vsmm::ModStore::ModLoadType>(loadType));
+
+        const vsmm::ModEntry *mod = mStore->find(modId());
+        QCOMPARE(str(mod->getVersion()), u"1.1.0"_s);
+        // the new entry has no online info yet, the view drops the old one
+        QVERIFY(!mod->getUpdate());
+        QCOMPARE(sortedIds(onlineUpdated), QStringList{modId()});
+        QCOMPARE(mStore->property("updatesCount").toInt(), 0);
+        QCOMPARE(updates.count(), 1);
+        QVERIFY(mod->isMarkedForUpdate());
+        QCOMPARE(mStore->property("modsSelected").toInt(), 1);
+        QCOMPARE(selected.count(), 0);
+    }
+
+    void removeDropsTheModFromEveryCount() {
+        mGameMngr->setDisabledMods({u"bees"_s});
+        setComponents();
+        addMod(modsDir(), modId(), u"1.0.0"_s);
+        addMod(modsDir(), u"bees"_s, u"1.0.0"_s);
+        mStore->updateOnline(modId(), withNewerRelease());
+        mStore->markForUpdate(modId(), true);
+
+        QTest::ignoreMessage(QtInfoMsg, "Mod carryon deleted");
+        mStore->remove(modId());
+
+        QCOMPARE(mStore->property("installedModsCount").toInt(), 1);
+        QCOMPARE(mStore->property("updatesCount").toInt(), 0);
+        QCOMPARE(mStore->property("modsSelected").toInt(), 0);
+        QCOMPARE(mStore->property("enabledModsCount").toInt(), 0);
+
+        // a disabled mod was never in the enabled count
+        QTest::ignoreMessage(QtInfoMsg, "Mod bees deleted");
+        mStore->remove(u"bees"_s);
+
+        QCOMPARE(mStore->property("installedModsCount").toInt(), 0);
+        QCOMPARE(mStore->property("enabledModsCount").toInt(), 0);
+    }
+
+    void bindablePropertiesAreReadOnly_data() {
+        QTest::addColumn<QByteArray>("name");
+
+        QTest::newRow("installedModsCount") << "installedModsCount"_ba;
+        QTest::newRow("updatesCount") << "updatesCount"_ba;
+        QTest::newRow("workPending") << "workPending"_ba;
+        QTest::newRow("modsSelected") << "modsSelected"_ba;
+        QTest::newRow("enabledModsCount") << "enabledModsCount"_ba;
+    }
+
+    // qml has no change signal for these, it observes them through the bindable
+    void bindablePropertiesAreReadOnly() {
+        QFETCH(const QByteArray, name);
+        const QMetaObject *meta = mStore->metaObject();
+        const QMetaProperty property = meta->property(meta->indexOfProperty(name.constData()));
+
+        QVERIFY(property.isValid());
+        QVERIFY(property.isBindable());
+        QVERIFY(!property.isWritable());
+        QVERIFY(property.bindable(mStore.get()).isReadOnly());
+    }
+
     void enabledCountLeavesOutModsDisabledInTheGame() {
         setComponents();
         mGameMngr->setDisabledMods({modId()});
-        QSignalSpy changed{mStore.get(), &vsmm::ModStore::enabledModsCountChanged};
+        const ChangeCounter changed{mStore->bindableEnabledCount()};
 
         addMod(modsDir(), modId(), u"1.0.0"_s);
         addMod(modsDir(), u"bees"_s, u"1.0.0"_s);
         addMod(modsDir(), u"rivers"_s, u"1.0.0"_s);
 
-        // every added mod notifies the count
-        QCOMPARE(changed.count(), 3);
+        // the disabled one leaves the count as it is
+        QCOMPARE(changed.count(), 2);
         QCOMPARE(mStore->property("enabledModsCount").toInt(), 2);
     }
 
@@ -904,7 +1098,7 @@ class ModStoreUnitTest : public QObject {
         setComponents();
         addMod(modsDir(), modId(), u"1.0.0"_s);
         QCOMPARE(mStore->property("enabledModsCount").toInt(), 1);
-        QSignalSpy changed{mStore.get(), &vsmm::ModStore::enabledModsCountChanged};
+        const ChangeCounter changed{mStore->bindableEnabledCount()};
 
         mGameMngr->setDisabledMods({modId()});
 
@@ -929,6 +1123,7 @@ class ModStoreUnitTest : public QObject {
 
         QVERIFY(mStore->find(modId())->isDisabled());
         QVERIFY(!mStore->find(u"bees"_s)->isDisabled());
+        QCOMPARE(mStore->property("enabledModsCount").toInt(), 1);
     }
 
     void replacedModKeepsItsDisabledState_data() {
@@ -939,7 +1134,7 @@ class ModStoreUnitTest : public QObject {
         QTest::newRow("update") << static_cast<int>(vsmm::ModStore::ModLoadType::Update);
     }
 
-    // every path builds a fresh entry, so the state is read from the game again
+    // every path builds a fresh entry, the state must survive it
     void replacedModKeepsItsDisabledState() {
         QFETCH(const int, loadType);
         // the trash path is the config's call, and a test must not depend on the host having a trash
@@ -956,6 +1151,7 @@ class ModStoreUnitTest : public QObject {
         const vsmm::ModEntry *mod = mStore->find(modId());
         QCOMPARE(str(mod->getVersion()), u"1.1.0"_s);
         QVERIFY(mod->isDisabled());
+        QCOMPARE(mStore->property("enabledModsCount").toInt(), 0);
     }
 
     // only mods whose state flips are announced, the count once for the whole change
@@ -966,7 +1162,7 @@ class ModStoreUnitTest : public QObject {
         addMod(modsDir(), u"rivers"_s, u"1.0.0"_s);
         mGameMngr->setDisabledMods({modId()});
         const QSignalSpy flipped{mStore.get(), &vsmm::ModStore::modDisabledStateChanged};
-        const QSignalSpy counted{mStore.get(), &vsmm::ModStore::enabledModsCountChanged};
+        const ChangeCounter counted{mStore->bindableEnabledCount()};
 
         mGameMngr->setDisabledMods({u"bees"_s});
 
@@ -990,7 +1186,7 @@ class ModStoreUnitTest : public QObject {
         addMod(modsDir(), modId(), u"1.0.0"_s);
         mGameMngr->setDisabledMods({modId()});
         const QSignalSpy flipped{mStore.get(), &vsmm::ModStore::modDisabledStateChanged};
-        const QSignalSpy counted{mStore.get(), &vsmm::ModStore::enabledModsCountChanged};
+        const ChangeCounter counted{mStore->bindableEnabledCount()};
 
         mGameMngr->setDisabledMods({modId(), u"ghost"_s});
 
@@ -1309,7 +1505,7 @@ class ModStoreUnitTest : public QObject {
         scanBothVersions();
         QVERIFY(finishScan());
         QSignalSpy found{mStore.get(), &vsmm::ModStore::modFileFound};
-        QSignalSpy work{mStore.get(), &vsmm::ModStore::workChanged};
+        const ChangeCounter work{mStore->bindableWorkPending()};
         QTest::ignoreMessage(QtInfoMsg, "Mod carryon deleted");
 
         mStore->remove(modId());

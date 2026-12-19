@@ -48,7 +48,9 @@ class SourceModelStub final : public QAbstractListModel {
         switch (role) {
         case LocalModListModel::NameRole:
             return mNames.at(index.row());
-        case LocalModListModel::HasUpdateRole:
+        case LocalModListModel::UpdateVersionRole:
+            // empty without an update, like the real model
+            return mFlags.value(role).contains(mNames.at(index.row())) ? QStringLiteral("1.1.0") : QString{};
         case LocalModListModel::DisabledRole:
         case LocalModListModel::FavoriteRole:
             return mFlags.value(role).contains(mNames.at(index.row()));

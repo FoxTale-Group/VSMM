@@ -29,17 +29,17 @@ RowLayout {
         Layout.preferredHeight: 35
         Layout.preferredWidth: 35
 
-        tooltipText: modHasUpdate ? qsTr("Download update for '%1'").arg(modName) : ""
+        tooltipText: modUpdateVersion !== "" ? qsTr("Download update for '%1'").arg(modName) : ""
 
         // Shaded from the update role's base rather than from `defaultColor`, which is
         // transparent here and so has nothing to derive from.
         defaultColor: "transparent"
-        hoverColor: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.hoverShade) : "transparent"
-        pressColor: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.pressShade) : "transparent"
+        hoverColor: modUpdateVersion !== "" ? Theme.shade(Theme.colors.info, Theme.hoverShade) : "transparent"
+        pressColor: modUpdateVersion !== "" ? Theme.shade(Theme.colors.info, Theme.pressShade) : "transparent"
 
-        iconColor: modHasUpdate ? Theme.colors.info : Theme.colors.textDim
+        iconColor: modUpdateVersion !== "" ? Theme.colors.info : Theme.colors.textDim
 
-        enabled: modHasUpdate
+        enabled: modUpdateVersion !== ""
 
         onClicked: {
             console.log("Updating mod" + modName)

@@ -36,11 +36,10 @@ class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
         NameRole = Qt::UserRole + 1,
         AuthorRole,
         VersionRole,
-        LatestVersionRole,
+        UpdateVersionRole,
         TagsRole,
         UrlRole,
         SideRole,
-        HasUpdateRole,
         IconRole,
         IdRole,
         FavoriteRole,
@@ -65,6 +64,9 @@ class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
     void onModRemoved(QStringView modId);
     void onModsDetailsStored(QSet<QString> storedModsDetails);
     void onModDisabledStateChanged(const QString &modId);
+    void onModSelected(const QString &modId);
+    void onModOnlineInfoUpdated(const QString &modId);
+    void onModFavoriteStateChanged(const QString &modId);
 
   private:
     IModStore *mStore{nullptr};

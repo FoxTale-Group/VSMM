@@ -38,7 +38,7 @@ namespace {
 
 // one status per mod, animal Cages has none
 void flagStatuses(SourceModelStub &source) {
-    source.setFlag(u"Carry On"_s, Roles::HasUpdateRole, true);
+    source.setFlag(u"Carry On"_s, Roles::UpdateVersionRole, true);
     source.setFlag(u"Better Ruins"_s, Roles::DisabledRole, true);
     source.setFlag(u"zebra Utils"_s, Roles::FavoriteRole, true);
 }
@@ -270,6 +270,21 @@ class LocalModSortFilterModelUnitTest : public QObject {
         QCOMPARE(visibleNames(proxy), QStringList({u"Carry On"_s}));
 
         source.setFlag(u"Carry On"_s, Roles::DisabledRole, false);
+        QVERIFY(visibleNames(proxy).isEmpty());
+    }
+
+    // online info arriving or a replaced zip changes only the update version
+    void updateVersionChangeInTheSourceIsRefiltered() {
+        SourceModelStub source{unsortedNames()};
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+        proxy.setFilterStatus(Status::Updates);
+        QVERIFY(visibleNames(proxy).isEmpty());
+
+        source.setFlag(u"Carry On"_s, Roles::UpdateVersionRole, true);
+        QCOMPARE(visibleNames(proxy), QStringList({u"Carry On"_s}));
+
+        source.setFlag(u"Carry On"_s, Roles::UpdateVersionRole, false);
         QVERIFY(visibleNames(proxy).isEmpty());
     }
 

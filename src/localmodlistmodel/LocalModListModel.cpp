@@ -49,19 +49,17 @@ QVariant LocalModListModel::data(const QModelIndex &index, int role) const {
         return QString::fromStdString(mod->getVersion().to_string());
     case AuthorRole:
         return mod->getAuthors();
-    case LatestVersionRole:
+    case UpdateVersionRole:
         if (const auto updateVersion = mod->getUpdate(); updateVersion) {
             return QString::fromStdString(updateVersion->mModVersion.to_string());
         }
-        return QString::fromStdString(mod->getVersion().to_string());
+        return QString{};
     case TagsRole:
         return mInfoCache->getModTags(mod->getId().toString());
     case UrlRole:
         return mod->getUrl();
     case SideRole:
         return mod->getSide().toString();
-    case HasUpdateRole:
-        return mod->getUpdate() != nullptr;
     case IconRole: {
         return u"image://modicon/%1?file=%2&url=%3"_s.arg(
             *mod, QString::fromLatin1(QUrl::toPercentEncoding(mod->getFileInfo().absoluteFilePath())),
@@ -90,11 +88,10 @@ QHash<int, QByteArray> LocalModListModel::roleNames() const {
     names.insert(NameRole, "modName"_ba);
     names.insert(VersionRole, "modVersion"_ba);
     names.insert(AuthorRole, "modAuthor"_ba);
-    names.insert(LatestVersionRole, "modLatestVersion"_ba);
+    names.insert(UpdateVersionRole, "modUpdateVersion"_ba);
     names.insert(TagsRole, "modTags"_ba);
     names.insert(UrlRole, "modUrl"_ba);
     names.insert(SideRole, "modSide"_ba);
-    names.insert(HasUpdateRole, "modHasUpdate"_ba);
     names.insert(IconRole, "modThumbnail"_ba);
     names.insert(IdRole, "modId"_ba);
     names.insert(FavoriteRole, "isFavoriteMod"_ba);
@@ -123,6 +120,9 @@ void LocalModListModel::setStore(IModStore *store) {
     connect(store, &IModStore::modsReloading, this, &LocalModListModel::onModsReloading);
     connect(store, &IModStore::modRemoved, this, &LocalModListModel::onModRemoved);
     connect(store, &IModStore::modDisabledStateChanged, this, &LocalModListModel::onModDisabledStateChanged);
+    connect(store, &IModStore::modSelected, this, &LocalModListModel::onModSelected);
+    connect(store, &IModStore::modOnlineInfoUpdated, this, &LocalModListModel::onModOnlineInfoUpdated);
+    connect(store, &IModStore::modFavoriteStateChanged, this, &LocalModListModel::onModFavoriteStateChanged);
 }
 
 void LocalModListModel::setInfoCache(IModInfoCache *infoCache) {
@@ -163,7 +163,9 @@ void LocalModListModel::onModUpdated(QStringView modId) {
         return;
     }
     const QModelIndex idx = index(*it);
-    emit dataChanged(idx, idx);
+    // only roles which are read from local zip
+    emit dataChanged(
+        idx, idx, {NameRole, VersionRole, AuthorRole, SideRole, IconRole, IdRole, DescriptionRole, DependenciesRole});
 }
 
 void LocalModListModel::onModsReloading() {
@@ -187,11 +189,11 @@ void LocalModListModel::onModRemoved(QStringView modId) {
     const int row = *it;
     qCDebug(cLocalModListModel, "Mod %s removed from row %d", qUtf8Printable(modId.toString()), row);
     beginRemoveRows({}, row, row);
-    mOrder.removeIf([modId](const QString &modId_) { return modId == modId_; });
-    // Regenerate id to row
-    mIdToRow.clear();
-    for (qsizetype i = 0; i < mOrder.size(); ++i) {
-        mIdToRow.insert(mOrder[i], static_cast<int>(i));
+    mIdToRow.erase(it);
+    mOrder.removeAt(row);
+    // rows below the removed one move up by one
+    for (qsizetype i = row; i < mOrder.size(); ++i) {
+        mIdToRow[mOrder.at(i)] = static_cast<int>(i);
     }
     endRemoveRows();
 }
@@ -217,5 +219,39 @@ void LocalModListModel::onModDisabledStateChanged(const QString &modId) {
     }
     const QModelIndex idx = index(*it);
     emit dataChanged(idx, idx, {DisabledRole});
+}
+
+void LocalModListModel::onModSelected(const QString &modId) {
+    const auto it = mIdToRow.constFind(modId);
+    if (it == mIdToRow.constEnd()) {
+        qCDebug(cLocalModListModel, "Select state changed for mod %s outside the model", qUtf8Printable(modId));
+        return;
+    }
+    const QModelIndex idx = index(*it);
+    emit dataChanged(idx, idx, {MarkedForUpdateRole});
+}
+
+void LocalModListModel::onModOnlineInfoUpdated(const QString &modId) {
+    const auto it = mIdToRow.constFind(modId);
+    if (it == mIdToRow.constEnd()) {
+        qCDebug(cLocalModListModel, "Online info changed for mod %s outside the model", qUtf8Printable(modId));
+        return;
+    }
+    const QModelIndex idx = index(*it);
+    emit dataChanged(idx, idx,
+                     {
+                         UpdateVersionRole, UrlRole,
+                         IconRole // if mod has no local icon, refresh with online icon
+                     });
+}
+
+void LocalModListModel::onModFavoriteStateChanged(const QString &modId) {
+    const auto it = mIdToRow.constFind(modId);
+    if (it == mIdToRow.constEnd()) {
+        qCDebug(cLocalModListModel, "Favorite state changed for mod %s outside the model", qUtf8Printable(modId));
+        return;
+    }
+    const QModelIndex idx = index(*it);
+    emit dataChanged(idx, idx, {FavoriteRole});
 }
 } // namespace vsmm

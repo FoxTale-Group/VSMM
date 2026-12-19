@@ -55,8 +55,8 @@ class ModStoreMock final : public IModStore {
         mMods.insert(localModInfo.mId, ModEntry{localModInfo});
         mAddCalls.append({std::move(localModInfo), loadType});
     }
-    void updateOnline(QStringView id, ModOnlineInfo onlineInfo) override {
-        mOnlineCalls.append({id.toString(), std::move(onlineInfo)});
+    void updateOnline(const QString &id, ModOnlineInfo onlineInfo) override {
+        mOnlineCalls.append({id, std::move(onlineInfo)});
     }
     void onModsReloaded() override { ++mReloadedCount; }
     void onModUpdateProgress(const QString &modId, qint64 received, qint64 total) override {
@@ -71,13 +71,14 @@ class ModStoreMock final : public IModStore {
         return it == mMods.constEnd() ? nullptr : &it.value();
     }
 
-    // a known id is a replacement, ModStore announces it as an update
+    // a known id is a replacement, ModStore announces it as an update and resets the online info
     void add(ModEntry mod) {
         QString id = mod.getId().toString();
         const bool replaced = mMods.contains(id);
-        const auto it = mMods.insert(std::move(id), std::move(mod));
+        const auto it = mMods.insert(id, std::move(mod));
         if (replaced) {
             emit modUpdated(it->getId());
+            emit modOnlineInfoUpdated(id);
         } else {
             emit modAdded(it->getId());
         }
@@ -103,7 +104,7 @@ class ModStoreMock final : public IModStore {
         emit modsReloading();
     }
 
-    // for initOnlineInfo and setFavorite, follow with update() like ModStore does
+    // for direct changes, follow with the signal ModStore sends for them
     [[nodiscard]] ModEntry &entry(const QString &id) { return mMods.find(id).value(); }
 
     void requestUpdate(const QStringList &modIds) { emit modUpdateRequested(modIds); }

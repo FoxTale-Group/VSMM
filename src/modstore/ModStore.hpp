@@ -26,6 +26,7 @@
 
 #include <QHash>
 #include <QObject>
+#include <QObjectBindableProperty>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -42,11 +43,11 @@ class MODSTORE_EXPORT ModStore : public IModStore {
     Q_OBJECT
     QML_NAMED_ELEMENT(ModStore)
     QML_SINGLETON
-    Q_PROPERTY(int installedModsCount READ modsCount NOTIFY installedModsCountChanged)
-    Q_PROPERTY(int updatesCount READ modUpdatesCount NOTIFY updatesCountChanged)
-    Q_PROPERTY(bool workPending READ isWorkPending NOTIFY workChanged)
-    Q_PROPERTY(bool modsSelected READ modsSelected NOTIFY modSelected)
-    Q_PROPERTY(int enabledModsCount READ enabledModsCount NOTIFY enabledModsCountChanged)
+    Q_PROPERTY(int installedModsCount READ modsCount BINDABLE bindableInstalledCount)
+    Q_PROPERTY(int updatesCount READ modUpdatesCount BINDABLE bindableUpdatesCount)
+    Q_PROPERTY(bool workPending READ isWorkPending BINDABLE bindableWorkPending)
+    Q_PROPERTY(int modsSelected READ modsSelected BINDABLE bindableModsSelected)
+    Q_PROPERTY(int enabledModsCount READ enabledModsCount BINDABLE bindableEnabledCount)
 
   public:
     explicit ModStore(QObject *parent = nullptr);
@@ -56,7 +57,7 @@ class MODSTORE_EXPORT ModStore : public IModStore {
     void setGameMngr(IGameMngr *gameMngr);
 
     void add(ModLocalInfo localModInfo, ModLoadType loadType) override;
-    void updateOnline(QStringView id, ModOnlineInfo onlineInfo) override;
+    void updateOnline(const QString &id, ModOnlineInfo onlineInfo) override;
     Q_INVOKABLE void update(const QString &id);
     Q_INVOKABLE void updateAll();
     Q_INVOKABLE void updateSelected();
@@ -71,12 +72,11 @@ class MODSTORE_EXPORT ModStore : public IModStore {
     [[nodiscard]] bool isWorkPending() const;
     [[nodiscard]] int enabledModsCount() const;
 
-  signals:
-    void modSelected();               // NOTIFY modsSelected - QML bindings only
-    void installedModsCountChanged(); // NOTIFY installedModsCount - QML bindings only
-    void updatesCountChanged();       // NOTIFY updatesCount - QML bindings only
-    void enabledModsCountChanged();   // NOTIFY enabledModsCount - QML bindings only
-    void workChanged();               // NOTIFY workPending - QML bindings only
+    [[nodiscard]] QBindable<int> bindableModsSelected() const;
+    [[nodiscard]] QBindable<bool> bindableWorkPending() const;
+    [[nodiscard]] QBindable<int> bindableUpdatesCount() const;
+    [[nodiscard]] QBindable<int> bindableEnabledCount() const;
+    [[nodiscard]] QBindable<int> bindableInstalledCount() const;
 
   public slots:
     void onModsReloaded() override;
@@ -92,7 +92,7 @@ class MODSTORE_EXPORT ModStore : public IModStore {
     enum class UpdateType : quint8 { One = 0, Selected, All };
 
     void update(UpdateType updateType, const QString &modId = {});
-    [[nodiscard]] bool modsSelected() const;
+    [[nodiscard]] int modsSelected() const;
     void addOnInit(ModLocalInfo localModInfo);
     void addFromGUI(ModLocalInfo localModInfo);
     void updateMod(ModLocalInfo localModInfo);
@@ -105,7 +105,19 @@ class MODSTORE_EXPORT ModStore : public IModStore {
     QHash<QString, ModEntry> mMods;
 
     // either update happening or mods are being reloaded
-    bool mWorkPending{true};
+    Q_OBJECT_BINDABLE_PROPERTY_WITH_ARGS(ModStore, bool, mWorkPending, true)
+
+    // count of selected mods
+    Q_OBJECT_BINDABLE_PROPERTY(ModStore, int, mModsSelected)
+
+    // count of mods with updates
+    Q_OBJECT_BINDABLE_PROPERTY(ModStore, int, mUpdatesCount)
+
+    // count of enabled mods
+    Q_OBJECT_BINDABLE_PROPERTY(ModStore, int, mEnabledCount)
+
+    // count of installed mods
+    Q_OBJECT_COMPUTED_PROPERTY(ModStore, int, mInstalledCount, &ModStore::modsCount)
 
     IConfig *mConfig{nullptr};
     IGameMngr *mGameMngr{nullptr};

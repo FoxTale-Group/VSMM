@@ -23,6 +23,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QProperty>
 #include <QTest>
 
 #ifndef Q_OS_WIN
@@ -46,6 +47,24 @@
 
 namespace vsmm::test {
 using namespace Qt::StringLiterals;
+
+// counts the changes of a bindable property, the same way qml observes it
+class ChangeCounter {
+  public:
+    template <typename T>
+    explicit ChangeCounter(QBindable<T> bindable) : mNotifier{bindable.addNotifier([this] { ++mCount; })} {}
+    ChangeCounter(const ChangeCounter &) = delete;
+    ChangeCounter &operator=(const ChangeCounter &) = delete;
+    ChangeCounter(ChangeCounter &&) = delete;
+    ChangeCounter &operator=(ChangeCounter &&) = delete;
+    ~ChangeCounter() = default;
+
+    [[nodiscard]] int count() const { return mCount; }
+
+  private:
+    int mCount{0};
+    QPropertyNotifier mNotifier;
+};
 
 // the host may have no trash for this filesystem, probe it with a scratch file
 [[nodiscard]] inline bool trashWorksIn(const QDir &dir) {

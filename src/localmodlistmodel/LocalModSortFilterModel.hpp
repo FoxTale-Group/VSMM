@@ -33,7 +33,7 @@ class LOCALMODLISTMODEL_EXPORT LocalModSortFilterModel : public QSortFilterProxy
     enum FilterStatus {
         All = 0,
         Enabled,
-        Updates = LocalModListModel::Roles::HasUpdateRole,
+        Updates = LocalModListModel::Roles::UpdateVersionRole,
         Disabled = LocalModListModel::Roles::DisabledRole,
         Favorite = LocalModListModel::Roles::FavoriteRole,
     };
