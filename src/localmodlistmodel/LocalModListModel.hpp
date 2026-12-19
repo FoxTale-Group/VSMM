@@ -43,7 +43,7 @@ class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
         IconRole,
         IdRole,
         FavoriteRole,
-        MarkedForUpdateRole,
+        SelectRole,
         DescriptionRole,
         DependenciesRole,
         DisabledRole,
@@ -53,6 +53,7 @@ class LOCALMODLISTMODEL_EXPORT LocalModListModel : public QAbstractListModel {
     [[nodiscard]] int rowCount(const QModelIndex &parent) const override;
     [[nodiscard]] QVariant data(const QModelIndex &index, int role) const override;
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
+    [[nodiscard]] QModelIndex indexOf(const QString &modId) const;
 
     void setStore(IModStore *store);
     void setInfoCache(IModInfoCache *infoCache);

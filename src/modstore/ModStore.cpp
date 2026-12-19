@@ -141,7 +141,7 @@ void ModStore::update(UpdateType updateType, const QString &modId) {
     QStringList modsToUpdate;
     if (updateType != UpdateType::One) {
         for (const auto &mod : mMods) {
-            if (!mod.getUpdate() || (updateType == UpdateType::Selected && !mod.isMarkedForUpdate())) {
+            if (!mod.getUpdate() || (updateType == UpdateType::Selected && !mod.isSelected())) {
                 continue;
             }
             modsToUpdate.append(mod.getId().toString());
@@ -167,16 +167,30 @@ void ModStore::update(UpdateType updateType, const QString &modId) {
     emit modUpdateRequested(std::move(modsToUpdate));
 }
 
-void ModStore::markForUpdate(const QString &id, bool marked) {
-    const auto it = mMods.find(id);
-    if (it == mMods.end() || it->isMarkedForUpdate() == marked) {
+void ModStore::selectMod(const QString &id, bool select) {
+    if (const auto it = mMods.find(id); it != mMods.end()) {
+        selectMod(*it, select);
+    }
+}
+
+void ModStore::selectMods(const QStringList &ids, bool select) {
+    if (ids.isEmpty()) {
         return;
     }
 
-    it->setMarkedForUpdate(marked);
-    mModsSelected = mModsSelected + (marked ? 1 : -1);
-    qCDebug(cModStore, "Mod %s marked for update: %s", qUtf8Printable(id), marked ? "true" : "false");
-    emit modSelected(id);
+    QScopedPropertyUpdateGroup updateGroup;
+
+    for (const auto &id : ids) {
+        selectMod(id, select);
+    }
+}
+
+void ModStore::selectModsAll(bool select) {
+    QScopedPropertyUpdateGroup updateGroup;
+
+    for (auto &mod : mMods) {
+        selectMod(mod, select);
+    }
 }
 
 void ModStore::setFavorite(const QString &id, bool favorite) {
@@ -185,19 +199,22 @@ void ModStore::setFavorite(const QString &id, bool favorite) {
         return;
     }
 
-    if (it->isFavorite() == favorite) {
-        return;
+    if (setFavorite(*it, favorite)) {
+        mConfig->setFavorites(mFavoriteMods.values());
+    }
+}
+
+void ModStore::setSelectedFavorite(bool favorite) {
+    bool changed{false};
+    for (auto &mod : mMods) {
+        if (mod.isSelected() && setFavorite(mod, favorite)) {
+            changed = true;
+        }
     }
 
-    if (favorite) {
-        mFavoriteMods.insert(id);
-    } else {
-        mFavoriteMods.remove(id);
+    if (changed) {
+        mConfig->setFavorites(mFavoriteMods.values());
     }
-    it->setFavorite(favorite);
-    mConfig->setFavorites(mFavoriteMods.values());
-    qCDebug(cModStore, "Mod %s favorite: %s", qUtf8Printable(id), favorite ? "true" : "false");
-    emit modFavoriteStateChanged(id);
 }
 
 void ModStore::remove(const QString &id) {
@@ -222,7 +239,7 @@ void ModStore::removeEntry(QHash<QString, ModEntry>::iterator it) {
     // let localmodlistmodel & imgprovider remove their entries first
     emit modRemoved(it->getId());
 
-    if (it->isMarkedForUpdate()) {
+    if (it->isSelected()) {
         mModsSelected = mModsSelected - 1;
     }
     if (it->getUpdate()) {
@@ -351,7 +368,7 @@ void ModStore::addOnInit(ModLocalInfo localModInfo) {
             return;
         }
         qCInfo(cModStore, "Got newer version of mod %s, replacing", qUtf8Printable(localModInfo.toString()));
-        const bool wasSelected = it->isMarkedForUpdate();
+        const bool wasSelected = it->isSelected();
         if (it->getUpdate()) {
             mUpdatesCount = mUpdatesCount - 1;
         }
@@ -362,7 +379,7 @@ void ModStore::addOnInit(ModLocalInfo localModInfo) {
         const QString id = it->getId().toString();
         it->setFavorite(mFavoriteMods.contains(id));
         it->setDisabled(wasDisabled);
-        it->setMarkedForUpdate(wasSelected);
+        it->setSelected(wasSelected);
 
         qCDebug(cModStore, "Mod %s replaced", qUtf8Printable(it->toString()));
         emit modUpdated(it->getId());
@@ -483,7 +500,7 @@ void ModStore::updateMod(ModLocalInfo localModInfo) {
 
     // update file info for newly copied mod
     localModInfo.mFileInfo = QFileInfo{newModFilePath};
-    const bool wasSelected = it->isMarkedForUpdate();
+    const bool wasSelected = it->isSelected();
     const bool wasDisabled = it->isDisabled();
 
     if (it->getUpdate()) {
@@ -495,12 +512,41 @@ void ModStore::updateMod(ModLocalInfo localModInfo) {
     const QString id = it->getId().toString();
     it->setFavorite(mFavoriteMods.contains(id));
     it->setDisabled(wasDisabled);
-    it->setMarkedForUpdate(wasSelected);
+    it->setSelected(wasSelected);
 
     qCDebug(cModStore, "Mod %s replaced", qUtf8Printable(it->toString()));
     emit modUpdated(it->getId());
     emit modOnlineInfoUpdated(id); // reset onlinemodinfo in view
     emit modUpdateFinished(it->getId());
+}
+
+void ModStore::selectMod(ModEntry &mod, bool select) {
+    if (mod.isSelected() == select) {
+        return;
+    }
+
+    mod.setSelected(select);
+    mModsSelected = mModsSelected + (select ? 1 : -1);
+    qCDebug(cModStore, "Mod %s selection: %s", qUtf8Printable(mod), select ? "true" : "false");
+    emit modSelected(mod.getId().toString());
+}
+
+bool ModStore::setFavorite(ModEntry &mod, bool favorite) {
+    if (mod.isFavorite() == favorite) {
+        return false;
+    }
+
+    if (favorite) {
+        mFavoriteMods.insert(mod.getId().toString());
+    } else {
+        mFavoriteMods.remove(mod.getId().toString());
+    }
+
+    qCDebug(cModStore, "Mod %s favorite: %s", qUtf8Printable(mod), favorite ? "true" : "false");
+    mod.setFavorite(favorite);
+    emit modFavoriteStateChanged(mod.getId().toString());
+
+    return true;
 }
 
 void ModStore::toUniqueFileName(QString &name) {

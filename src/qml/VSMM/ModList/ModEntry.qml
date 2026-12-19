@@ -52,8 +52,8 @@ Rectangle {
 
         ModEntry_Icon {
             modEnabled: enableMod.checked
-            checked: isMarkedForUpdate
-            onToggled: ModStore.markForUpdate(modId, checked)
+            checked: isModSelected
+            onToggled: ModStore.selectMod(modId, checked)
         }
 
         ColumnLayout {

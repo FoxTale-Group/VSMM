@@ -69,8 +69,8 @@ QVariant LocalModListModel::data(const QModelIndex &index, int role) const {
         return mod->getId().toString();
     case FavoriteRole:
         return mod->isFavorite();
-    case MarkedForUpdateRole:
-        return mod->isMarkedForUpdate();
+    case SelectRole:
+        return mod->isSelected();
     case DescriptionRole:
         return mod->getDescription().toString();
     case DependenciesRole:
@@ -95,11 +95,16 @@ QHash<int, QByteArray> LocalModListModel::roleNames() const {
     names.insert(IconRole, "modThumbnail"_ba);
     names.insert(IdRole, "modId"_ba);
     names.insert(FavoriteRole, "isFavoriteMod"_ba);
-    names.insert(MarkedForUpdateRole, "isMarkedForUpdate"_ba);
+    names.insert(SelectRole, "isModSelected"_ba);
     names.insert(DescriptionRole, "modDescription"_ba);
     names.insert(DependenciesRole, "modDependencies"_ba);
     names.insert(DisabledRole, "isModDisabled"_ba);
     return names;
+}
+
+QModelIndex LocalModListModel::indexOf(const QString &modId) const {
+    const auto it = mIdToRow.constFind(modId);
+    return it == mIdToRow.constEnd() ? QModelIndex{} : index(*it, 0);
 }
 
 void LocalModListModel::setStore(IModStore *store) {
@@ -228,7 +233,7 @@ void LocalModListModel::onModSelected(const QString &modId) {
         return;
     }
     const QModelIndex idx = index(*it);
-    emit dataChanged(idx, idx, {MarkedForUpdateRole});
+    emit dataChanged(idx, idx, {SelectRole});
 }
 
 void LocalModListModel::onModOnlineInfoUpdated(const QString &modId) {

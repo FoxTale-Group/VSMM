@@ -45,6 +45,8 @@ class LOCALMODLISTMODEL_EXPORT LocalModSortFilterModel : public QSortFilterProxy
     void setStore(IModStore *store) const;
     void setInfoCache(IModInfoCache *infoCache) const;
     Q_INVOKABLE void setFilterStatus(FilterStatus status);
+    Q_INVOKABLE [[nodiscard]] QStringList getModIds() const;
+    Q_INVOKABLE [[nodiscard]] QStringList getRangeModIds(const QString &startModId, int toRow) const;
 
   protected:
     [[nodiscard]] bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;

@@ -61,8 +61,11 @@ class MODSTORE_EXPORT ModStore : public IModStore {
     Q_INVOKABLE void update(const QString &id);
     Q_INVOKABLE void updateAll();
     Q_INVOKABLE void updateSelected();
-    Q_INVOKABLE void markForUpdate(const QString &id, bool marked);
+    Q_INVOKABLE void selectMod(const QString &id, bool select);
+    Q_INVOKABLE void selectMods(const QStringList &ids, bool select);
+    Q_INVOKABLE void selectModsAll(bool select);
     Q_INVOKABLE void setFavorite(const QString &id, bool favorite);
+    Q_INVOKABLE void setSelectedFavorite(bool favorite);
     Q_INVOKABLE void remove(const QString &id);
 
     [[nodiscard]] bool contains(const QString &id) const;
@@ -96,6 +99,8 @@ class MODSTORE_EXPORT ModStore : public IModStore {
     void addOnInit(ModLocalInfo localModInfo);
     void addFromGUI(ModLocalInfo localModInfo);
     void updateMod(ModLocalInfo localModInfo);
+    void selectMod(ModEntry &mod, bool select);
+    [[nodiscard]] bool setFavorite(ModEntry &mod, bool favorite);
     static void toUniqueFileName(QString &name);
     // entry whose zip is at that path
     [[nodiscard]] QHash<QString, ModEntry>::iterator findByFile(const QString &absoluteFilePath);

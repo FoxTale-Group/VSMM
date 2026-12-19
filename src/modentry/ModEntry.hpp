@@ -105,9 +105,9 @@ class MODENTRY_EXPORT ModEntry {
     [[nodiscard]] const QFileInfo &getFileInfo() const;
     [[nodiscard]] QStringView getDescription() const;
     [[nodiscard]] const QStringList &getDependencies() const;
-    [[nodiscard]] bool isMarkedForUpdate() const;
+    [[nodiscard]] bool isSelected() const;
     [[nodiscard]] bool isFavorite() const;
-    void setMarkedForUpdate(bool marked);
+    void setSelected(bool select);
     void setFavorite(bool favorite);
     [[nodiscard]] bool isDisabled() const;
     void setDisabled(bool disabled);
@@ -127,7 +127,7 @@ class MODENTRY_EXPORT ModEntry {
     ModLocalInfo mLocalInfo;
     QUrl mUrl;
     QUrl mLogoUrl;
-    bool mMarkedForUpdate{false};
+    bool mIsSelected{false};
     bool mFavorite{false};
     std::optional<ModRelease> mLatestVersion;
     bool mDisabled{false};

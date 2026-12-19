@@ -141,9 +141,9 @@ const semver::version<> &ModEntry::getVersion() const { return mLocalInfo.mVersi
 const QFileInfo &ModEntry::getFileInfo() const { return mLocalInfo.mFileInfo; }
 QStringView ModEntry::getDescription() const { return mLocalInfo.mDescription; }
 const QStringList &ModEntry::getDependencies() const { return mLocalInfo.mDependencies; }
-bool ModEntry::isMarkedForUpdate() const { return mMarkedForUpdate; }
+bool ModEntry::isSelected() const { return mIsSelected; }
 bool ModEntry::isFavorite() const { return mFavorite; }
-void ModEntry::setMarkedForUpdate(bool marked) { mMarkedForUpdate = marked; }
+void ModEntry::setSelected(bool select) { mIsSelected = select; }
 void ModEntry::setFavorite(bool favorite) { mFavorite = favorite; }
 bool ModEntry::isDisabled() const { return mDisabled; }
 void ModEntry::setDisabled(bool disabled) { mDisabled = disabled; }

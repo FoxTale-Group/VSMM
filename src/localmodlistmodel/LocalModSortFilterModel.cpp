@@ -19,6 +19,8 @@
 #include "LocalModSortFilterModel.hpp"
 #include <QLoggingCategory>
 
+#include <algorithm>
+
 // not used for now
 // Q_STATIC_LOGGING_CATEGORY(cLocalModSortFilterModel, "localmodsortfiltermodel");
 
@@ -50,6 +52,36 @@ void LocalModSortFilterModel::setFilterStatus(const FilterStatus status) {
     beginFilterChange();
     mFilterStatus = status;
     endFilterChange(Direction::Rows);
+}
+
+QStringList LocalModSortFilterModel::getModIds() const {
+    QStringList modsIds;
+    const int rowsCount = rowCount();
+    modsIds.reserve(rowsCount);
+
+    for (int i = 0; i < rowsCount; ++i) {
+        const QModelIndex idx = index(i, 0);
+        modsIds.append(idx.data(LocalModListModel::IdRole).toString());
+    }
+    return modsIds;
+}
+
+QStringList LocalModSortFilterModel::getRangeModIds(const QString &startModId, int toRow) const {
+    if (toRow < 0 || toRow >= rowCount()) {
+        return {};
+    }
+
+    const QModelIndex startId = mapFromSource(mLocalModListModel->indexOf(startModId));
+    const int fromRow = startId.isValid() ? startId.row() : toRow;
+    const auto [start, end] = std::minmax(fromRow, toRow);
+
+    QStringList modsIds;
+    modsIds.reserve(end - start + 1);
+    for (int i = start; i <= end; ++i) {
+        modsIds.append(index(i, 0).data(LocalModListModel::IdRole).toString());
+    }
+
+    return modsIds;
 }
 
 bool LocalModSortFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const {
