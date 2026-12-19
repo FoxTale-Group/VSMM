@@ -159,7 +159,7 @@ class LocalModListModelUnitTest : public QObject {
         QTest::newRow("IconRole") << int{Roles::IconRole} << "modThumbnail"_ba;
         QTest::newRow("IdRole") << int{Roles::IdRole} << "modId"_ba;
         QTest::newRow("FavoriteRole") << int{Roles::FavoriteRole} << "isFavoriteMod"_ba;
-        QTest::newRow("MarkedForUpdateRole") << int{Roles::MarkedForUpdateRole} << "isMarkedForUpdate"_ba;
+        QTest::newRow("SelectRole") << int{Roles::SelectRole} << "isModSelected"_ba;
         QTest::newRow("DescriptionRole") << int{Roles::DescriptionRole} << "modDescription"_ba;
         QTest::newRow("DependenciesRole") << int{Roles::DependenciesRole} << "modDependencies"_ba;
         QTest::newRow("DisabledRole") << int{Roles::DisabledRole} << "isModDisabled"_ba;
@@ -365,7 +365,7 @@ class LocalModListModelUnitTest : public QObject {
         QVERIFY(role(0, Roles::TagsRole).toStringList().isEmpty());
         QVERIFY(role(0, Roles::UrlRole).toUrl().isEmpty());
         QCOMPARE(role(0, Roles::FavoriteRole).toBool(), false);
-        QCOMPARE(role(0, Roles::MarkedForUpdateRole).toBool(), false);
+        QCOMPARE(role(0, Roles::SelectRole).toBool(), false);
         // empty means no update
         QCOMPARE(role(0, Roles::UpdateVersionRole).typeId(), QMetaType::QString);
         QVERIFY(role(0, Roles::UpdateVersionRole).toString().isEmpty());
@@ -447,14 +447,14 @@ class LocalModListModelUnitTest : public QObject {
         addThree();
         const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
 
-        mStore->entry(u"betterruins"_s).setMarkedForUpdate(true);
+        mStore->entry(u"betterruins"_s).setSelected(true);
         emit mStore->modSelected(u"betterruins"_s);
 
         QCOMPARE(changed.count(), 1);
         QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
-        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{Roles::MarkedForUpdateRole});
-        QCOMPARE(role(1, Roles::MarkedForUpdateRole).toBool(), true);
-        QCOMPARE(role(0, Roles::MarkedForUpdateRole).toBool(), false);
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{Roles::SelectRole});
+        QCOMPARE(role(1, Roles::SelectRole).toBool(), true);
+        QCOMPARE(role(0, Roles::SelectRole).toBool(), false);
     }
 
     void selectionChangeOutsideTheModelIsIgnored() {
@@ -466,6 +466,33 @@ class LocalModListModelUnitTest : public QObject {
         emit mStore->modSelected(u"ghost"_s);
 
         QCOMPARE(changed.count(), 0);
+    }
+
+    // the proxy maps this to a view row for shift+click
+    void indexOfFindsTheModRow() {
+        addThree();
+
+        const QModelIndex idx = mModel->indexOf(u"betterruins"_s);
+
+        QVERIFY(idx.isValid());
+        QCOMPARE(idx.model(), mModel.get());
+        QCOMPARE(idx.row(), 1);
+    }
+
+    void indexOfFollowsRemovedRows() {
+        addThree();
+
+        mStore->remove(u"carryon"_s);
+
+        QCOMPARE(mModel->indexOf(u"animalcages"_s).row(), 1);
+        QVERIFY(!mModel->indexOf(u"carryon"_s).isValid());
+    }
+
+    void indexOfAnUnknownModIsInvalid() {
+        addThree();
+
+        QVERIFY(!mModel->indexOf(u"ghost"_s).isValid());
+        QVERIFY(!mModel->indexOf(QString{}).isValid());
     }
 
     void onlineInfoOutsideTheModelIsIgnored() {

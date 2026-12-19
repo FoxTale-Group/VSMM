@@ -345,6 +345,86 @@ class LocalModSortFilterModelUnitTest : public QObject {
 
         QCOMPARE(visibleNames(proxy), QStringList({u"zebra Utils"_s}));
     }
+
+    // what a bulk action over the shown mods acts on, in view order
+    void modIdsFollowTheSortAndBothFilters() {
+        SourceModelStub source{unsortedNames()};
+        source.setFlag(u"Carry On"_s, Roles::FavoriteRole, true);
+        source.setFlag(u"zebra Utils"_s, Roles::FavoriteRole, true);
+        source.setFlag(u"animal Cages"_s, Roles::FavoriteRole, true);
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+
+        QCOMPARE(proxy.getModIds(), visibleNames(proxy));
+
+        proxy.setFilterStatus(Status::Favorite);
+        QCOMPARE(proxy.getModIds(), (QStringList{u"animal Cages"_s, u"Carry On"_s, u"zebra Utils"_s}));
+
+        proxy.setFilterFixedString(u"carry"_s);
+        QCOMPARE(proxy.getModIds(), QStringList{u"Carry On"_s});
+    }
+
+    void modIdsOfAnEmptyViewAreEmpty() {
+        SourceModelStub source{unsortedNames()};
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+        proxy.setFilterStatus(Status::Disabled);
+
+        QVERIFY(proxy.getModIds().isEmpty());
+    }
+
+    // qml calls it by name
+    void modIdsAreInvokable() {
+        SourceModelStub source{unsortedNames()};
+        flagStatuses(source);
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+        proxy.setFilterStatus(Status::Disabled);
+        QStringList ids;
+
+        QVERIFY(QMetaObject::invokeMethod(&proxy, "getModIds", qReturnArg(ids)));
+
+        QCOMPARE(ids, QStringList{u"Better Ruins"_s});
+    }
+
+    void rangeModIdsOutsideTheViewAreEmpty_data() {
+        QTest::addColumn<int>("toRow");
+
+        QTest::newRow("negative") << -1;
+        QTest::newRow("row-count") << 4;
+        QTest::newRow("past-row-count") << 5;
+    }
+
+    void rangeModIdsOutsideTheViewAreEmpty() {
+        QFETCH(const int, toRow);
+        SourceModelStub source{unsortedNames()};
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+
+        QVERIFY(proxy.getRangeModIds(u"Carry On"_s, toRow).isEmpty());
+    }
+
+    // the start is looked up in the proxy's own model, so a stub source never has it
+    void rangeModIdsWithoutAKnownStartAreTheClickedRow() {
+        SourceModelStub source{unsortedNames()};
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+
+        QCOMPARE(proxy.getRangeModIds(u"ghost"_s, 2), QStringList{u"Carry On"_s});
+        QCOMPARE(proxy.getRangeModIds(QString{}, 0), QStringList{u"animal Cages"_s});
+    }
+
+    // qml calls it by name
+    void rangeModIdsAreInvokable() {
+        SourceModelStub source{unsortedNames()};
+        vsmm::LocalModSortFilterModel proxy;
+        proxy.setSourceModel(&source);
+        QStringList ids;
+
+        QVERIFY(QMetaObject::invokeMethod(&proxy, "getRangeModIds", qReturnArg(ids), u"ghost"_s, 1));
+
+        QCOMPARE(ids, QStringList{u"Better Ruins"_s});
+    }
 };
 
 QTEST_GUILESS_MAIN(LocalModSortFilterModelUnitTest)

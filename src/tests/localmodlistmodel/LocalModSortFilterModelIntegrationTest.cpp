@@ -209,6 +209,38 @@ class LocalModSortFilterModelIntegrationTest : public QObject {
         mApp->gameMngr().removeDisabledMod(u"carryon"_s);
         QCOMPARE(names(), QStringList({u"bees (local)"_s, u"carryon (local)"_s}));
     }
+
+    void rangeModIdsSpanFromTheStartMod_data() {
+        QTest::addColumn<QString>("startId");
+        QTest::addColumn<int>("toRow");
+        QTest::addColumn<QStringList>("expected");
+
+        QTest::newRow("downwards") << u"bbb"_s << 3 << QStringList({u"bbb"_s, u"ccc"_s, u"ddd"_s});
+        QTest::newRow("upwards") << u"ddd"_s << 1 << QStringList({u"bbb"_s, u"ccc"_s, u"ddd"_s});
+        QTest::newRow("same-row") << u"ccc"_s << 2 << QStringList{u"ccc"_s};
+    }
+
+    // rows are view rows, scan order differs on purpose
+    void rangeModIdsSpanFromTheStartMod() {
+        QFETCH(const QString, startId);
+        QFETCH(const int, toRow);
+        QFETCH(const QStringList, expected);
+        addMods({u"ddd"_s, u"aaa"_s, u"ccc"_s, u"bbb"_s});
+
+        QCOMPARE(mProxy->getRangeModIds(startId, toRow), expected);
+    }
+
+    void rangeModIdsWithAHiddenOrRemovedStartAreTheClickedRow() {
+        addMods({u"aaa"_s, u"bbb"_s, u"ccc"_s});
+        mProxy->setFilterFixedString(u"ccc"_s);
+
+        QCOMPARE(mProxy->getRangeModIds(u"aaa"_s, 0), QStringList{u"ccc"_s});
+
+        mProxy->setFilterFixedString({});
+        store().remove(u"aaa"_s);
+
+        QCOMPARE(mProxy->getRangeModIds(u"aaa"_s, 1), QStringList{u"ccc"_s});
+    }
 };
 
 QTEST_GUILESS_MAIN(LocalModSortFilterModelIntegrationTest)

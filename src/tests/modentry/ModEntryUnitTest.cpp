@@ -160,21 +160,21 @@ class ModEntryUnitTest : public QObject {
 
     void flagsDefaultToFalseAndToggle() {
         vsmm::ModEntry entry{carryOnInfo()};
-        QVERIFY(!entry.isMarkedForUpdate());
+        QVERIFY(!entry.isSelected());
         QVERIFY(!entry.isFavorite());
         QVERIFY(!entry.isDisabled());
 
-        entry.setMarkedForUpdate(true);
+        entry.setSelected(true);
         entry.setFavorite(true);
         entry.setDisabled(true);
-        QVERIFY(entry.isMarkedForUpdate());
+        QVERIFY(entry.isSelected());
         QVERIFY(entry.isFavorite());
         QVERIFY(entry.isDisabled());
 
-        entry.setMarkedForUpdate(false);
+        entry.setSelected(false);
         entry.setFavorite(false);
         entry.setDisabled(false);
-        QVERIFY(!entry.isMarkedForUpdate());
+        QVERIFY(!entry.isSelected());
         QVERIFY(!entry.isFavorite());
         QVERIFY(!entry.isDisabled());
     }

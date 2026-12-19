@@ -27,7 +27,7 @@
 
 namespace vsmm::test {
 
-// stands in for LocalModListModel: names for sorting and the text filter, flags for the status roles
+// stands in for LocalModListModel: names for sorting, the text filter and ids, flags for the status roles
 class SourceModelStub final : public QAbstractListModel {
     Q_OBJECT
 
@@ -47,6 +47,8 @@ class SourceModelStub final : public QAbstractListModel {
         }
         switch (role) {
         case LocalModListModel::NameRole:
+        // the name doubles as the id, the proxy only passes it on
+        case LocalModListModel::IdRole:
             return mNames.at(index.row());
         case LocalModListModel::UpdateVersionRole:
             // empty without an update, like the real model
