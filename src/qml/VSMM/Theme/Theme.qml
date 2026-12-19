@@ -10,7 +10,7 @@ QtObject {
 
     property bool isDarkTheme: true
 
-    // region ICONS
+    //region ICONS
 
     component IconSet: QtObject
     {

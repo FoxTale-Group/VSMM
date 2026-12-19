@@ -48,9 +48,7 @@ VsmmWindow {
                 Layout.preferredHeight: 60
                 LayoutMirroring.enabled: true
 
-                defaultColor: Theme.colors.primary
-                textColor: Theme.colors.textDark
-                iconColor: Theme.colors.textDark
+                variant: Button.Primary
 
                 onClicked: {
                     console.info("Launching game...")
@@ -100,7 +98,7 @@ VsmmWindow {
             spacing: 4
 
             Button {
-                flat: true
+                variant: Button.Ghost
                 icon.source: Theme.icons.downloadingIcon
                 icon.width: 16; icon.height: 16
                 tooltipText: qsTr("Show mod update(s) status")

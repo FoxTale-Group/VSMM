@@ -33,9 +33,7 @@ RowLayout
         icon.source: Theme.icons.downloadAllIcon
         tooltipText: qsTr("Update all mods")
 
-        defaultColor: Theme.colors.primary
-        textColor: Theme.colors.textDark
-        iconColor: Theme.colors.textDark
+        variant: Button.Primary
 
         display: AbstractButton.TextBesideIcon
         Layout.preferredHeight: 40
@@ -75,9 +73,7 @@ RowLayout
 
         tooltipText: qsTr("Add a new mod from file")
 
-        defaultColor: Theme.colors.primary
-        textColor: Theme.colors.textDark
-        iconColor: Theme.colors.textDark
+        variant: Button.Primary
 
         onClicked: {
             console.log("Add mod button clicked.")

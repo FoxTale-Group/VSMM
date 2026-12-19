@@ -23,7 +23,7 @@ RowLayout {
     }
 
     Button {
-        flat: true
+        variant: Button.Ghost
         icon.source: Theme.icons.downloadOneIcon
 
         Layout.preferredHeight: 35
@@ -31,11 +31,9 @@ RowLayout {
 
         tooltipText: modHasUpdate ? qsTr("Download update for '%1'").arg(modName) : ""
 
-        // Shaded from the update role's base rather than from `defaultColor`, which is
-        // transparent here and so has nothing to derive from.
-        defaultColor: "transparent"
-        hoverColor: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.hoverShade) : "transparent"
-        pressColor: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.pressShade) : "transparent"
+        // Shaded from the info role, since the transparent base has nothing to derive from
+        colorOnHover: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.hoverShade) : "transparent"
+        colorOnPress: modHasUpdate ? Theme.shade(Theme.colors.info, Theme.pressShade) : "transparent"
 
         iconColor: modHasUpdate ? Theme.colors.info : Theme.colors.textDim
 
@@ -49,7 +47,7 @@ RowLayout {
 
 
     Button {
-        flat: true
+        variant: Button.Ghost
 
         icon.source: isFavoriteMod ? Theme.icons.favoriteFilledIcon : Theme.icons.favoriteIcon
         iconColor: isFavoriteMod ? Theme.colors.accent : Theme.colors.text
@@ -70,7 +68,7 @@ RowLayout {
     }
 
     Button {
-        flat: true
+        variant: Button.Ghost
 
         icon.source: Theme.icons.openLinkIcon
 
@@ -86,7 +84,7 @@ RowLayout {
     }
 
     Button {
-        flat: true
+        variant: Button.Ghost
 
         icon.source: Theme.icons.deleteIcon
         iconColor: Theme.colors.errorText
@@ -98,8 +96,8 @@ RowLayout {
 
         tooltipText: qsTr("Delete mod '%1'").arg(modName)
 
-        hoverColor: Theme.colors.dangerHover
-        pressColor: Theme.colors.dangerPress
+        colorOnHover: Theme.colors.dangerHover
+        colorOnPress: Theme.colors.dangerPress
 
         onClicked: {
             console.info("Deleting " + modName)

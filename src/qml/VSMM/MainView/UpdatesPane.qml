@@ -102,7 +102,7 @@ Pane {
             Button {
                 icon.source: Theme.icons.clearAllIcon
                 display: AbstractButton.IconOnly
-                flat: true
+                variant: Button.Ghost
                 tooltipText: qsTr("Clear")
                 enabled: !updatesPanelRoot.updateRunning
                 visible: updatesPanelRoot.hasUpdates()
@@ -111,7 +111,7 @@ Pane {
             Button {
                 icon.source: Theme.icons.closeIcon
                 display: AbstractButton.IconOnly
-                flat: true
+                variant: Button.Ghost
                 tooltipText: qsTr("Close")
                 enabled: !updatesPanelRoot.updateRunning
                 onClicked: updatesPanelRoot.hide()

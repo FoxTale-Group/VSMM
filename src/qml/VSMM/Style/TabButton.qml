@@ -6,82 +6,55 @@ T.TabButton {
     id: control
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
-                            implicitContentWidth + leftPadding + rightPadding)
+                            Math.ceil(boldMetrics.advanceWidth) + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
-    padding: 6
-    font.pixelSize: Theme.fonts.label
-    font.bold: true
 
-    property int borderThickness: 2
-    property color borderColor: {
-        control.checked ? Theme.colors.border :
-            control.hovered ? Theme.colors.surfaceRaised : Theme.colors.background
-    }
+    topPadding: 8
+    bottomPadding: 8
+    leftPadding: 12
+    rightPadding: 12
 
-    property color bottomBorder: {
-        control.checked ? Theme.colors.surface : Theme.colors.border
-    }
+    font.pixelSize: Theme.fonts.body
+    font.bold: control.checked
+
+    opacity: enabled ? 1.0 : 0.4
 
     property color backgroundColor: {
-        control.checked ? Theme.colors.surface :
-            control.hovered ? Theme.colors.surfaceRaised : Theme.colors.background
+        if (control.checked) return Theme.colors.surfaceRaised
+        if (control.hovered) return Theme.alpha(Theme.colors.surfaceRaised, 0.5)
+        return "transparent"
     }
 
-    property color textColor: {
-        control.checked ? Theme.colors.text :
-            control.hovered ? Theme.colors.text : Theme.colors.textDim
+    property color textColor: control.checked || control.hovered ? Theme.colors.text : Theme.colors.textDim
+
+    // The checked tab turns bold; measuring the bold text keeps every tab's width fixed,
+    // so the row does not shift when the selection changes.
+    TextMetrics {
+        id: boldMetrics
+        font.family: control.font.family
+        font.pixelSize: control.font.pixelSize
+        font.bold: true
+        text: control.text
     }
 
     contentItem: Text {
         text: control.text
-        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-        color: control.textColor
         font: control.font
+        color: control.textColor
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
     }
 
-    // Main background rectangle with rounded corners
     background: Rectangle {
-        color: control.backgroundColor
         radius: Theme.radius.button
-        border.width: control.borderThickness
-        border.color: control.borderColor
+        color: control.backgroundColor
+        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-        // The bottom-half rectangle without rounded corners
-        Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-
-            width: parent.width
-            height: parent.height - parent.radius
-
-            color: parent.color
-
-            // The left border for bottom half
-            Rectangle {
-                width: control.borderThickness
-                height: parent.height
-                anchors.left: parent.left
-                color: control.borderColor
-            }
-            // The right border for bottom half
-            Rectangle {
-                width: control.borderThickness
-                height: parent.height
-                anchors.right: parent.right
-                color: control.borderColor
-            }
-        }
-
-        // The bottom border
-        Rectangle {
-            width: control.checked ? parent.width - 4 : parent.width
-            height: control.borderThickness
-            anchors.bottom: parent.bottom
-            anchors.horizontalCenter: parent.horizontalCenter
-
-            color: control.bottomBorder
-        }
+        border.width: control.visualFocus ? 2 : 0
+        border.color: Theme.colors.borderStrong
     }
+
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
 }

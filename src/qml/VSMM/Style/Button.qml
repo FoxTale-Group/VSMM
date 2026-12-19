@@ -6,48 +6,82 @@ import VSMM.Theme
 T.Button {
     id: rootButton
 
-    // `flat: true` gives the icon-only variant with no background until hovered or pressed.
+    // Call sites normally set only `variant`; colors stay overridable.
+    // A button without text is icon-only and gets even padding around its icon.
+    enum Variant { Primary, Neutral, Ghost, Danger }
+    property int variant: Button.Neutral
 
-    // Set `defaultColor` alone: hover and press are derived from it, so a call site needs
-    // one colour per button. Both remain assignable for roles that are not a lightness
-    // ramp -- the flat variant among them, whose transparent base has nothing to shade.
-    property color defaultColor: flat ? "transparent" : Theme.colors.control
-    property color hoverColor:   flat ? Theme.colors.surfaceRaised
-                                     : Theme.shade(rootButton.defaultColor, Theme.hoverShade)
-    property color pressColor:   flat ? Theme.colors.surface
-                                     : Theme.shade(rootButton.defaultColor, Theme.pressShade)
-    property color inactiveColor: flat ? "transparent" : Theme.colors.surface
-    property color iconColor:    flat ? Theme.colors.text              : Theme.colors.controlText
-    property color textColor:    Theme.colors.controlText
-    property int   radius:       Theme.radius.button
+    // Colors are set based on variant
+    property color color: {
+        switch (variant) {
+            case Button.Primary: return Theme.colors.primary
+            case Button.Ghost: return "transparent"
+            case Button.Danger: return Theme.colors.error
+            default: return Theme.colors.control // Neutral
+        }
+    }
+
+    // no fill = transparent base color
+    readonly property bool hasFill: color.a > 0
+
+    property color colorOnHover: {
+        if(hasFill) return Theme.shade(rootButton.color, Theme.hoverShade)
+        return Theme.colors.surfaceRaised
+    }
+
+    property color colorOnPress: {
+        if(hasFill) return Theme.shade(rootButton.color, Theme.pressShade)
+        return Theme.colors.surface
+    }
+
+    property color inactiveColor: {
+        if(hasFill) return Theme.colors.surface
+        return "transparent"
+    }
+
+    property color textColor: {
+        switch (variant) {
+            case Button.Primary: return Theme.colors.textDark
+            case Button.Neutral: return Theme.colors.controlText
+            default: return Theme.colors.text // Danger and Ghost
+        }
+    }
+    property color iconColor: rootButton.textColor
+
+    property int radius: Theme.radius.button
     property string tooltipText: ""
 
     // Sizing calculations
+    // Icon-only buttons size from their icon, so set icon.width/height to resize one
     implicitWidth:  Math.max(implicitBackgroundWidth + leftInset + rightInset,
                              implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    // Flat buttons size from their icon, so set `icon.width`/`icon.height` to resize one
-    // rather than `implicitWidth`, which would leave the padding eating the icon.
-    padding: flat ? 4 : 8
-    spacing: 6
+    readonly property bool iconOnly: text === "" || display === T.AbstractButton.IconOnly
+
+    topPadding: iconOnly ? 4 : 8
+    bottomPadding: iconOnly ? 4 : 8
+    leftPadding: iconOnly ? 4 : 14
+    rightPadding: iconOnly ? 4 : 16
+    spacing: 8
+
+    icon.width:  iconOnly ? 20 : 18
+    icon.height: iconOnly ? 20 : 18
 
     font.pixelSize: Theme.fonts.label
     font.bold: true
-    icon.width:  flat ? 20 : 30
-    icon.height: flat ? 20 : 30
+
     icon.color:  enabled ? iconColor : Theme.colors.textDim
-    display:     flat ? T.AbstractButton.IconOnly : T.AbstractButton.TextBesideIcon
 
     scale: rootButton.down ? 0.95 : 1.0
     Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
 
-    // ToolTip's attached type lives in QtQuick.Templates here (a style must not import
-    // QtQuick.Controls), so it must be qualified as T.ToolTip, not the bare name.
     T.ToolTip.text: tooltipText
     T.ToolTip.visible: hovered && tooltipText !== ""
     T.ToolTip.delay: 500
+
+    Accessible.name: text !== "" ? text : tooltipText
 
     contentItem: IconLabel {
         spacing: rootButton.spacing
@@ -61,11 +95,16 @@ T.Button {
 
     background: Rectangle {
         radius: rootButton.radius
-        color: !rootButton.enabled ? rootButton.inactiveColor
-             : rootButton.down    ? rootButton.pressColor
-             : rootButton.hovered ? rootButton.hoverColor
-             : rootButton.defaultColor
+        color: {
+            if(!rootButton.enabled) return rootButton.inactiveColor
+            else if(rootButton.down) return rootButton.colorOnPress
+            else if(rootButton.hovered) return rootButton.colorOnHover
+            else return rootButton.color
+        }
         Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+        border.width: rootButton.visualFocus ? 2 : 0
+        border.color: Theme.colors.borderStrong
     }
 
     HoverHandler { cursorShape: Qt.PointingHandCursor }
