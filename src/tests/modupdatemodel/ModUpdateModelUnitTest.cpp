@@ -22,6 +22,8 @@
 
 #include <QAbstractItemModelTester>
 #include <QLoggingCategory>
+#include <QMetaProperty>
+#include <QProperty>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -149,13 +151,14 @@ class ModUpdateModelUnitTest : public QObject {
     }
 
     void batchAddsOneQueuedRowPerModWithBothVersions() {
-        QSignalSpy countChanged{mModel.get(), &vsmm::ModUpdateModel::countChanged};
+        int countChanges{0};
+        const QPropertyNotifier countNotifier = mModel->bindableCount().addNotifier([&countChanges] { ++countChanges; });
 
         requestTwo();
 
         QCOMPARE(ids(), (QStringList{u"carryon"_s, u"betterruins"_s}));
         QCOMPARE(mModel->count(), 2);
-        QCOMPARE(countChanged.count(), 1);
+        QCOMPARE(countChanges, 1);
         QCOMPARE(role(0, Roles::NameRole).toString(), mStore->find(u"carryon"_s)->getName().toString());
         QCOMPARE(role(0, Roles::FromVersionRole).toString(), u"1.0.0"_s);
         QCOMPARE(role(0, Roles::ToVersionRole).toString(), u"1.1.0"_s);
@@ -293,16 +296,67 @@ class ModUpdateModelUnitTest : public QObject {
         requestTwo();
         mStore->reportFinished(u"carryon"_s);
         mStore->reportFailed(u"betterruins"_s, u"timeout"_s);
-        QSignalSpy countChanged{mModel.get(), &vsmm::ModUpdateModel::countChanged};
+        int countChanges{0};
+        const QPropertyNotifier countNotifier = mModel->bindableCount().addNotifier([&countChanges] { ++countChanges; });
 
         mModel->clear();
 
         QCOMPARE(mModel->count(), 0);
-        QCOMPARE(countChanged.count(), 1);
+        QCOMPARE(mModel->finishedCount(), 0);
+        QCOMPARE(mModel->failedCount(), 0);
+        QCOMPARE(countChanges, 1);
 
         // nothing left, nothing announced
         mModel->clear();
-        QCOMPARE(countChanged.count(), 1);
+        QCOMPARE(countChanges, 1);
+    }
+
+    // active follows the counters, so it changes only when the last row gets its result
+    void activeChangesOnlyWhenTheBatchStartsAndEnds() {
+        int activeChanges{0};
+        const QPropertyNotifier activeNotifier =
+            mModel->bindableActive().addNotifier([&activeChanges] { ++activeChanges; });
+
+        requestTwo();
+        QVERIFY(mModel->isActive());
+        QCOMPARE(activeChanges, 1);
+
+        mStore->reportFinished(u"carryon"_s);
+        QVERIFY(mModel->isActive());
+        QCOMPARE(activeChanges, 1);
+
+        mStore->reportFailed(u"betterruins"_s, u"timeout"_s);
+        QVERIFY(!mModel->isActive());
+        QCOMPARE(activeChanges, 2);
+    }
+
+    // a batch where every mod is skipped has nothing to run
+    void emptyBatchIsNotActive() {
+        mStore->requestUpdate({u"ghost"_s});
+
+        QCOMPARE(mModel->count(), 0);
+        QVERIFY(!mModel->isActive());
+    }
+
+    void propertiesAreBindableAndReadOnly_data() {
+        QTest::addColumn<QByteArray>("name");
+
+        QTest::newRow("count") << "count"_ba;
+        QTest::newRow("finishedCount") << "finishedCount"_ba;
+        QTest::newRow("failedCount") << "failedCount"_ba;
+        QTest::newRow("active") << "active"_ba;
+    }
+
+    // qml has no change signal for these, it observes them through the bindable
+    void propertiesAreBindableAndReadOnly() {
+        QFETCH(const QByteArray, name);
+        const QMetaObject *meta = mModel->metaObject();
+        const QMetaProperty property = meta->property(meta->indexOfProperty(name.constData()));
+
+        QVERIFY(property.isValid());
+        QVERIFY(property.isBindable());
+        QVERIFY(!property.isWritable());
+        QVERIFY(property.bindable(mModel.get()).isReadOnly());
     }
 
     void clearDoesNothingWhileTheBatchRuns() {

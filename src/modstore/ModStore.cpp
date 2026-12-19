@@ -111,18 +111,21 @@ void ModStore::add(ModLocalInfo localModInfo, ModLoadType loadType) {
     }
 }
 
-void ModStore::updateOnline(QStringView id, ModOnlineInfo onlineInfo) {
+void ModStore::updateOnline(const QString &id, ModOnlineInfo onlineInfo) {
     const auto it = mMods.find(id);
     if (it == mMods.end()) {
-        qCWarning(cModStore, "Online info for unknown mod %s", qUtf8Printable(id.toString()));
+        qCWarning(cModStore, "Online info for unknown mod %s", qUtf8Printable(id));
         return;
     }
     const auto includePrerelease = mConfig->general().includeModPrerelease;
+    const bool hadUpdate = it->getUpdate() != nullptr;
     it->initOnlineInfo(std::move(onlineInfo),
                        mGameMngr->getGameVersion() ? *mGameMngr->getGameVersion() : semver::version{},
                        includePrerelease);
-    emit modUpdated(it->getId());
-    emit updatesCountChanged();
+    if (const bool hasUpdate = it->getUpdate() != nullptr; hasUpdate != hadUpdate) {
+        mUpdatesCount = mUpdatesCount + (hasUpdate ? 1 : -1);
+    }
+    emit modOnlineInfoUpdated(id);
 }
 
 void ModStore::update(const QString &id) { update(UpdateType::One, id); }
@@ -161,22 +164,28 @@ void ModStore::update(UpdateType updateType, const QString &modId) {
     qCInfo(cModStore, "Update requested for (%lld): %s", static_cast<long long>(modsToUpdate.size()),
            qUtf8Printable(modsToUpdate.join(QStringView{u", "})));
     mWorkPending = true;
-    emit workChanged();
     emit modUpdateRequested(std::move(modsToUpdate));
 }
 
 void ModStore::markForUpdate(const QString &id, bool marked) {
-    if (const auto it = mMods.find(id); it != mMods.end()) {
-        it->setMarkedForUpdate(marked);
-        qCDebug(cModStore, "Mod %s marked for update: %s", qUtf8Printable(id), marked ? "true" : "false");
-        emit modSelected();
-        emit modUpdated(it->getId());
+    const auto it = mMods.find(id);
+    if (it == mMods.end() || it->isMarkedForUpdate() == marked) {
+        return;
     }
+
+    it->setMarkedForUpdate(marked);
+    mModsSelected = mModsSelected + (marked ? 1 : -1);
+    qCDebug(cModStore, "Mod %s marked for update: %s", qUtf8Printable(id), marked ? "true" : "false");
+    emit modSelected(id);
 }
 
 void ModStore::setFavorite(const QString &id, bool favorite) {
     const auto it = mMods.find(id);
     if (it == mMods.end()) {
+        return;
+    }
+
+    if (it->isFavorite() == favorite) {
         return;
     }
 
@@ -188,7 +197,7 @@ void ModStore::setFavorite(const QString &id, bool favorite) {
     it->setFavorite(favorite);
     mConfig->setFavorites(mFavoriteMods.values());
     qCDebug(cModStore, "Mod %s favorite: %s", qUtf8Printable(id), favorite ? "true" : "false");
-    emit modUpdated(it->getId());
+    emit modFavoriteStateChanged(id);
 }
 
 void ModStore::remove(const QString &id) {
@@ -213,12 +222,18 @@ void ModStore::removeEntry(QHash<QString, ModEntry>::iterator it) {
     // let localmodlistmodel & imgprovider remove their entries first
     emit modRemoved(it->getId());
 
-    mMods.erase(it);
-    emit installedModsCountChanged();
-    emit updatesCountChanged();
-    emit enabledModsCountChanged();
-    emit modSelected();
+    if (it->isMarkedForUpdate()) {
+        mModsSelected = mModsSelected - 1;
+    }
+    if (it->getUpdate()) {
+        mUpdatesCount = mUpdatesCount - 1;
+    }
+    if (!it->isDisabled()) {
+        mEnabledCount = mEnabledCount - 1;
+    }
 
+    mMods.erase(it);
+    mInstalledCount.notify();
     qCInfo(cModStore, "Mod %s deleted", qUtf8Printable(id));
 
     // the loader reads its duplicates again, addOnInit keeps the newest
@@ -228,9 +243,14 @@ void ModStore::removeEntry(QHash<QString, ModEntry>::iterator it) {
     }
     if (!duplicates.isEmpty()) {
         mWorkPending = true;
-        emit workChanged();
     }
 }
+
+QBindable<bool> ModStore::bindableWorkPending() const { return &mWorkPending; }
+QBindable<int> ModStore::bindableUpdatesCount() const { return &mUpdatesCount; }
+QBindable<int> ModStore::bindableEnabledCount() const { return &mEnabledCount; }
+QBindable<int> ModStore::bindableInstalledCount() const { return &mInstalledCount; }
+QBindable<int> ModStore::bindableModsSelected() const { return &mModsSelected; }
 
 bool ModStore::contains(const QString &id) const { return mMods.contains(id); }
 
@@ -247,18 +267,12 @@ const ModEntry *ModStore::find(const QString &id) const {
 
 int ModStore::modsCount() const { return static_cast<int>(mMods.size()); }
 
-int ModStore::modUpdatesCount() const {
-    return static_cast<int>(std::ranges::count_if(mMods, [](const auto &mod) { return mod.getUpdate() != nullptr; }));
-}
+int ModStore::modUpdatesCount() const { return mUpdatesCount; }
 bool ModStore::isWorkPending() const { return mWorkPending; }
-
-int ModStore::enabledModsCount() const {
-    return static_cast<int>(std::ranges::count_if(mMods, [](const auto &mod) { return !mod.isDisabled(); }));
-}
+int ModStore::enabledModsCount() const { return mEnabledCount; }
 
 void ModStore::onModsReloaded() {
     mWorkPending = false;
-    emit workChanged();
     emit modsLoaded();
     qCInfo(cModStore, "Mods reloaded: %d installed, %d with updates", modsCount(), modUpdatesCount());
 }
@@ -273,10 +287,10 @@ void ModStore::onModUpdateFailed(QString modId, QString reason) {
 }
 
 void ModStore::onDisabledModChanged() {
+    QScopedPropertyUpdateGroup updateGroup;
     const QSet<QString> &disabledMods = mGameMngr->getDisabledMods();
 
     // update mod disabled state
-    bool countChanged{false};
     for (auto &mod : mMods) {
         const bool oldState = mod.isDisabled();
         const bool isDisabled = disabledMods.contains(mod.getId().toString());
@@ -286,13 +300,9 @@ void ModStore::onDisabledModChanged() {
             continue;
         }
 
-        countChanged = true;
+        mEnabledCount = mEnabledCount + (isDisabled ? -1 : 1);
         mod.setDisabled(isDisabled);
         emit modDisabledStateChanged(mod.getId().toString());
-    }
-
-    if (countChanged) {
-        emit enabledModsCountChanged();
     }
 }
 
@@ -305,11 +315,10 @@ void ModStore::onModsDirChanged() {
     // let localmodlistmodel drop its rows while the entries are still readable
     emit modsReloading();
     mMods.clear();
-    emit workChanged();
-    emit installedModsCountChanged();
-    emit updatesCountChanged();
-    emit enabledModsCountChanged();
-    emit modSelected();
+    mModsSelected = 0;
+    mUpdatesCount = 0;
+    mEnabledCount = 0;
+    mInstalledCount.notify();
 }
 
 void ModStore::onModFilesChanged(const QStringList &found, const QStringList &removed) {
@@ -326,13 +335,10 @@ void ModStore::onModFilesChanged(const QStringList &found, const QStringList &re
     // the loads end in onModsReloaded, which clears it again
     if (!found.isEmpty()) {
         mWorkPending = true;
-        emit workChanged();
     }
 }
 
-bool ModStore::modsSelected() const {
-    return std::ranges::any_of(mMods.begin(), mMods.end(), [](const auto &mod) { return mod.isMarkedForUpdate(); });
-}
+int ModStore::modsSelected() const { return mModsSelected; }
 
 void ModStore::addOnInit(ModLocalInfo localModInfo) {
     mFilesTracker->setModId(localModInfo.mFileInfo.absoluteFilePath(), localModInfo.mId);
@@ -345,15 +351,22 @@ void ModStore::addOnInit(ModLocalInfo localModInfo) {
             return;
         }
         qCInfo(cModStore, "Got newer version of mod %s, replacing", qUtf8Printable(localModInfo.toString()));
+        const bool wasSelected = it->isMarkedForUpdate();
+        if (it->getUpdate()) {
+            mUpdatesCount = mUpdatesCount - 1;
+        }
+
+        const bool wasDisabled = it->isDisabled();
+
         *it = ModEntry{std::move(localModInfo)};
         const QString id = it->getId().toString();
         it->setFavorite(mFavoriteMods.contains(id));
-        it->setDisabled(mGameMngr->getDisabledMods().contains(id));
+        it->setDisabled(wasDisabled);
+        it->setMarkedForUpdate(wasSelected);
 
         qCDebug(cModStore, "Mod %s replaced", qUtf8Printable(it->toString()));
         emit modUpdated(it->getId());
-        // the new entry has no online info yet
-        emit updatesCountChanged();
+        emit modOnlineInfoUpdated(id); // reset onlinemodinfo in view
     } else {
         QString id = localModInfo.mId;
         it = mMods.emplace(id, std::move(localModInfo));
@@ -362,8 +375,10 @@ void ModStore::addOnInit(ModLocalInfo localModInfo) {
 
         qCDebug(cModStore, "Mod %s added", qUtf8Printable(it->toString()));
         emit modAdded(it->getId());
-        emit installedModsCountChanged();
-        emit enabledModsCountChanged();
+        mInstalledCount.notify();
+        if (!it->isDisabled()) {
+            mEnabledCount = mEnabledCount + 1;
+        }
     }
 }
 
@@ -397,8 +412,10 @@ void ModStore::addFromGUI(ModLocalInfo localModInfo) {
 
     qCDebug(cModStore, "Mod %s added", qUtf8Printable(it->toString()));
     emit modAdded(it->getId());
-    emit installedModsCountChanged();
-    emit enabledModsCountChanged();
+    mInstalledCount.notify();
+    if (!it->isDisabled()) {
+        mEnabledCount = mEnabledCount + 1;
+    }
 }
 
 void ModStore::updateMod(ModLocalInfo localModInfo) {
@@ -466,17 +483,24 @@ void ModStore::updateMod(ModLocalInfo localModInfo) {
 
     // update file info for newly copied mod
     localModInfo.mFileInfo = QFileInfo{newModFilePath};
+    const bool wasSelected = it->isMarkedForUpdate();
+    const bool wasDisabled = it->isDisabled();
+
+    if (it->getUpdate()) {
+        mUpdatesCount = mUpdatesCount - 1;
+    }
+
     *it = ModEntry{std::move(localModInfo)};
 
     const QString id = it->getId().toString();
     it->setFavorite(mFavoriteMods.contains(id));
-    it->setDisabled(mGameMngr->getDisabledMods().contains(id));
+    it->setDisabled(wasDisabled);
+    it->setMarkedForUpdate(wasSelected);
 
     qCDebug(cModStore, "Mod %s replaced", qUtf8Printable(it->toString()));
     emit modUpdated(it->getId());
+    emit modOnlineInfoUpdated(id); // reset onlinemodinfo in view
     emit modUpdateFinished(it->getId());
-    emit updatesCountChanged();
-    emit modSelected();
 }
 
 void ModStore::toUniqueFileName(QString &name) {

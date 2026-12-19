@@ -161,8 +161,10 @@ class LocalModListModelIntegrationTest : public QObject {
         addMod(stagingDir(), u"betterruins"_s, u"1.1.0"_s);
 
         QCOMPARE(inserted.count(), 0);
-        QCOMPARE(changed.count(), 1);
+        // the local roles, then the online ones the new entry does not have yet
+        QCOMPARE(changed.count(), 2);
         QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
+        QCOMPARE(changedRows(changed.at(1)), qMakePair(1, 1));
         QCOMPARE(ids(), QStringList({u"carryon"_s, u"betterruins"_s, u"animalcages"_s}));
         QCOMPARE(role(1, Roles::VersionRole).toString(), u"1.1.0"_s);
     }
@@ -205,8 +207,10 @@ class LocalModListModelIntegrationTest : public QObject {
         addMod(stagingDir(), u"animalcages"_s, u"1.1.0"_s, static_cast<LoadType>(loadType));
 
         QCOMPARE(inserted.count(), 0);
-        QCOMPARE(changed.count(), 1);
+        // the local roles, then the online ones the new entry does not have yet
+        QCOMPARE(changed.count(), 2);
         QCOMPARE(changedRows(changed.at(0)), qMakePair(2, 2));
+        QCOMPARE(changedRows(changed.at(1)), qMakePair(2, 2));
         QCOMPARE(mModel->rowCount(QModelIndex{}), 3);
         QCOMPARE(role(2, Roles::VersionRole).toString(), u"1.1.0"_s);
     }
@@ -247,9 +251,8 @@ class LocalModListModelIntegrationTest : public QObject {
         QCOMPARE(role(0, Roles::NameRole).toString(), u"carryon (local)"_s);
         QCOMPARE(role(0, Roles::TagsRole).toStringList(), QStringList({u"Storage"_s, u"QoL"_s}));
         QVERIFY(role(1, Roles::TagsRole).toStringList().isEmpty());
-        QCOMPARE(role(0, Roles::LatestVersionRole).toString(), u"1.1.0"_s);
-        QCOMPARE(role(0, Roles::HasUpdateRole).toBool(), true);
-        QCOMPARE(role(1, Roles::HasUpdateRole).toBool(), false);
+        QCOMPARE(role(0, Roles::UpdateVersionRole).toString(), u"1.1.0"_s);
+        QVERIFY(role(1, Roles::UpdateVersionRole).toString().isEmpty());
     }
 
     void favoriteFromConfigShowsOnFirstAdd_data() {

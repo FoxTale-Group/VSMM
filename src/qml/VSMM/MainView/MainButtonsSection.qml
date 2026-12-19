@@ -41,11 +41,11 @@ RowLayout
         Layout.preferredHeight: 40
 
         // Nothing to do while a sync runs, or when there is neither a selection nor any available update.
-        enabled: !ModStore.workPending && (ModStore.modsSelected || ModStore.updatesCount > 0)
+        enabled: !ModStore.workPending && (ModStore.modsSelected > 0 || ModStore.updatesCount > 0)
 
         states: State {
             name: "hasSelection"
-            when: ModStore.modsSelected
+            when: ModStore.modsSelected > 0
 
             PropertyChanges {
                 updateButton.text: qsTr("Update selected")
@@ -55,7 +55,7 @@ RowLayout
         }
 
         onClicked: {
-            if(ModStore.modsSelected) {
+            if (ModStore.modsSelected > 0) {
                 console.log("Updating selected mods...")
                 ModStore.updateSelected()
             } else {

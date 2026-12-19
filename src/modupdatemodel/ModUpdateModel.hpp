@@ -24,6 +24,7 @@
 #include <QAbstractListModel>
 #include <QHash>
 #include <QList>
+#include <QObjectBindableProperty>
 #include <qqmlintegration.h>
 
 namespace vsmm {
@@ -32,11 +33,11 @@ class MODUPDATEMODEL_EXPORT ModUpdateModel : public QAbstractListModel {
     Q_OBJECT
     QML_NAMED_ELEMENT(ModUpdateModel)
     QML_SINGLETON
-    Q_PROPERTY(int count READ count NOTIFY countChanged)
-    Q_PROPERTY(int finishedCount READ finishedCount NOTIFY finishedCountChanged)
-    Q_PROPERTY(int failedCount READ failedCount NOTIFY failedCountChanged)
+    Q_PROPERTY(int count READ count BINDABLE bindableCount)
+    Q_PROPERTY(int finishedCount READ finishedCount BINDABLE bindableFinishedCount)
+    Q_PROPERTY(int failedCount READ failedCount BINDABLE bindableFailedCount)
     Q_PROPERTY(double totalProgress READ totalProgress NOTIFY totalProgressChanged)
-    Q_PROPERTY(bool active READ isActive NOTIFY activeChanged)
+    Q_PROPERTY(bool active READ isActive BINDABLE bindableActive)
 
   public:
     enum Roles {
@@ -66,15 +67,16 @@ class MODUPDATEMODEL_EXPORT ModUpdateModel : public QAbstractListModel {
     [[nodiscard]] double totalProgress() const;
     [[nodiscard]] bool isActive() const;
 
+    [[nodiscard]] QBindable<int> bindableCount() const;
+    [[nodiscard]] QBindable<int> bindableFinishedCount() const;
+    [[nodiscard]] QBindable<int> bindableFailedCount() const;
+    [[nodiscard]] QBindable<bool> bindableActive() const;
+
     // drops a finished batch, does nothing while one is running
     Q_INVOKABLE void clear();
 
   signals:
-    void countChanged();         // NOTIFY count - QML bindings only
-    void finishedCountChanged(); // NOTIFY finishedCount - QML bindings only
-    void failedCountChanged();   // NOTIFY failedCount - QML bindings only
     void totalProgressChanged(); // NOTIFY totalProgress - QML bindings only
-    void activeChanged();        // NOTIFY active - QML bindings only
 
   private slots:
     void onModUpdateRequested(QStringList modIds);
@@ -85,6 +87,11 @@ class MODUPDATEMODEL_EXPORT ModUpdateModel : public QAbstractListModel {
     void onModsLoaded();
 
   private:
+    Q_OBJECT_BINDABLE_PROPERTY(ModUpdateModel, int, mCount)
+    Q_OBJECT_BINDABLE_PROPERTY(ModUpdateModel, int, mFinishedCount)
+    Q_OBJECT_BINDABLE_PROPERTY(ModUpdateModel, int, mFailedCount)
+    Q_OBJECT_BINDABLE_PROPERTY(ModUpdateModel, bool, mActive)
+
     struct Row {
         QString mId;
         QString mName;

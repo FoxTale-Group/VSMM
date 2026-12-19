@@ -27,7 +27,9 @@ Q_STATIC_LOGGING_CATEGORY(cModUpdateModel, "modupdatemodel");
 namespace vsmm {
 using namespace Qt::StringLiterals;
 
-ModUpdateModel::ModUpdateModel(QObject *parent) : QAbstractListModel{parent} {}
+ModUpdateModel::ModUpdateModel(QObject *parent) : QAbstractListModel{parent} {
+    mActive.setBinding([this] { return mFinishedCount.value() < mCount.value(); });
+}
 
 int ModUpdateModel::rowCount(const QModelIndex &parent) const {
     if (parent.isValid()) {
@@ -95,15 +97,9 @@ void ModUpdateModel::setStore(IModStore *store) {
     connect(store, &IModStore::modsLoaded, this, &ModUpdateModel::onModsLoaded);
 }
 
-int ModUpdateModel::count() const { return static_cast<int>(mRows.size()); }
-
-int ModUpdateModel::finishedCount() const {
-    return static_cast<int>(std::ranges::count_if(mRows, [](const Row &row) { return isDone(row.mState); }));
-}
-
-int ModUpdateModel::failedCount() const {
-    return static_cast<int>(std::ranges::count_if(mRows, [](const Row &row) { return row.mState == Failed; }));
-}
+int ModUpdateModel::count() const { return mCount; }
+int ModUpdateModel::finishedCount() const { return mFinishedCount; }
+int ModUpdateModel::failedCount() const { return mFailedCount; }
 
 double ModUpdateModel::totalProgress() const {
     if (mRows.isEmpty()) {
@@ -116,9 +112,12 @@ double ModUpdateModel::totalProgress() const {
     return sum / static_cast<double>(mRows.size());
 }
 
-bool ModUpdateModel::isActive() const {
-    return std::ranges::any_of(mRows, [](const Row &row) { return !isDone(row.mState); });
-}
+bool ModUpdateModel::isActive() const { return mActive; }
+
+QBindable<int> ModUpdateModel::bindableCount() const { return &mCount; }
+QBindable<int> ModUpdateModel::bindableFinishedCount() const { return &mFinishedCount; }
+QBindable<int> ModUpdateModel::bindableFailedCount() const { return &mFailedCount; }
+QBindable<bool> ModUpdateModel::bindableActive() const { return &mActive; }
 
 void ModUpdateModel::clear() {
     if (isActive()) {
@@ -132,9 +131,12 @@ void ModUpdateModel::clear() {
     mRows.clear();
     mIdToRow.clear();
     endResetModel();
-    emit countChanged();
-    emit finishedCountChanged();
-    emit failedCountChanged();
+    {
+        QScopedPropertyUpdateGroup updateGroup;
+        mCount = 0;
+        mFinishedCount = 0;
+        mFailedCount = 0;
+    }
     emit totalProgressChanged();
 }
 
@@ -164,11 +166,13 @@ void ModUpdateModel::onModUpdateRequested(QStringList modIds) {
     }
     endResetModel();
     qCDebug(cModUpdateModel, "Update batch of %lld mods", static_cast<long long>(mRows.size()));
-    emit countChanged();
-    emit finishedCountChanged();
-    emit failedCountChanged();
+    {
+        QScopedPropertyUpdateGroup updateGroup;
+        mCount = static_cast<int>(mRows.size());
+        mFinishedCount = 0;
+        mFailedCount = 0;
+    }
     emit totalProgressChanged();
-    emit activeChanged();
 }
 
 void ModUpdateModel::onModUpdateProgress(QStringView modId, qint64 received, qint64 total) {
@@ -268,12 +272,10 @@ void ModUpdateModel::setState(int row, State state, QString error) {
     if (!isDone(state)) {
         return;
     }
-    emit finishedCountChanged();
+    QScopedPropertyUpdateGroup updateGroup;
+    mFinishedCount = mFinishedCount + 1;
     if (state == Failed) {
-        emit failedCountChanged();
-    }
-    if (!isActive()) {
-        emit activeChanged();
+        mFailedCount = mFailedCount + 1;
     }
 }
 } // namespace vsmm

@@ -90,7 +90,7 @@ class LocalModListModelUnitTest : public QObject {
     void applyOnline(const QString &id, vsmm::ModOnlineInfo info) {
         mCache->store(id, info);
         mStore->entry(id).initOnlineInfo(std::move(info), ver(QString::fromLatin1(GAME_VERSION)), false);
-        mStore->update(id);
+        emit mStore->modOnlineInfoUpdated(id);
     }
 
   private slots:
@@ -152,11 +152,10 @@ class LocalModListModelUnitTest : public QObject {
         QTest::newRow("NameRole") << int{Roles::NameRole} << "modName"_ba;
         QTest::newRow("AuthorRole") << int{Roles::AuthorRole} << "modAuthor"_ba;
         QTest::newRow("VersionRole") << int{Roles::VersionRole} << "modVersion"_ba;
-        QTest::newRow("LatestVersionRole") << int{Roles::LatestVersionRole} << "modLatestVersion"_ba;
+        QTest::newRow("UpdateVersionRole") << int{Roles::UpdateVersionRole} << "modUpdateVersion"_ba;
         QTest::newRow("TagsRole") << int{Roles::TagsRole} << "modTags"_ba;
         QTest::newRow("UrlRole") << int{Roles::UrlRole} << "modUrl"_ba;
         QTest::newRow("SideRole") << int{Roles::SideRole} << "modSide"_ba;
-        QTest::newRow("HasUpdateRole") << int{Roles::HasUpdateRole} << "modHasUpdate"_ba;
         QTest::newRow("IconRole") << int{Roles::IconRole} << "modThumbnail"_ba;
         QTest::newRow("IdRole") << int{Roles::IdRole} << "modId"_ba;
         QTest::newRow("FavoriteRole") << int{Roles::FavoriteRole} << "isFavoriteMod"_ba;
@@ -215,8 +214,15 @@ class LocalModListModelUnitTest : public QObject {
         mStore->add(mod(u"betterruins"_s, u"1.1.0"_s));
 
         QCOMPARE(inserted.count(), 0);
-        QCOMPARE(changed.count(), 1);
+        // local roles from the new zip, then the online ones the new entry does not have yet
+        QCOMPARE(changed.count(), 2);
         QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(),
+                 QList<int>({Roles::NameRole, Roles::VersionRole, Roles::AuthorRole, Roles::SideRole, Roles::IconRole,
+                             Roles::IdRole, Roles::DescriptionRole, Roles::DependenciesRole}));
+        QCOMPARE(changedRows(changed.at(1)), qMakePair(1, 1));
+        QCOMPARE(changed.at(1).at(2).value<QList<int>>(),
+                 QList<int>({Roles::UpdateVersionRole, Roles::UrlRole, Roles::IconRole}));
         QCOMPARE(ids(), QStringList({u"carryon"_s, u"betterruins"_s, u"animalcages"_s}));
         QCOMPARE(role(1, Roles::VersionRole).toString(), u"1.1.0"_s);
     }
@@ -358,11 +364,11 @@ class LocalModListModelUnitTest : public QObject {
         QCOMPARE(role(0, Roles::DependenciesRole).toStringList(), QStringList({u"game@1.22.0"_s, u"survival@*"_s}));
         QVERIFY(role(0, Roles::TagsRole).toStringList().isEmpty());
         QVERIFY(role(0, Roles::UrlRole).toUrl().isEmpty());
-        QCOMPARE(role(0, Roles::HasUpdateRole).toBool(), false);
         QCOMPARE(role(0, Roles::FavoriteRole).toBool(), false);
         QCOMPARE(role(0, Roles::MarkedForUpdateRole).toBool(), false);
-        // no update, so the installed version
-        QCOMPARE(role(0, Roles::LatestVersionRole).toString(), u"1.2.3"_s);
+        // empty means no update
+        QCOMPARE(role(0, Roles::UpdateVersionRole).typeId(), QMetaType::QString);
+        QVERIFY(role(0, Roles::UpdateVersionRole).toString().isEmpty());
 
         // no logo url yet, the provider still reads the icon from the zip
         const QVariant icon = role(0, Roles::IconRole);
@@ -381,8 +387,9 @@ class LocalModListModelUnitTest : public QObject {
 
         QCOMPARE(changed.count(), 1);
         QCOMPARE(changedRows(changed.at(0)), qMakePair(0, 0));
-        // no roles listed means every role, the delegate refetches the whole row
-        QVERIFY(changed.at(0).at(2).value<QList<int>>().isEmpty());
+        // the icon too, a mod without a local icon shows the online logo
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(),
+                 QList<int>({Roles::UpdateVersionRole, Roles::UrlRole, Roles::IconRole}));
 
         QCOMPARE(role(0, Roles::NameRole).toString(), u"carryon (local)"_s);
         QCOMPARE(role(0, Roles::AuthorRole).toStringList(), QStringList{u"local author"_s});
@@ -390,8 +397,7 @@ class LocalModListModelUnitTest : public QObject {
         QCOMPARE(role(0, Roles::SideRole).toString(), u"client"_s);
         QCOMPARE(role(0, Roles::TagsRole).toStringList(), QStringList({u"Storage"_s, u"QoL"_s}));
         QCOMPARE(role(0, Roles::UrlRole).toUrl(), QUrl{u"https://mods.vintagestory.at/carryon"_s});
-        QCOMPARE(role(0, Roles::LatestVersionRole).toString(), u"1.1.0"_s);
-        QCOMPARE(role(0, Roles::HasUpdateRole).toBool(), true);
+        QCOMPARE(role(0, Roles::UpdateVersionRole).toString(), u"1.1.0"_s);
     }
 
     // same id format ModImageProvider parses, see iconId() in its test
@@ -411,27 +417,66 @@ class LocalModListModelUnitTest : public QObject {
                 .arg(QString::fromLatin1(QUrl::toPercentEncoding(zip.absoluteFilePath()))));
     }
 
-    void favoriteIsShown() {
+    void favoriteChangeRefreshesOnlyItsRow() {
+        addThree();
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        mStore->entry(u"betterruins"_s).setFavorite(true);
+        emit mStore->modFavoriteStateChanged(u"betterruins"_s);
+
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{Roles::FavoriteRole});
+        QCOMPARE(role(1, Roles::FavoriteRole).toBool(), true);
+        QCOMPARE(role(0, Roles::FavoriteRole).toBool(), false);
+    }
+
+    void favoriteChangeOutsideTheModelIsIgnored() {
         mStore->add(mod(u"carryon"_s));
         const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
 
-        mStore->entry(u"carryon"_s).setFavorite(true);
-        mStore->update(u"carryon"_s);
+        enableModelTracing();
+        QTest::ignoreMessage(QtDebugMsg, "Favorite state changed for mod ghost outside the model");
+        emit mStore->modFavoriteStateChanged(u"ghost"_s);
 
-        QCOMPARE(changed.count(), 1);
-        QCOMPARE(role(0, Roles::FavoriteRole).toBool(), true);
+        QCOMPARE(changed.count(), 0);
     }
 
     // the delegate binds to this role, so the checkbox survives being scrolled out and recycled
-    void markedForUpdateIsShown() {
+    void selectionChangeRefreshesOnlyItsRow() {
+        addThree();
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        mStore->entry(u"betterruins"_s).setMarkedForUpdate(true);
+        emit mStore->modSelected(u"betterruins"_s);
+
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changedRows(changed.at(0)), qMakePair(1, 1));
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{Roles::MarkedForUpdateRole});
+        QCOMPARE(role(1, Roles::MarkedForUpdateRole).toBool(), true);
+        QCOMPARE(role(0, Roles::MarkedForUpdateRole).toBool(), false);
+    }
+
+    void selectionChangeOutsideTheModelIsIgnored() {
         mStore->add(mod(u"carryon"_s));
         const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
 
-        mStore->entry(u"carryon"_s).setMarkedForUpdate(true);
-        mStore->update(u"carryon"_s);
+        enableModelTracing();
+        QTest::ignoreMessage(QtDebugMsg, "Select state changed for mod ghost outside the model");
+        emit mStore->modSelected(u"ghost"_s);
 
-        QCOMPARE(changed.count(), 1);
-        QCOMPARE(role(0, Roles::MarkedForUpdateRole).toBool(), true);
+        QCOMPARE(changed.count(), 0);
+    }
+
+    void onlineInfoOutsideTheModelIsIgnored() {
+        mStore->add(mod(u"carryon"_s));
+        const QSignalSpy changed{mModel.get(), &QAbstractItemModel::dataChanged};
+
+        enableModelTracing();
+        QTest::ignoreMessage(QtDebugMsg, "Online info changed for mod ghost outside the model");
+        emit mStore->modOnlineInfoUpdated(u"ghost"_s);
+
+        QCOMPARE(changed.count(), 0);
     }
 
     // the enable switch in the delegate binds to this role

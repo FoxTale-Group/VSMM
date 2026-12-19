@@ -43,7 +43,7 @@ class INTERFACES_EXPORT IModStore : public QObject {
     ~IModStore() override;
 
     virtual void add(ModLocalInfo localModInfo, ModLoadType loadType) = 0;
-    virtual void updateOnline(QStringView id, ModOnlineInfo onlineInfo) = 0;
+    virtual void updateOnline(const QString &id, ModOnlineInfo onlineInfo) = 0;
     [[nodiscard]] virtual const ModEntry *find(const QString &id) const = 0;
 
   signals:
@@ -59,6 +59,9 @@ class INTERFACES_EXPORT IModStore : public QObject {
     void modsLoaded();                                  // loader has nothing left in progress, used by modupdatemodel
     void modFileFound(const QString &path);             // a zip in a mods dir to load, used by modloader
     void modDisabledStateChanged(const QString &modId); // used by localmodlistmodel
+    void modSelected(const QString &modId);             // used by localmodlistmodel
+    void modOnlineInfoUpdated(const QString &modId);    // used by localmodlistmodel
+    void modFavoriteStateChanged(const QString &modId); // used by localmodlistmodel
 
   public slots:
     virtual void onModsReloaded() = 0;

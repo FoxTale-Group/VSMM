@@ -99,7 +99,7 @@ Rectangle {
 
                 // Update available badge
                 Rectangle {
-                    visible: modHasUpdate
+                    visible: modUpdateVersion !== ""
                     radius: Theme.radius.badge
                     color: Theme.colors.info
                     implicitWidth: updateLabel.width + 16
@@ -108,14 +108,14 @@ Rectangle {
                     Label {
                         id: updateLabel
                         anchors.centerIn: parent
-                        text: qsTr("v%1 available").arg(modLatestVersion)
+                        text: qsTr("v%1 available").arg(modUpdateVersion)
                         font.pixelSize: Theme.fonts.body
                         color: Theme.colors.textDark
                     }
                 }
                 // Latest version badge
                 Rectangle {
-                    visible: !modHasUpdate
+                    visible: modUpdateVersion === ""
                     radius: Theme.radius.badge
                     color: Theme.colors.success
                     implicitWidth: latestLabel.width + 16
